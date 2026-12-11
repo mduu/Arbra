@@ -28,7 +28,18 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
 - At most one optional inspector on the right. One toolbar per window. No nested panels, no tool strips, no tab groups.
 - The session terminal lives in the task's detail and can be detached into its own window.
 - **Quick capture:** a global shortcut and a menu bar item, like Reminders' quick entry.
-- **Command palette** (⌘K): finds tasks, lists, sessions and knowledge.
+- **Command palette** (⌘K): finds tasks, lists, sessions, contexts and knowledge.
+- **Menu bar item:** quick capture, *Needs you*, and every running session and automation run with *Stop* and *Stop all*; it stays when the window is closed (see [`session_host.md`](session_host.md) §2.1).
+- **Command log** (a window from the *Window* menu): every process Arbra started and every MCP call, newest first, filterable, failures in red; tokens never shown, file contents only as their size. For transparency and debugging, as in Sylvra.
+
+### 2.1 Terminal
+
+Made for Claude Code, as in Sylvra: 10,000 lines of scrollback; ⇧⏎ is a new line (kitty keyboard protocol); both ⌥ keys type the layout's characters (`~ @ [ ] { } |` on Swiss and German keyboards) while ⌥ with arrows, Backspace and Enter acts as Meta, with *Use left Option key as Meta* in the settings; ⌘F searches the terminal; plain URLs are clickable; pasting or dropping an image types its file path. A session that ended when Arbra quit shows *This session ended when Arbra quit* with *Resume* and *Close*. *Continue in…* hands the session to the external terminal (Terminal, iTerm2, Ghostty, Warp or any app by bundle identifier).
+
+### 2.2 Keyboard
+
+- Every frequent action has a shortcut and a menu item; ⌘K reaches everything else.
+- No single-letter menu shortcuts in places where one types (task notes, reply field, terminal): they would fire while typing. Single keys work only while a list has the focus.
 
 ## 3. Colour system
 
@@ -95,9 +106,28 @@ Warning and critical are shared by all themes and muted, never neon: warning `#E
   2. Redraw it as vector layers, like Sylvra's `leaf.svg` and `vein.svg`: the canopy as one shape, trunk and veins as another. Soften the deep notch on the left of the canopy.
   3. Build it in Icon Composer (`App/AppIcon.icon`): the canopy as a glass layer with translucency, specular highlight and neutral shadow; the gold as its own layer with specular highlight and layer-colour shadow.
 
-## 5. Motion and accessibility
+## 5. Typography and iconography
 
-- Follow Apple's Human Interface Guidelines; list every deviation with its reason in this file.
-- Animations are short, interruptible and respect Reduce Motion.
+- SF Pro for the UI, SF Mono (configurable) for the terminal and code. Clear hierarchy, few sizes.
+- SF Symbols with a consistent weight.
+
+## 6. Motion and accessibility
+
+- Follow Apple's Human Interface Guidelines; every deviation is listed with its reason in §7.
+- Animations are used where they **help to understand** what happens, never as decoration: short, spring-based, interruptible, and they respect Reduce Motion. Examples:
+  - Ticking off a task: the checkmark draws itself, the row settles into *Done*.
+  - A session starts to wait for you: its row moves into *Needs you* and the count pops gently.
+  - An agent's result arrives: its AI accent fades in.
+  - A subtask is added by an agent: it unfolds in place, marked with the AI accent.
 - Support Auto, Light and Dark appearance in every theme.
 - Cheap wins: labels on icon-only buttons, full keyboard navigation, Dynamic Type for UI chrome, Increase Contrast where the system provides it.
+- Both appearances are designed with equal care; dark is not just inverted light.
+
+## 7. Deviations from the Human Interface Guidelines
+
+| Deviation | Why |
+|---|---|
+| Theme colours beyond the system accent colour | Recognisability and a calm mood of its own. Standard controls keep the system accent where possible. |
+| Dark, saturated sidebar in light appearance | The sidebar stands clearly apart from the list; a pastel sidebar looked washed out (§3.3). |
+| Multi-hue AI gradient | AI-generated content must be recognisable at a glance and never confused with what the user wrote (§3.5). |
+| Sessions keep running when the window is closed; the app stays in the menu bar | Running agent work must not stop because a window was closed. Quitting stops it after a confirmation that lists it. |

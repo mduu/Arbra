@@ -1,0 +1,33 @@
+# SwiftLint — lint rules. Formatting is handled by `swift format` (.swift-format). Taken over from Sylvra.
+included:
+  - App
+  - Packages/ArbraKit/Sources
+  - Packages/ArbraKit/Tests
+excluded:
+  - Packages/ArbraKit/.build
+
+disabled_rules:
+  - trailing_comma        # swift format decides
+  - opening_brace         # swift format decides
+  - todo                  # TODOs are fine while the project grows
+  - optional_data_string_conversion  # tool and agent output is decoded lossily on purpose (never drop it)
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - empty_count
+  - first_where
+  - contains_over_first_not_nil
+  - sorted_first_last
+  - redundant_nil_coalescing
+
+analyzer_rules:
+  - unused_declaration
+
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+
+identifier_name:
+  min_length: 1          # short names like `id`, `xs`, `x` are fine when clear

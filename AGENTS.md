@@ -7,11 +7,13 @@ Guidelines for AI coding agents (Claude Code, Codex, Copilot, …) working on th
 **Arbra** is a native macOS app for tasks with structure, knowledge that agents can use, automations that run by themselves, and Claude Code sessions linked to their tasks. An iOS app follows as a remote client. It is the sibling of [Sylvra](https://github.com/mduu/sylvra) and follows its conventions. Read these before making non-trivial changes:
 
 - `specs/projectidea.md` — vision, core features, non-goals and open questions
+- `specs/architecture.md` — modules and dependency rules, the one core, agents and sessions, MCP, CI and release
 - `specs/session_host.md` — how sessions and automation runs are hosted, shown and stopped
-- `specs/ux_design.md` — layout, interaction principles, colour system, themes, app icon
+- `specs/ux_design.md` — layout, interaction principles, colour system, themes, app icon, HIG deviations
 - `specs/design/themes.json` — every theme token, light and dark
+- `specs/roadmap.md` — milestones and decisions taken autonomously; `specs/backlog.md` — agreed ideas not scheduled yet
 
-The project is in its concept stage: more specs (architecture, file formats) will be added to `specs/`. If a change contradicts the specs, point it out and update the spec in the same change (or ask first if it is a product decision).
+The project is in its concept stage: the file formats (`specs/file_formats.md`) follow. If a change contradicts the specs, point it out and update the spec in the same change (or ask first if it is a product decision).
 
 ## Language
 
@@ -29,22 +31,29 @@ The project is in its concept stage: more specs (architecture, file formats) wil
 
 ## Code organization: feature slices
 
-Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a strict 1:1 implementation). The structure below is the plan; create it as the code lands.
+Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a strict 1:1 implementation). See `specs/architecture.md` §3. The structure below is the plan; create it as the code lands.
 
 ```
-App/                          App target: @main, scenes, composition root, routing
+App/                          macOS app target: @main, scenes, menu bar extra, composition root, routing
 Packages/ArbraKit/Sources/
   ArbraCore/                  Shared domain models and protocols (no UI, no I/O)
-  Platform/                   Shared infrastructure: file store, iCloud container, ProcessRunner, Keychain …
+  ArbraStore/                 The one core: file formats, in-memory index, file watching, write paths
+  Platform/                   Shared infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container access …
   DesignSystem/               Themes and colour tokens, typography, animations, AI and user accents, shared components
-  Feature<Name>/              One slice per topic: Tasks, Lists, Context, Knowledge, Sessions, Automations, Hosts, Settings
+  AgentAccess/                Command table and MCP server, shared by the app, the helper and the CLI
+  Feature<Name>/              One slice per topic: Tasks, Lists, Context, Knowledge, Sessions, Automations, Hosts,
+                              Activity, Settings, Updates
     Screens/ Views/ ViewModels/ Domain/ Services/ Adapters/
+  ArbraHelper/                Background helper for automation runs (thin main)
+  ArbraCLI/                   The `arbra` command line tool: CLI, `arbra mcp`, `arbra hook` (thin main)
 ```
 
 Rules:
 - Feature slices **never import each other**. Compose them in the `App` target or via protocols in `ArbraCore`.
 - Put code into a shared module only if at least two slices really need it. When in doubt, keep it in the slice.
-- `ArbraCore` depends on nothing; `Platform` and `DesignSystem` depend only on `ArbraCore`.
+- `ArbraCore` depends on nothing; `Platform` and `DesignSystem` depend only on `ArbraCore`; `ArbraStore` on `ArbraCore` and `Platform`.
+- **One core:** only `ArbraStore` reads, parses, indexes and writes the container's files. The app, the helper, the CLI and the MCP server all go through it; never a second implementation.
+- `ArbraHelper` and `ArbraCLI` never depend on UI modules.
 
 ## SwiftUI conventions
 
@@ -55,7 +64,7 @@ Rules:
 - `*ScreenModel` / `*Model` are `@Observable @MainActor`.
 - Every presentational view has a SwiftUI preview with fixture data.
 - Colours, fonts, spacing and animations come from `DesignSystem` — no hard-coded colours. Every colour is a theme token (`specs/design/themes.json`); views never assume a particular theme.
-- Follow Apple's Human Interface Guidelines. Any deviation must be listed with its reason in `specs/ux_design.md`.
+- Follow Apple's Human Interface Guidelines. Any deviation must be listed with its reason in `specs/ux_design.md` §7.
 - Animations must help understanding, be short and interruptible, and respect Reduce Motion.
 - Support Auto / Light / Dark appearance in every theme. Every text colour reaches at least 4.5:1 on its background.
 - Accessibility: take the cheap wins (labels, keyboard navigation), but functionality and ease of use take priority.
@@ -72,6 +81,7 @@ scripts/format.sh      # swift format (in place)
 
 - All feature code and its tests live in the `ArbraKit` package; the app target (`App/`) only composes slices.
 - New slice = new target in `Packages/ArbraKit/Package.swift` (+ test target), never a folder in `App/`.
+- The Xcode project uses synchronized folders: new files in `App/` are picked up automatically — never edit `project.pbxproj` by hand for that.
 
 Run lint and the relevant tests before reporting a task as done. If you cannot run them, say so.
 
@@ -81,7 +91,7 @@ Run lint and the relevant tests before reporting a task as done. If you cannot r
 - No force unwraps (`!`) or `try!` outside tests.
 - All I/O (files, iCloud, git, agent processes, terminal, network) runs off the main actor.
 - Spawn processes with argument arrays — never build shell command strings from user data (task titles, paths, branch names).
-- AI agents are accessed only through an `AgentProvider` protocol — no provider-specific code outside its adapter.
+- AI agents are accessed only through an `AgentProvider` protocol — no provider-specific code outside its adapter. Agent CLI flags are detected at runtime (`--version`, `--help`), not hardcoded.
 - Use `Logger` (OSLog) with a subsystem/category; never log tokens, task contents or knowledge pages.
 - Public types and non-obvious logic get concise doc comments. No comments that restate the code.
 
@@ -101,16 +111,18 @@ Run lint and the relevant tests before reporting a task as done. If you cannot r
 ## Testing guidelines
 
 - Unit-test parsers and transforms of the Markdown formats thoroughly, using fixture data in `Tests/Fixtures`.
-- Abstract `Process`, PTY, file system and iCloud behind protocols so services can be tested with fakes. Tests must not call real AI agents.
+- Abstract `Process`, PTY, file system and iCloud behind protocols so services can be tested with fakes. Tests must not call real AI agents and never touch the real iCloud container.
 - Add a regression test with every bug fix.
 
 ## CI
 
-- PR validation runs on GitHub Actions (`.github/workflows/`) once there is code. Keep it lean: no new workflows, triggers, matrix builds or artifact uploads without a clear reason.
+- PR validation runs on GitHub Actions (`.github/workflows/`) once there is code, as in Sylvra (`specs/architecture.md` §12). Keep it lean: no new workflows, triggers, matrix builds or artifact uploads without a clear reason.
 - Releases are built locally, not on CI.
 
 ## Git workflow
 
 - Small, focused commits with imperative messages (`Add task list parser`).
-- Do not commit or push unless asked.
+- Work happens on `main`. Do not commit or push unless asked.
+- Decisions you take on your own while building go into `specs/roadmap.md` (*Decisions taken autonomously*), so they can be revisited.
+- The repository is public: no names, internal systems or other details of the user's employer or colleagues.
 - Do not commit secrets, `.DS_Store`, `xcuserdata` or build products.
