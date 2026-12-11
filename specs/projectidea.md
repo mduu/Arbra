@@ -120,7 +120,7 @@ An automation is **a trigger that runs a task**: when the trigger fires, the tas
 ### 5.8 Agent access: MCP server and CLI
 Agents reach back into Arbra through an **MCP server**, planned from the start. It is how a session reads its context on demand, and how agents write into Arbra without breaking its rules (one writer per file, knowledge only as a proposal).
 
-- **Small tool set** in V1: read the context index and its items, search knowledge, add a subtask or a note to the session's task, link a pull request, propose knowledge, ask the user a question (it shows up in *Needs you*; for automations without a terminal the only clean way to ask).
+- **Small tool set** in V1: read the context index and its items, search knowledge, propose steps and notes for the session's task, link a pull request, add a new task, propose knowledge, ask the user a question (it shows up in *Needs you*; for automations without a terminal the only clean way to ask).
 - **One server for all sessions**, inside the process that started them: the app for interactive sessions, the background helper for automation runs. Sessions connect over HTTP on the loopback interface. No MCP process per session.
 - **Scoped per session**: each session gets its own token, passed in its MCP configuration. The token decides which task and context the session can read and write; without a token, nothing.
 - **CLI**: the same commands as a small `arbra` executable, sharing one command table with the MCP server. It also offers `arbra mcp` over stdio for sessions started outside Arbra (for example in an external terminal while the app is closed).

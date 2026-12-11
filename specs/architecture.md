@@ -40,7 +40,7 @@ All data stays on the user's devices and in their personal iCloud, except what a
 | Project layout | Xcode project with the app targets (composition roots) + local Swift package `ArbraKit` with one target per slice |
 | Tests | Swift Testing (`import Testing`); XCTest only for UI tests |
 | Lint / format | SwiftLint (rules) + `swift format` (formatting), see §12 |
-| Dependencies | Minimal. Accepted: SwiftTerm (terminal), MCP Swift SDK (MCP server). Everything else needs a reason. |
+| Dependencies | Minimal. Accepted: SwiftTerm (terminal), MCP Swift SDK (MCP server), Yams (YAML frontmatter). Everything else needs a reason. |
 
 ## 3. Code organization: feature slices
 
@@ -116,7 +116,7 @@ Every presentational view has a SwiftUI preview with fixture data.
 
 ## 4. Files, index and sync (`ArbraStore`)
 
-- **Plain Markdown is the source of truth** (formats: `file_formats.md`, to be written). Everything else — the in-memory index, a launch snapshot — is derived and can be rebuilt from the files at any time.
+- **Plain Markdown is the source of truth** (formats: [`file_formats.md`](file_formats.md)). Everything else — the in-memory index, a launch snapshot — is derived and can be rebuilt from the files at any time.
 - **Index in memory**: built at launch from the files (from a snapshot in Application Support if present, verified against modification dates), then kept current from file events. The UI reads only the index; nothing blocks the main thread.
 - **Watching**: `NSMetadataQuery` for the iCloud container (also notices files not downloaded yet and downloads them on demand), FSEvents for local folders. Changes are parsed incrementally, per file.
 - **Writing**: coordinated (`NSFileCoordinator`), atomic, and only by the file's single writer (product rule 2). iCloud conflict versions (`NSFileVersion`) are detected and shown, never resolved silently.
@@ -167,7 +167,7 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 
 - **One command table** for the CLI and the MCP server; each command is implemented once, on top of `ArbraStore`.
 - **One MCP server per process**, not per session: the app serves interactive sessions, the helper serves its runs. Transport: streamable HTTP on the loopback interface; `arbra mcp` over stdio for sessions started outside Arbra.
-- **Scoping**: a token per session, in its MCP configuration, decides which task and context it can read and write. Writes follow the store's rules: subtasks and notes on the session's task, knowledge only as proposals.
+- **Scoping**: a token per session, in its MCP configuration, decides which task and context it can read and write. Writes follow the store's rules: proposed steps, notes and links go into the host's status file of the session's task, knowledge only as proposals, new tasks as new files ([`file_formats.md`](file_formats.md) §1).
 - Tools (V1): `context_index`, `context_read`, `knowledge_search`, `task_add`, `task_note`, `task_link`, `knowledge_propose`, `ask_user`.
 
 ## 7. Automations and the background helper
@@ -235,6 +235,5 @@ Taken over from Sylvra:
 ## 15. Open questions
 
 - **Markdown editor** for notes and knowledge: plain text with styling (TextKit 2) versus rich editing in SwiftUI; no WYSIWYG at the start.
-- **File formats**: the exact frontmatter and folder layout (`file_formats.md`, next).
 - Does the MCP Swift SDK ship a server-side HTTP transport, or does Arbra add a small one with the Network framework?
 - Sharing code with Sylvra (updates, terminal setup, design system structure) as a common package, or copying it.

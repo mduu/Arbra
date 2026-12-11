@@ -11,9 +11,10 @@ Guidelines for AI coding agents (Claude Code, Codex, Copilot, …) working on th
 - `specs/session_host.md` — how sessions and automation runs are hosted, shown and stopped
 - `specs/ux_design.md` — layout, interaction principles, colour system, themes, app icon, HIG deviations
 - `specs/design/themes.json` — every theme token, light and dark
+- `specs/file_formats.md` — every file in the iCloud container, with examples
 - `specs/roadmap.md` — milestones and decisions taken autonomously; `specs/backlog.md` — agreed ideas not scheduled yet
 
-The project is in its concept stage: the file formats (`specs/file_formats.md`) follow. If a change contradicts the specs, point it out and update the spec in the same change (or ask first if it is a product decision).
+The project is in its concept stage; building starts with milestone M0. If a change contradicts the specs, point it out and update the spec in the same change (or ask first if it is a product decision).
 
 ## Language
 
@@ -25,7 +26,7 @@ The project is in its concept stage: the file formats (`specs/file_formats.md`) 
 - SwiftUI first; AppKit via `NSViewRepresentable` only where needed (terminal, performance-critical text).
 - Observation (`@Observable`), `async/await`, actors. No Combine in new code.
 - Swift Testing (`import Testing`) for unit tests.
-- Minimal third-party dependencies. Do not add a dependency without stating why in the PR description. Accepted so far: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal (as in Sylvra) and the official [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) for the MCP server.
+- Minimal third-party dependencies. Do not add a dependency without stating why in the PR description. Accepted so far: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal (as in Sylvra) the official [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) for the MCP server and [Yams](https://github.com/jpsim/Yams) for YAML frontmatter.
 - Light on resources: Arbra's own memory, CPU and energy use are a feature. No polling where an event exists; no process per session that a shared one can replace.
 - Platforms: macOS first; iOS/iPadOS later as a remote client over the iCloud container (it never runs agents).
 

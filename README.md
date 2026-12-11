@@ -35,6 +35,7 @@ Concept stage. No code yet; the design lives in [`specs/`](specs/):
 
 - [Project idea](specs/projectidea.md) — vision, core features and non-goals.
 - [Architecture](specs/architecture.md) — modules, the one core, sessions, MCP, CI and release.
+- [File formats](specs/file_formats.md) — every file in the iCloud container, with examples.
 - [Roadmap](specs/roadmap.md) and [backlog](specs/backlog.md).
 - [Session host](specs/session_host.md) — how sessions and automations run, and how they stay visible.
 - [UX design](specs/ux_design.md) — layout, colour system, themes and app icon, with an [interactive theme preview](specs/design/themes.html).
