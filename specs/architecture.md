@@ -120,7 +120,8 @@ Every presentational view has a SwiftUI preview with fixture data.
 - **Index in memory**: built at launch from the files (from a snapshot in Application Support if present, verified against modification dates), then kept current from file events. The UI reads only the index; nothing blocks the main thread.
 - **Watching**: `NSMetadataQuery` for the iCloud container (also notices files not downloaded yet and downloads them on demand), FSEvents for local folders. Changes are parsed incrementally, per file.
 - **Writing**: coordinated (`NSFileCoordinator`), atomic, and only by the file's single writer (product rule 2). iCloud conflict versions (`NSFileVersion`) are detected and shown, never resolved silently.
-- **Small files**: size limits per list and knowledge page; the store warns before a file grows past them.
+- **One file per task**; a list is a folder with a small file of its own settings. Files stay small without limits on lists; knowledge pages have a size limit, and the store warns before a page grows past it.
+- **Local areas**: a context can be *local to a host*. Its lists, tasks and notes then live in that host's Application Support instead of the container, and the host mirrors only each task's title and status into the container for the iOS app.
 - **Stable IDs** per task, context, topic, automation and host; links between files use IDs, not titles or paths.
 - **Host-local state** stays in `~/Library/Application Support/Arbra/` and never in iCloud: worktree registry, session registry and hook event logs, run logs, launch snapshot.
 
@@ -178,7 +179,7 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 ## 8. Hosts and pickup
 
 - Each Mac writes only its own host file and the status files of its runs into the container.
-- A Mac picks up a task only if it is marked to run, its context names this host, and its list is enabled for running. It claims the task by writing the status file; there is no `any host` until a safe claim rule exists (iCloud has no atomic locks).
+- A Mac picks up a task only if it is marked to run (`run: true`) and its context names this host and allows running. It claims the task by writing the status file; there is no `any host` until a safe claim rule exists (iCloud has no atomic locks).
 - *Last seen* is updated every few minutes, not every second: every write costs iCloud traffic and battery.
 
 ## 9. Activity and transparency (`FeatureActivity`)
@@ -205,7 +206,7 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 - Secrets only in the Keychain; never logged. Logs never contain task contents or knowledge pages.
 - All processes start with argument arrays; no shell strings built from task titles, paths or branch names.
 - The MCP server listens on the loopback interface only and answers only requests with a valid session token.
-- Anyone who can write the iCloud container could otherwise trigger runs: a Mac runs only lists enabled for running, with the tools their context allows.
+- Anyone who can write the iCloud container could otherwise trigger runs: a Mac runs only tasks whose context allows running on it, with the tools that context allows.
 
 ## 12. Quality: linting and CI
 
@@ -216,6 +217,8 @@ Taken over from Sylvra:
 - Tests never call real agents, never touch the real iCloud container, and use fakes for `Process`, PTY and the file system.
 
 ## 13. Release and distribution
+
+- **Identifiers**: bundle ID `com.marcduerst.arbra` (macOS and iOS), iCloud container `iCloud.com.marcduerst.arbra`, the same scheme as Sylvra.
 
 - **macOS**: Developer ID signed and notarized DMG, built locally (`scripts/release.sh`), published as a GitHub Release (`scripts/publish.sh`); the app updates itself from GitHub Releases (`FeatureUpdates`, as in Sylvra, no Sparkle). Not sandboxed: Arbra starts git, agent CLIs and shells. No Mac App Store.
 - **iOS**: TestFlight and App Store; the iOS app is sandboxed and only reads and writes the container.
@@ -232,6 +235,6 @@ Taken over from Sylvra:
 ## 15. Open questions
 
 - **Markdown editor** for notes and knowledge: plain text with styling (TextKit 2) versus rich editing in SwiftUI; no WYSIWYG at the start.
-- **File formats**: one file per list or per task; how a task is marked to run (`file_formats.md`).
+- **File formats**: the exact frontmatter and folder layout (`file_formats.md`, next).
 - Does the MCP Swift SDK ship a server-side HTTP transport, or does Arbra add a small one with the Network framework?
 - Sharing code with Sylvra (updates, terminal setup, design system structure) as a common package, or copying it.

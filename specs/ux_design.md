@@ -58,7 +58,7 @@ Theme and appearance (Auto, Light, Dark) are two independent settings. The iOS a
 | Turquoise | Blue-green with coral | `#00615D` / `#5FD6D0` | `#04504C` / `#061415` | `#F0754A` / `#F59E7A` | `#00615D` → `#1FC8BC` / `#5FD6D0` → `#1FC8BC` |
 | Graphite | Black, white and grey with signal yellow | `#0F1216` / `#EDEDED` | `#1C2026` / `#0A0A0A` | `#F5C400` / `#FFD60A` | `#0F1216` → `#8A929C` / `#EDEDED` → `#8A929C` |
 
-The default theme is not decided yet.
+**Moss** is the default theme: it matches the app icon (always Moss) and the name.
 
 ### 3.2 Tokens
 

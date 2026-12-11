@@ -42,7 +42,7 @@ Arbra is **tailored to one person's way of working**, not a general-purpose tool
 4. **Understandable without a manual.** Someone who has never seen Arbra finds the waiting session and captures a task within 30 seconds.
 5. **Fast and light.** The UI reads from an in-memory index; nothing blocks the main thread; no noticeable loading. Arbra itself costs little memory, CPU and battery on every device — one of the main reasons for a native app.
 6. **Agents propose, I decide.** What an agent writes into knowledge is a proposal; an automation's result waits for review; I tick tasks off.
-7. **Only Macs run agents, and only what is assigned to them.** A host runs a task only if it is marked to run, assigned to that host and in a list enabled for running.
+7. **Only Macs run agents, and only what is assigned to them.** A host runs a task only if it is marked to run and its context names that host and allows running.
 8. **Don't touch my working copy unasked.** Sessions work in Arbra-managed worktrees, which never go into iCloud.
 9. **Calm and beautiful.** Native SwiftUI, restrained colour, short animations that explain. AI content is always marked.
 10. **Nothing runs unseen.** Every running session and automation is visible at a glance, also with the window closed, and can be stopped with one click.
@@ -51,9 +51,9 @@ Arbra is **tailored to one person's way of working**, not a general-purpose tool
 ## 5. Core features (V1)
 
 ### 5.1 Tasks and lists
-- Lists as the top-level order, optionally in groups (for example *Work*, *Private*, *Arbra*). One Markdown file per list, with a size limit.
+- Lists as the top-level order, optionally in groups (for example *Work*, *Private*, *Arbra*). A list is a folder; **each task is a small Markdown file of its own**, so the Mac and the iPhone never write the same file at once.
 - A list has one or more **contexts** (§5.2). Its tasks inherit them and can change them.
-- A task has a title, notes, due date, tags, subtasks as checkboxes and a **stable ID** that survives renames.
+- A task has a title, notes, due date, tags, steps as checkboxes and a **stable ID** that survives renames. A step that needs its own session or due date becomes a task of its own with one click.
 - Smart views as in Reminders: *Today*, *Scheduled*, *Flagged*, *Done*; plus *Needs you* and *Inbox*.
 - **Quick capture** with a global shortcut and a menu bar item.
 - **Command palette** (⌘K) finds tasks, lists, sessions, knowledge and context.
@@ -66,8 +66,9 @@ Everything a session should know, work on and run on is the **context** of its l
   - **Repositories**: a GitHub repository (remote URL) or a local repository on disk. Each host maps a GitHub repository to its own clone, or clones it on demand; a local repository exists only on the host it lives on.
   - **Knowledge topics** from the central knowledge (§5.5).
   - **Notes**: text written for this context, in Markdown.
-  - **Documents**: files picked with the file picker (specs, PDFs, exports).
-  - **Host**: the Mac its sessions and automations run on (§5.6).
+  - **Documents**: files picked with the file picker (specs, PDFs, exports). Arbra only **references** them; they stay where they are, on that Mac.
+  - **Host**: the Mac its sessions and automations run on (§5.6), whether tasks may run there at all, and which tools they may use. A task still runs only when it is explicitly **marked to run**.
+- A context can be **local to its host** (for example work content on the work Mac): its lists, tasks and notes stay on that Mac and are not synced; the iPhone sees only their titles and status.
 - A **list's contexts are the default** for its tasks. A task can add contexts or single references and remove inherited ones; it shows what comes from the list and what is its own.
 - The **host** follows the same order: the task's own wins over its list's. If two contexts on the same level name different hosts, Arbra shows the conflict and asks which one applies.
 - One repository is the **working repository**: the session runs in a worktree of it. Further repositories are available to read (or get worktrees of their own, if the task changes them).
@@ -166,9 +167,5 @@ Agents reach back into Arbra through an **MCP server**, planned from the start. 
 
 ## 10. Open questions
 
+- **Work content in personal iCloud**: allowed or not is still to be checked against the employer's rules; local contexts (§5.2) keep it off iCloud either way.
 - **Session host**: decided for V1 in [`session_host.md`](session_host.md) — sessions run in the app, which stays in the menu bar when its window is closed; automations run in a background helper. A host outside the app may follow.
-- **Work content in personal iCloud**: may work task text and knowledge be stored in the personal iCloud container, or does a work Mac need local areas that are not synced (the iPhone then sees only their status)?
-- **File granularity**: one file per list or one per task.
-- **Documents**: does the context only reference a picked file (it stays on that Mac), or copy it into the iCloud container (available everywhere, but work documents end up in personal iCloud)?
-- **Marking a task to run**: the syntax, and how a list is enabled for running.
-- **Default theme**: one of the six themes in [`ux_design.md`](ux_design.md).

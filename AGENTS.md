@@ -100,7 +100,7 @@ Run lint and the relevant tests before reporting a task as done. If you cannot r
 1. **Plain files are the single source of truth.** Tasks, lists, contexts, knowledge and automations are Markdown the user and their agents can read and edit with any tool. No hidden database that the files depend on.
 2. **One writer per file in the iCloud container.** The user and the iOS app write tasks and lists; a Mac writes the status of its runs only into its own files. Commands from iOS are new files, never edits of existing ones.
 3. **Only Macs run agents.** The iOS app captures, shows and (later) answers; it never starts an agent itself.
-4. **A host runs only what is assigned to it.** A Mac picks up a task only if it is explicitly marked to run, assigned to that host, and in a list the user enabled for running.
+4. **A host runs only what is assigned to it.** A Mac picks up a task only if it is explicitly marked to run and its context names that host and allows running.
 5. **Code never goes into iCloud.** Worktrees and build output stay local on the host.
 6. **Don't touch the user's working copy unasked.** Sessions work in Arbra-managed worktrees.
 7. **Agents propose, the user decides.** What an agent writes into knowledge is a proposal until the user accepts it.

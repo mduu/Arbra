@@ -49,7 +49,7 @@ Interactive sessions sit behind a `SessionHost` protocol, so a host outside the 
 ## 4. Security
 
 - Processes are started with argument arrays, never shell strings built from task titles, paths or branch names.
-- A host runs only tasks assigned to it from lists enabled for running (product rule 4); automation runs get only the tools their task allows.
+- A host runs only tasks marked to run whose context names it and allows running (product rule 4); automation runs get only the tools their context allows.
 - Hook and MCP endpoints accept only sessions Arbra started (a per-session token passed in the environment).
 
 ## 5. Out of scope (V1)
