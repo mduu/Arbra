@@ -13,17 +13,21 @@ Arbra is a native macOS app for **tasks with structure**, **knowledge that agent
 ## What it will focus on
 
 - **Tasks and lists** — structured to-dos in lists, with subtasks, due dates and smart views like *Today* and *Scheduled*, in the spirit of Apple Reminders.
+- **Contexts** — named sets of repositories, knowledge, notes, documents and a host, applied to lists and tasks; a session gets the whole context of its task.
 - **Automations** — a trigger (for now a schedule) runs a task by itself, with the result waiting for review.
 - **Knowledge** — notes and memory on topics (for example a team's domains) that sessions fetch when they need them.
 - **Sessions** — Claude Code sessions linked to their task, worktree and pull request; the ones that need you come first.
 - **Hosts** — each Mac runs the tasks assigned to it, for example a work and a private MacBook.
+- **Agent access** — an MCP server and an `arbra` command line tool, so agents read their context on demand and write back as proposals.
 - **Everywhere, without a server** — plain Markdown files in the personal iCloud container; an iOS app captures tasks and shows their status, and later lets you follow and answer sessions.
 
 ## Principles
 
 - **Plain files.** Everything is Markdown you, your editor and your agents can read and edit.
 - **One window, no modes.** Sidebar, list, detail.
-- **Fast and beautiful.** Native SwiftUI, six themes in light and dark, AI content always marked.
+- **Fast and light.** Native, instant, and easy on memory and battery.
+- **Nothing runs unseen.** Every running session and automation is visible in the menu bar and can be stopped with one click.
+- **Beautiful.** Six themes in light and dark, AI content always marked.
 
 ## Status
 
@@ -34,6 +38,10 @@ Concept stage. No code yet; the design lives in [`specs/`](specs/):
 - [Roadmap](specs/roadmap.md) and [backlog](specs/backlog.md).
 - [Session host](specs/session_host.md) — how sessions and automations run, and how they stay visible.
 - [UX design](specs/ux_design.md) — layout, colour system, themes and app icon, with an [interactive theme preview](specs/design/themes.html).
+
+## Contributing
+
+Issues are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Agents and humans follow [AGENTS.md](AGENTS.md).
 
 ## License
 
