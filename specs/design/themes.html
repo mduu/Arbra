@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbra themes preview</title>
+<style>body{margin:0;background:#0D0D10} button{font-family:inherit}</style>
+</head>
+<body>
+<!-- Preview of the Arbra themes, see specs/ux_design.md. The values are those of specs/design/themes.json, embedded below. -->
+<div id="app"></div>
+<script>
+const DATA = {"version": 1, "ai": {"gradient": ["#B399F2", "#6E78F0", "#59C7C7"], "outlineOpacity": 0.75, "cardTint": [0.16, 0.06]}, "userAccent": {"from": "uaA", "to": "uaB", "opacity": 0.75}, "themes": [{"name": "Moss", "pair": "Forest green with amber", "light": {"primary": "#0B6B3C", "secondary": "#3FB57A", "tint": "#D2F0DE", "accent": "#C98A1E", "onPrimary": "#FFFFFF", "onAccent": "#1E1503", "surface": "#F6FBF8", "elevated": "#FFFFFF", "selected": "#BFE6CF", "line": "#C5DDCD", "text": "#0F1F16", "text2": "#3B5446", "deep": "#0B1A12", "term": "#D5E6DB", "sidebar": "#12482F", "sbText": "#EAF6EF", "sbText2": "#A9CDB8", "sbSel": "#1F6B47", "sbSelText": "#FFFFFF", "sbLine": "#0E3A26", "sbDot1": "#8FD3A8", "sbDot2": "#3FB57A", "sbBadge": "#D2F0DE", "sbBadgeText": "#0B2E1C", "uaA": "#0B6B3C", "uaB": "#3FB57A"}, "dark": {"primary": "#8FD3A8", "secondary": "#2E5A43", "tint": "#173326", "accent": "#F2C46D", "onPrimary": "#07110C", "onAccent": "#1E1503", "surface": "#0E1A14", "elevated": "#14241B", "selected": "#1D3629", "line": "#22382C", "text": "#E6F0EA", "text2": "#93AA9C", "deep": "#07110C", "term": "#D5E6DB", "sidebar": "#0B1510", "sbText": "#E6F0EA", "sbText2": "#93AA9C", "sbSel": "#1D3629", "sbSelText": "#8FD3A8", "sbLine": "#22382C", "sbDot1": "#8FD3A8", "sbDot2": "#2E5A43", "sbBadge": "#F2C46D", "sbBadgeText": "#1E1503", "uaA": "#8FD3A8", "uaB": "#3FB57A"}}, {"name": "Bark", "pair": "Red-brown with leaf green", "light": {"primary": "#8E4222", "secondary": "#E8A27C", "tint": "#F5DCCB", "accent": "#44781C", "onPrimary": "#FFFFFF", "onAccent": "#FFFFFF", "surface": "#FDFAF8", "elevated": "#FFFFFF", "selected": "#E6C9B5", "line": "#DCC7B9", "text": "#24160F", "text2": "#5C4840", "deep": "#2A1A14", "term": "#EADBD2", "sidebar": "#5A2614", "sbText": "#F8EAE2", "sbText2": "#E0B9A6", "sbSel": "#7C3A22", "sbSelText": "#FFFFFF", "sbLine": "#451C0E", "sbDot1": "#F0B48F", "sbDot2": "#E8A27C", "sbBadge": "#F5DCCB", "sbBadgeText": "#3A1608", "uaA": "#8E4222", "uaB": "#E8A27C"}, "dark": {"primary": "#E8A27C", "secondary": "#6B3A28", "tint": "#2E1D17", "accent": "#A8D672", "onPrimary": "#150E0C", "onAccent": "#132006", "surface": "#1A1210", "elevated": "#231915", "selected": "#36241D", "line": "#3A2921", "text": "#F4E9E3", "text2": "#B89C8F", "deep": "#0F0907", "term": "#EADBD2", "sidebar": "#150E0C", "sbText": "#F4E9E3", "sbText2": "#B89C8F", "sbSel": "#36241D", "sbSelText": "#E8A27C", "sbLine": "#3A2921", "sbDot1": "#E8A27C", "sbDot2": "#6B3A28", "sbBadge": "#F5DCCB", "sbBadgeText": "#3A1608", "uaA": "#E8A27C", "uaB": "#F2C46D"}}, {"name": "Wine", "pair": "Warm red with vine-leaf green", "light": {"primary": "#9E2A2B", "secondary": "#EE8A82", "tint": "#F8D9D5", "accent": "#44781C", "onPrimary": "#FFFFFF", "onAccent": "#FFFFFF", "surface": "#FDF9F9", "elevated": "#FFFFFF", "selected": "#E8C3BF", "line": "#E0C8C5", "text": "#261112", "text2": "#5E4646", "deep": "#2C0F10", "term": "#EFDEDC", "sidebar": "#5C1517", "sbText": "#FAEAE9", "sbText2": "#E3B2AF", "sbSel": "#82262A", "sbSelText": "#FFFFFF", "sbLine": "#470E10", "sbDot1": "#F29A92", "sbDot2": "#EE8A82", "sbBadge": "#F8D9D5", "sbBadgeText": "#3D0E10", "uaA": "#9E2A2B", "uaB": "#EE8A82"}, "dark": {"primary": "#EE8A82", "secondary": "#7A2026", "tint": "#321214", "accent": "#A8D672", "onPrimary": "#160A0B", "onAccent": "#132006", "surface": "#1B0D0E", "elevated": "#251314", "selected": "#3B1C1E", "line": "#3D2022", "text": "#F7EAE9", "text2": "#C09C9A", "deep": "#100607", "term": "#EFDEDC", "sidebar": "#160A0B", "sbText": "#F7EAE9", "sbText2": "#C09C9A", "sbSel": "#3B1C1E", "sbSelText": "#EE8A82", "sbLine": "#3D2022", "sbDot1": "#EE8A82", "sbDot2": "#7A2026", "sbBadge": "#F8D9D5", "sbBadgeText": "#3D0E10", "uaA": "#EE8A82", "uaB": "#F29AB8"}}, {"name": "Royal Blue", "pair": "Strong blue with gold", "light": {"primary": "#1740C8", "secondary": "#5C88FF", "tint": "#D3E0FF", "accent": "#E0A21F", "onPrimary": "#FFFFFF", "onAccent": "#1E1503", "surface": "#F8FAFF", "elevated": "#FFFFFF", "selected": "#B9CCF8", "line": "#B7C7EE", "text": "#111A33", "text2": "#3E4A6E", "deep": "#0E1A3D", "term": "#DCE4FA", "sidebar": "#14307F", "sbText": "#EAF0FF", "sbText2": "#AFC2F2", "sbSel": "#2448B0", "sbSelText": "#FFFFFF", "sbLine": "#0E2462", "sbDot1": "#8FB0FF", "sbDot2": "#5C88FF", "sbBadge": "#D3E0FF", "sbBadgeText": "#0E1D4D", "uaA": "#1740C8", "uaB": "#5C88FF"}, "dark": {"primary": "#8FB0FF", "secondary": "#23408F", "tint": "#14234A", "accent": "#F2C46D", "onPrimary": "#090F20", "onAccent": "#1E1503", "surface": "#0B1226", "elevated": "#121B36", "selected": "#1D2C57", "line": "#22305A", "text": "#E8EEFC", "text2": "#9AA8CC", "deep": "#060A17", "term": "#DCE4FA", "sidebar": "#090F20", "sbText": "#E8EEFC", "sbText2": "#9AA8CC", "sbSel": "#1D2C57", "sbSelText": "#8FB0FF", "sbLine": "#22305A", "sbDot1": "#8FB0FF", "sbDot2": "#23408F", "sbBadge": "#F2C46D", "sbBadgeText": "#1E1503", "uaA": "#8FB0FF", "uaB": "#5C88FF"}}, {"name": "Turquoise", "pair": "Blue-green with coral", "light": {"primary": "#00615D", "secondary": "#1FC8BC", "tint": "#C6F3EE", "accent": "#F0754A", "onPrimary": "#FFFFFF", "onAccent": "#2A0E03", "surface": "#F5FDFC", "elevated": "#FFFFFF", "selected": "#A3E3DC", "line": "#A6D8D2", "text": "#0D2122", "text2": "#335350", "deep": "#0A2526", "term": "#D0EEEC", "sidebar": "#04504C", "sbText": "#E3F8F6", "sbText2": "#9FD8D2", "sbSel": "#0B6E68", "sbSelText": "#FFFFFF", "sbLine": "#033D3A", "sbDot1": "#5FD6D0", "sbDot2": "#1FC8BC", "sbBadge": "#C6F3EE", "sbBadgeText": "#033331", "uaA": "#00615D", "uaB": "#1FC8BC"}, "dark": {"primary": "#5FD6D0", "secondary": "#17625F", "tint": "#0F3332", "accent": "#F59E7A", "onPrimary": "#061415", "onAccent": "#2A0E03", "surface": "#08191A", "elevated": "#0E2425", "selected": "#163A3A", "line": "#1B3838", "text": "#E0F4F3", "text2": "#8DB2B0", "deep": "#040F10", "term": "#D0EEEC", "sidebar": "#061415", "sbText": "#E0F4F3", "sbText2": "#8DB2B0", "sbSel": "#163A3A", "sbSelText": "#5FD6D0", "sbLine": "#1B3838", "sbDot1": "#5FD6D0", "sbDot2": "#17625F", "sbBadge": "#F59E7A", "sbBadgeText": "#2A0E03", "uaA": "#5FD6D0", "uaB": "#1FC8BC"}}, {"name": "Graphite", "pair": "Black, white and grey with signal yellow", "light": {"primary": "#0F1216", "secondary": "#5E6670", "tint": "#E3E7EC", "accent": "#F5C400", "onPrimary": "#FFFFFF", "onAccent": "#111111", "surface": "#FFFFFF", "elevated": "#F6F8FA", "selected": "#C1C8D1", "line": "#C3C9D1", "text": "#0F1216", "text2": "#3F4650", "deep": "#12161B", "term": "#E6E6E6", "sidebar": "#1C2026", "sbText": "#F0F2F5", "sbText2": "#A9B0BA", "sbSel": "#3A414B", "sbSelText": "#FFFFFF", "sbLine": "#14171B", "sbDot1": "#E6EAEE", "sbDot2": "#8A929C", "sbBadge": "#F5C400", "sbBadgeText": "#111111", "uaA": "#0F1216", "uaB": "#8A929C"}, "dark": {"primary": "#EDEDED", "secondary": "#7A7A7A", "tint": "#262626", "accent": "#FFD60A", "onPrimary": "#111111", "onAccent": "#111111", "surface": "#121212", "elevated": "#1A1A1A", "selected": "#2C2C2C", "line": "#2E2E2E", "text": "#F2F2F2", "text2": "#A3A3A3", "deep": "#000000", "term": "#E6E6E6", "sidebar": "#0A0A0A", "sbText": "#F2F2F2", "sbText2": "#A3A3A3", "sbSel": "#2C2C2C", "sbSelText": "#EDEDED", "sbLine": "#2E2E2E", "sbDot1": "#EDEDED", "sbDot2": "#7A7A7A", "sbBadge": "#FFD60A", "sbBadgeText": "#111111", "uaA": "#EDEDED", "uaB": "#8A929C"}}], "tokens": {"primary": "Key actions, active states, primary text accents", "secondary": "Secondary marks (list dots, charts)", "tint": "Light chips and hover backgrounds", "accent": "The one precious accent: \"needs you\" in the content area", "onPrimary": "Text on primary", "onAccent": "Text on accent", "surface": "Content background (list)", "elevated": "Detail pane and cards", "selected": "Selected row in the content area", "line": "Separators and borders", "text": "Body text", "text2": "Secondary text", "deep": "Terminal and deepest background", "term": "Terminal text", "sidebar": "Sidebar background", "sbText": "Sidebar text", "sbText2": "Sidebar secondary text", "sbSel": "Selected sidebar row", "sbSelText": "Text on selected sidebar row", "sbLine": "Sidebar border", "sbDot1": "Sidebar list dot 1", "sbDot2": "Sidebar list dot 2", "sbBadge": "Sidebar badge background", "sbBadgeText": "Sidebar badge text", "uaA": "User accent gradient start", "uaB": "User accent gradient end"}};
+let state = { dark: true, theme: 0 };
+const rgba = (h, a) => 'rgba(' + parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16) + ',' + a + ')';
+function vals() {
+  const dark = state.dark, cur = DATA.themes[state.theme], c = dark ? cur.dark : cur.light;
+  const on = (x) => x ? (dark ? '#F2F2F5' : '#16161A') : 'transparent';
+  const onFg = (x) => x ? (dark ? '#16161A' : '#FFFFFF') : (dark ? '#A3A3AE' : '#5E5E68');
+  return {
+    c, ua1: rgba(c.uaA, 0.75), ua2: rgba(c.uaB, 0.75),
+    themes: DATA.themes.map((t, i) => { const pc = dark ? t.dark : t.light, sel = i === state.theme;
+      return { name: t.name, dot: pc.primary, dot2: pc.accent, bg: on(sel), fg: sel ? onFg(true) : (dark ? '#D5D5DC' : '#3A3A42'), border: sel ? (dark ? '#F2F2F5' : '#16161A') : (dark ? '#33333C' : '#D5D5DD') }; }),
+    themeIdea: cur.name + ' · ' + cur.pair + '.',
+    swatches: [['Primary', c.primary], ['Secondary', c.secondary], ['Tint', c.tint], ['Accent', c.accent], ['Surface', c.surface], ['Sidebar', c.sidebar], ['Selected', c.selected], ['Deep', c.deep]].map(([label, hex]) => ({ label, hex })),
+    pageBg: dark ? '#0D0D10' : '#F3F3F5', pageText: dark ? '#F2F2F5' : '#16161A', pageText2: dark ? '#A3A3AE' : '#5E5E68',
+    cardLine: dark ? '#2A2A32' : '#E2E2E8', toggleBg: dark ? '#1E1E25' : '#E4E4EA',
+    darkBtnBg: on(dark), darkBtnText: onFg(dark), lightBtnBg: on(!dark), lightBtnText: onFg(!dark)
+  };
+}
+function render() { const v = vals(); const html = `<div style="width: 1320px; min-height: 1160px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 28px; background: ${v.pageBg}; color: ${v.pageText}; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+  <div style="display: flex; flex-direction: column; gap: 8px; max-width: 900px">
+    <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.5px">Arbra themes</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.5; color: ${v.pageText2}">Six themes in the colour system of Sylvra, each light and dark. Theme and appearance switch independently, as they will in Arbra's settings.</p>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap">
+    <div style="display: flex; gap: 8px">
+      ${(v.themes).map((t, $index) => `
+        <button data-act="pick:${$index}" style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px 16px; min-height: 44px; border-radius: 999px; font-size: 14px; font-weight: 600; background: ${t.bg}; color: ${t.fg}; border: 1.5px solid ${t.border}">
+          <span style="width: 14px; height: 14px; border-radius: 50%; background: ${t.dot}"></span>
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: ${t.dot2}"></span>
+          ${t.name}
+        </button>
+      `).join('')}
+    </div>
+    <div style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: ${v.toggleBg}">
+      <button data-act="setDark" style="border: 0; cursor: pointer; padding: 10px 18px; min-height: 44px; border-radius: 999px; font-size: 14px; font-weight: 600; background: ${v.darkBtnBg}; color: ${v.darkBtnText}">Dark</button>
+      <button data-act="setLight" style="border: 0; cursor: pointer; padding: 10px 18px; min-height: 44px; border-radius: 999px; font-size: 14px; font-weight: 600; background: ${v.lightBtnBg}; color: ${v.lightBtnText}">Light</button>
+    </div>
+  </div>
+
+  <div style="display: flex; height: 560px; border-radius: 14px; overflow: hidden; border: 1px solid ${v.c.line}; background: ${v.c.surface}; color: ${v.c.text}; font-size: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.25)">
+    <div style="width: 230px; flex-shrink: 0; background: ${v.c.sidebar}; color: ${v.c.sbText}; padding: 16px 10px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid ${v.c.sbLine}">
+      <div style="display: flex; gap: 7px; padding: 0 8px 16px">
+        <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+        <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+        <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 8px; font-weight: 600">
+        <span>Needs you</span>
+        <span style="padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: ${v.c.sbBadge}; color: ${v.c.sbBadgeText}">2</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: ${v.c.sbSel}; color: ${v.c.sbSelText}; font-weight: 600"><span>Today</span><span>5</span></div>
+      <div style="padding: 6px 10px">Scheduled</div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 10px"><span>Inbox</span><span style="color: ${v.c.sbText2}">3</span></div>
+      <div style="padding: 14px 10px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; color: ${v.c.sbText2}">LISTS</div>
+      <div style="padding: 6px 10px; display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: ${v.c.sbDot1}"></span>Team</div>
+      <div style="padding: 6px 10px; display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: ${v.c.sbDot2}"></span>Arbra</div>
+      <div style="padding: 6px 10px; display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: ${v.c.sbText2}"></span>Personal</div>
+      <div style="padding: 14px 10px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; color: ${v.c.sbText2}">MORE</div>
+      <div style="padding: 6px 10px">Knowledge</div>
+      <div style="padding: 6px 10px">Routines</div>
+      <div style="padding: 6px 10px; display: flex; justify-content: space-between"><span>Hosts</span><span style="color: ${v.c.sbText2}">2</span></div>
+    </div>
+
+    <div style="flex: 1; min-width: 0; padding: 20px 16px; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 8px 12px">
+        <div style="font-size: 24px; font-weight: 700">Today</div>
+        <div style="font-size: 12.5px; color: ${v.c.text2}">Thursday, 11 December</div>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 10px; background: ${v.c.selected}">
+        <span style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid ${v.c.primary}; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; font-weight: 600">Remove the old analytics events</span>
+        <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: ${v.c.tint}; color: ${v.c.primary}">running · Work</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; padding: 10px">
+        <span style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid ${v.c.text2}; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0">Review the billing PR</span>
+        <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: ${v.c.accent}; color: ${v.c.onAccent}">needs you</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; padding: 10px">
+        <span style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid ${v.c.text2}; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0">Extend the billing domain note</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; padding: 10px">
+        <span style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid ${v.c.text2}; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0">Weekly review</span>
+        <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid ${v.c.line}; color: ${v.c.text2}">Routine · Fri 16:00</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; padding: 10px">
+        <span style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid ${v.c.text2}; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0">Settle the colour concept</span>
+        <span style="font-size: 12px; color: ${v.c.text2}">Arbra</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center; padding: 10px; color: ${v.c.text2}">
+        <span style="width: 16px; height: 16px; border-radius: 50%; background: ${v.c.primary}; flex-shrink: 0"></span>
+        <span style="flex: 1; min-width: 0; text-decoration: line-through">Write down the hosts concept</span>
+      </div>
+    </div>
+
+    <div style="width: 340px; flex-shrink: 0; background: ${v.c.elevated}; border-left: 1px solid ${v.c.line}; padding: 20px 18px; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-size: 18px; font-weight: 700; line-height: 1.3">Remove the old analytics events</div>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; background: ${v.c.tint}; color: ${v.c.primary}">Team</span>
+        <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid ${v.c.line}; color: ${v.c.text2}">Host: Work</span>
+        <span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid ${v.c.line}; color: ${v.c.text2}">due 18 Dec</span>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; background: ${v.c.primary}"></span><span style="color: ${v.c.text2}; text-decoration: line-through">Review the tickets</span></div>
+      <div style="display: flex; gap: 8px; align-items: center"><span style="width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid ${v.c.text2}; box-sizing: border-box"></span><span>Open the PR</span></div>
+      <div style="border: 1px solid transparent; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; background: linear-gradient(135deg, rgba(179,153,242,0.16), rgba(89,199,199,0.06)) padding-box, linear-gradient(${v.c.elevated}, ${v.c.elevated}) padding-box, linear-gradient(135deg, rgba(179,153,242,0.75), rgba(110,120,240,0.75), rgba(89,199,199,0.75)) border-box">
+        <div style="display: flex; gap: 6px; align-items: center; font-size: 11.5px; font-weight: 600; color: ${v.c.text2}">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1 L9.6 6.4 L15 8 L9.6 9.6 L8 15 L6.4 9.6 L1 8 L6.4 6.4 Z" fill="#6E78F0"></path></svg>
+          AI summary
+        </div>
+        <div style="font-size: 12.5px; line-height: 1.45">Checkout still uses two of these events. Clarify before removing them, or data goes missing there.</div>
+      </div>
+      <div style="margin-top: 6px; border-radius: 10px; background: ${v.c.deep}; padding: 12px; font-family: 'SF Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: ${v.c.term}">
+        <div style="color: ${v.c.primary}">› claude · worktree analytics-cleanup</div>
+        <div>Removing LegacyAnalytics …</div>
+        <div>Running tests: 3 of 7 files</div>
+        <div style="color: ${v.c.text2}">running for 4 min</div>
+      </div>
+      <div style="margin-top: auto; border: 1px solid transparent; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; color: ${v.c.text2}; background: linear-gradient(${v.c.surface}, ${v.c.surface}) padding-box, linear-gradient(135deg, ${v.ua1}, ${v.ua2}) border-box">Reply to the session …</div>
+      <div style="margin-top: 0; display: flex; gap: 8px">
+        <button style="flex: 1; border: 0; border-radius: 9px; padding: 10px 12px; min-height: 40px; font-size: 13px; font-weight: 600; background: ${v.c.primary}; color: ${v.c.onPrimary}">Open session</button>
+        <button style="border: 1px solid ${v.c.line}; border-radius: 9px; padding: 10px 12px; min-height: 40px; font-size: 13px; font-weight: 600; background: transparent; color: ${v.c.text}">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px">
+    ${(v.swatches).map((s, $index) => `
+      <div style="display: flex; flex-direction: column; gap: 5px">
+        <div style="height: 44px; border-radius: 10px; background: ${s.hex}; border: 1px solid ${v.cardLine}"></div>
+        <div style="font-size: 12px; font-weight: 600">${s.label}</div>
+        <div style="font-size: 11.5px; font-family: 'SF Mono', ui-monospace, monospace; color: ${v.pageText2}">${s.hex}</div>
+      </div>
+    `).join('')}
+  </div>
+
+  <p style="margin: 0; font-size: 13px; line-height: 1.5; color: ${v.pageText2}">${v.themeIdea}</p>
+</div>`; if (typeof document !== 'undefined') document.getElementById('app').innerHTML = html; return html; }
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    const act = a.dataset.act;
+    if (act === 'setDark') state.dark = true; else if (act === 'setLight') state.dark = false;
+    else if (act.startsWith('pick:')) state.theme = Number(act.slice(5));
+    render();
+  });
+  render();
+} else { for (const d of [true, false]) for (let i = 0; i < DATA.themes.length; i++) { state = { dark: d, theme: i }; const h = render(); if (h.includes('undefined')) throw new Error('undefined in ' + i + ' ' + d); } console.log('render ok'); }
+</script>
+</body>
+</html>
