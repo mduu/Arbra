@@ -13,7 +13,7 @@ Arbra is a native macOS app for **tasks with structure**, **knowledge that agent
 ## What it will focus on
 
 - **Tasks and lists** — structured to-dos in lists, with subtasks, due dates and smart views like *Today* and *Scheduled*, in the spirit of Apple Reminders.
-- **Routines** — recurring work that Arbra runs by itself on a schedule, with the results waiting for review.
+- **Automations** — a trigger (for now a schedule) runs a task by itself, with the result waiting for review.
 - **Knowledge** — notes and memory on topics (for example a team's domains) that sessions fetch when they need them.
 - **Sessions** — Claude Code sessions linked to their task, worktree and pull request; the ones that need you come first.
 - **Hosts** — each Mac runs the tasks assigned to it, for example a work and a private MacBook.
@@ -29,6 +29,8 @@ Arbra is a native macOS app for **tasks with structure**, **knowledge that agent
 
 Concept stage. No code yet; the design lives in [`specs/`](specs/):
 
+- [Project idea](specs/projectidea.md) — vision, core features and non-goals.
+- [Session host](specs/session_host.md) — how sessions and automations run, and how they stay visible.
 - [UX design](specs/ux_design.md) — layout, colour system, themes and app icon, with an [interactive theme preview](specs/design/themes.html).
 
 ## License

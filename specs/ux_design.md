@@ -21,8 +21,8 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
 
 | Area | Content |
 |---|---|
-| Sidebar | **Needs you** (sessions waiting for an answer, with count), **Today**, **Scheduled**, **Inbox**; then the **lists** (optionally in groups); then **Knowledge**, **Routines**, **Hosts** |
-| List | The tasks of the selected entry: checkbox, title, status chip (running, needs you, routine), host |
+| Sidebar | **Needs you** (sessions waiting for an answer, with count), **Today**, **Scheduled** (tasks with a due date), **Inbox**; then the **lists** (optionally in groups); then **Knowledge**, **Automations**, **Hosts** |
+| List | The tasks of the selected entry: checkbox, title, status chip (running, needs you, automation), host |
 | Detail | The selected task: title, chips (list, host, due date), steps, AI summary, the session's terminal, reply field, actions |
 
 - At most one optional inspector on the right. One toolbar per window. No nested panels, no tool strips, no tab groups.
@@ -75,7 +75,7 @@ Every text colour reaches at least **4.5:1** on its background, checked by calcu
 
 As in Sylvra, it is visible at a glance who said what.
 
-- **AI accent** — everything an agent produced (summaries, results of sessions and routines, proposed knowledge) gets a thin border (1 pt, 75 % opacity, corner radius 12) in the gradient violet `#B399F2` → indigo `#6E78F0` → teal `#59C7C7`, top left to bottom right, and a faint background in the same gradient (16 % to 6 %). The same in every theme and reserved exclusively for AI content.
+- **AI accent** — everything an agent produced (summaries, results of sessions and automations, proposed knowledge) gets a thin border (1 pt, 75 % opacity, corner radius 12) in the gradient violet `#B399F2` → indigo `#6E78F0` → teal `#59C7C7`, top left to bottom right, and a faint background in the same gradient (16 % to 6 %). The same in every theme and reserved exclusively for AI content.
 - **User accent** — what the user writes (reply fields, questions to an agent, notes in progress) gets a thin border (75 % opacity) in a two-colour gradient from the theme's own colours (`uaA` → `uaB`): in light appearance from primary to secondary, in dark appearance from the light primary to a related tone. Sylvra's green → turquoise is not used: it clashes with Moss and Turquoise.
 - In Royal Blue and Turquoise the user accent is close in hue to the AI gradient; there the difference is that the AI accent has three colours and a tinted background.
 
