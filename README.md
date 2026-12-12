@@ -12,7 +12,8 @@ Arbra is a native macOS app for **tasks with structure**, **knowledge that agent
 
 ## What it will focus on
 
-- **Tasks and lists** — structured to-dos in lists, with subtasks, due dates and smart views like *Today* and *Scheduled*, in the spirit of Apple Reminders.
+- **Tasks and lists** — structured to-dos in lists, with subtasks, start and due dates, reminders and smart views like *Today* and *Scheduled*, in the spirit of Apple Reminders.
+- **Planning** — start and due dates, reminders and recurring tasks; meetings from the calendar next to the tasks; notes for meetings, at hand when the meeting starts; effort estimates against free time; notifications and an optional AI briefing for the day and the week.
 - **Contexts** — named sets of repositories, knowledge, notes, documents and a host, applied to lists and tasks; a session gets the whole context of its task.
 - **Automations** — a trigger (for now a schedule) runs a task by itself, with the result waiting for review.
 - **Knowledge** — notes and memory on topics (for example a team's domains) that sessions fetch when they need them.
@@ -25,6 +26,7 @@ Arbra is a native macOS app for **tasks with structure**, **knowledge that agent
 
 - **Plain files.** Everything is Markdown you, your editor and your agents can read and edit.
 - **One window, no modes.** Sidebar, list, detail.
+- **Explorable.** Few concepts, every action visible, safe to try: you learn Arbra by looking around, without a manual.
 - **Fast and light.** Native, instant, and easy on memory and battery.
 - **Nothing runs unseen.** Every running session and automation is visible in the menu bar and can be stopped with one click.
 - **Beautiful.** Six themes in light and dark, AI content always marked.

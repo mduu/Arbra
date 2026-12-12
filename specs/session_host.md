@@ -46,6 +46,17 @@ Interactive sessions sit behind a `SessionHost` protocol, so a host outside the 
 - The app shows runs from these files; while it runs, it also lists them in the menu bar and can stop them. With the app closed, the helper posts a notification when a run finishes or fails.
 - A run can be continued as an interactive session in the app (`claude --resume <id>`).
 
+## 3.1 When the Claude usage limit is reached
+
+Arbra itself uses no tokens; only sessions, automation runs and the AI briefing do. When the plan's usage limit (or the API credit) runs out:
+
+- **Everything without an agent keeps working**: tasks, lists, dates, reminders, notifications, calendar, meeting notes, knowledge, contexts, the iOS app. *Today* shows its columns without the AI briefing (it shows when the last one was written).
+- **An interactive session** stops at Claude Code's limit message in its terminal and keeps its state; it is marked *limit reached* (not *failed*), with the reset time if Claude Code names one. It can be resumed after the reset with one click (`claude --resume`).
+- **An automation run** that hits the limit ends as *limit reached*, does not count as a failure (no *Inbox* entry after two of them), and is retried once after the reset time, or at the next schedule if that comes first.
+- **No new runs** start on that host while the limit is known to be reached; tasks marked to run wait in a queue and the menu bar says *Claude limit reached until 15:00*. Starting a session by hand is still possible (Claude Code may refuse it).
+- One notification per limit, not one per session.
+- Detection: the `rate_limit_event` lines of Claude Code's stream-json output (as Sylvra reads them for its usage rings: per window `utilization`, `resets_at` and `status`; anything other than `allowed` or `allowed_warning` means blocked), plus the run's error result. Automation runs and the usage probe produce them; for interactive sessions it is to verify in M4 whether hooks report the limit, since Arbra must not parse terminal text.
+
 ## 4. Security
 
 - Processes are started with argument arrays, never shell strings built from task titles, paths or branch names.

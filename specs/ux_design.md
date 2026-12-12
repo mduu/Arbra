@@ -10,6 +10,13 @@ Layout, interaction principles, colour system, themes and app icon. Arbra belong
 
 - **One window, no modes.** Everything is reachable from one sidebar. A new area is a sidebar entry, never a mode of its own.
 - **Understandable without a manual.** Someone who has never seen Arbra finds the session that waits for them and captures a task within 30 seconds.
+- **Explorable.** One learns Arbra by looking around and trying, and understands its concepts without explanations:
+  - **Few concepts, reused.** Task, list, group, context, knowledge, automation. Everything else is a task with something attached (a session, a meeting, a recurrence) and behaves like a task.
+  - **Visible, not hidden.** Every action is a visible control or menu item first; gestures, shortcuts and context menus only repeat it. Every icon has a tooltip. What a thing inherits shows where it comes from (*from list Team*, *from context Me*).
+  - **Empty states teach.** An empty view says in one sentence what belongs there and offers the one action to start (*No automations yet — an automation runs a task when its trigger fires. New automation…*).
+  - **Grows with use.** A task starts as a title; dates, reminders, recurrence, contexts and the like are added from one *Add* menu and appear only once set.
+  - **Safe to try.** Everything can be undone (⌘Z) or is confirmed first; nothing runs, sends or deletes as a side effect of looking around. Starting an agent is always an explicit action that says what it will do.
+  - **Plain words.** Everyday terms, the same word for the same thing everywhere (in the UI, the files, the CLI and the specs).
 - **One place per thing.** No second entry point to the same content; the command palette leads everywhere.
 - **Fast.** The UI reads from an in-memory index; files are followed in the background; nothing blocks the main thread.
 - **Calm and beautiful.** Restrained colour, generous spacing, short animations that help understanding. Work with Arbra should be a pleasure.
@@ -21,22 +28,37 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
 
 | Area | Content |
 |---|---|
-| Sidebar | **Needs you** (sessions waiting for an answer, with count), **Today**, **Scheduled** (tasks with a due date), **Inbox**; then the **lists** (optionally in groups); then **Knowledge**, **Automations**, **Hosts** |
+| Sidebar footer | The **Claude usage rings** (as in Sylvra): outside in the 5-hour window (only on plans that have one), the weekly limit across all models, and model-specific weekly limits when Claude Code reports them; the AI gradient above 20 % left, orange at 20 %, red under 10 %. A click opens a popover with one row per limit (reset time, % left, bar), a warning for the tightest one and a refresh button. |
+| Sidebar | **Needs you** (sessions waiting for an answer, with count), **Today**, **Scheduled** (tasks with a start or due date), **Inbox**; then the **lists**, optionally in **groups** (collapsible, like in Reminders); then **Knowledge**, **Automations**, **Hosts** |
 | List | The tasks of the selected entry: checkbox, title, status chip (running, needs you, automation), host |
-| Detail | The selected task: title, chips (list, host, due date), steps, AI summary, the session's terminal, reply field, actions |
+| Detail | The selected task: title, chips (list, host, start, due, reminders, estimate), steps, AI summary, the session's terminal, reply field, actions |
 
 - At most one optional inspector on the right. One toolbar per window. No nested panels, no tool strips, no tab groups.
 - The session terminal lives in the task's detail and can be detached into its own window.
 - **Quick capture:** a global shortcut and a menu bar item, like Reminders' quick entry.
 - **Command palette** (⌘K): finds tasks, lists, sessions, contexts and knowledge.
-- **Menu bar item:** quick capture, *Needs you*, and every running session and automation run with *Stop* and *Stop all*; it stays when the window is closed (see [`session_host.md`](session_host.md) §2.1).
+- **Menu bar item:** quick capture, the current and next meeting (a click opens its note), *Needs you*, and every running session and automation run with *Stop* and *Stop all*; it stays when the window is closed (see [`session_host.md`](session_host.md) §2.1).
 - **Command log** (a window from the *Window* menu): every process Arbra started and every MCP call, newest first, filterable, failures in red; tokens never shown, file contents only as their size. For transparency and debugging, as in Sylvra.
 
-### 2.1 Terminal
+### 2.1 Today and Scheduled
+
+- **Today** is a briefing in **columns** on the Mac (stacked on the iPhone and in narrow windows):
+  1. *Meetings*: the day as a timeline; each meeting shows whether it has a note, and a click opens or creates it.
+  2. *Tasks*: *Overdue*, *Due today*, *Started today*.
+  3. *Briefing*: the AI briefing, with the AI accent (only if an automation writes one).
+  The header shows the sum of the estimates next to the free time between meetings (for example *5 h planned · 3½ h free*), in the warning colour when it does not fit, and the filter *Work · Private · All* (groups), which applies to all columns.
+- **Scheduled** has sections *This week*, *Next week*, *Later*; within a week, one row per day with its meetings (compact, secondary text) above its tasks. Each week shows planned versus free time.
+- Meetings are read-only, in the secondary text colour with their calendar's colour as a small dot; they never look like tasks.
+- A task's start and due show as chips: start in the secondary colour, due in the warning colour when it is today, in the error colour when it is overdue.
+- **Meeting note window**: a small floating window with the note of one meeting (title, time, Markdown with checklists), above other windows and over full-screen apps such as a video call; it remembers its position and size. Opened from the menu bar (current and next meeting), a global shortcut (*note of the current or next meeting*), *Today*, or by itself when a meeting starts (setting). Typing into it saves right away. A checklist item becomes a task with ⌘⏎ … or a context-menu entry.
+- **Notes for a meeting** are captured as fast as a task: quick capture accepts *note for…* and offers the next meetings; the text is appended to that meeting's note.
+- Setting dates by keyboard and natural language in quick capture and the detail (*tomorrow*, *fri 14:00*, *in 2 weeks*); a date picker as fallback.
+
+### 2.2 Terminal
 
 Made for Claude Code, as in Sylvra: 10,000 lines of scrollback; ⇧⏎ is a new line (kitty keyboard protocol); both ⌥ keys type the layout's characters (`~ @ [ ] { } |` on Swiss and German keyboards) while ⌥ with arrows, Backspace and Enter acts as Meta, with *Use left Option key as Meta* in the settings; ⌘F searches the terminal; plain URLs are clickable; pasting or dropping an image types its file path. A session that ended when Arbra quit shows *This session ended when Arbra quit* with *Resume* and *Close*. *Continue in…* hands the session to the external terminal (Terminal, iTerm2, Ghostty, Warp or any app by bundle identifier).
 
-### 2.2 Keyboard
+### 2.3 Keyboard
 
 - Every frequent action has a shortcut and a menu item; ⌘K reaches everything else.
 - No single-letter menu shortcuts in places where one types (task notes, reply field, terminal): they would fire while typing. Single keys work only while a list has the focus.

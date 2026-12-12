@@ -39,11 +39,12 @@ App/                          macOS app target: @main, scenes, menu bar extra, c
 Packages/ArbraKit/Sources/
   ArbraCore/                  Shared domain models and protocols (no UI, no I/O)
   ArbraStore/                 The one core: file formats, in-memory index, file watching, write paths
-  Platform/                   Shared infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container access …
+  Platform/                   Shared infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container access,
+                              notifications, calendar (EventKit) …
   DesignSystem/               Themes and colour tokens, typography, animations, AI and user accents, shared components
   AgentAccess/                Command table and MCP server, shared by the app, the helper and the CLI
-  Feature<Name>/              One slice per topic: Tasks, Lists, Context, Knowledge, Sessions, Automations, Hosts,
-                              Activity, Settings, Updates
+  Feature<Name>/              One slice per topic: Tasks, Lists, Planning, Context, Knowledge, Sessions, Automations,
+                              Hosts, Activity, Settings, Updates
     Screens/ Views/ ViewModels/ Domain/ Services/ Adapters/
   ArbraHelper/                Background helper for automation runs (thin main)
   ArbraCLI/                   The `arbra` command line tool: CLI, `arbra mcp`, `arbra hook` (thin main)
@@ -65,6 +66,7 @@ Rules:
 - `*ScreenModel` / `*Model` are `@Observable @MainActor`.
 - Every presentational view has a SwiftUI preview with fixture data.
 - Colours, fonts, spacing and animations come from `DesignSystem` — no hard-coded colours. Every colour is a theme token (`specs/design/themes.json`); views never assume a particular theme.
+- **Explorable** (`specs/ux_design.md` §1): no new concept where an existing one fits; every action visible as a control or menu item (shortcuts and gestures only repeat it); tooltips on icons; empty states that explain in one sentence and offer the first action; inherited values show their origin.
 - Follow Apple's Human Interface Guidelines. Any deviation must be listed with its reason in `specs/ux_design.md` §7.
 - Animations must help understanding, be short and interruptible, and respect Reduce Motion.
 - Support Auto / Light / Dark appearance in every theme. Every text colour reaches at least 4.5:1 on its background.
@@ -112,7 +114,7 @@ Run lint and the relevant tests before reporting a task as done. If you cannot r
 ## Testing guidelines
 
 - Unit-test parsers and transforms of the Markdown formats thoroughly, using fixture data in `Tests/Fixtures`.
-- Abstract `Process`, PTY, file system and iCloud behind protocols so services can be tested with fakes. Tests must not call real AI agents and never touch the real iCloud container.
+- Abstract `Process`, PTY, file system, iCloud, EventKit, notifications and the clock behind protocols so services can be tested with fakes. Tests must not call real AI agents and never touch the real iCloud container.
 - Add a regression test with every bug fix.
 
 ## CI

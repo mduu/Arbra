@@ -11,6 +11,14 @@ Make tasks and waiting sessions reachable without opening Arbra (taken over from
 - **Widgets** (WidgetKit): *Today* and *Needs you* with deep links, from the app's index (a shared app-group cache), no extra work in the widget.
 - **Share extension**: capture a task from a web page, a mail or a file on Mac and iOS.
 
+## Planning
+
+- Calendar week view (tasks with a start time as blocks, dragging onto a day sets the start).
+- Focus blocks: reserve time in the calendar for tasks with a fixed due time (parked; needs a writable work calendar, which a read-only ICS subscription is not). No mirroring of all tasks, no Apple Reminders as a carrier.
+- Calendar trigger for automations: meeting notes created or prepared by an agent for matching meetings, once per occurrence.
+- Microsoft Graph as a calendar source, if Exchange in Apple Calendar is not enough.
+- Time Sensitive due heads-ups, if the entitlement is available for Developer ID.
+
 ## Sessions
 
 - Live view of a session in Arbra and an external terminal at the same time (needs a host outside the app, see [`session_host.md`](session_host.md) §6).

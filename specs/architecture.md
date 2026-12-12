@@ -58,11 +58,12 @@ arbra/
 │   │   ├── ArbraStore/         # THE core: file formats (parse/write), in-memory index, file watching,
 │   │   │                       # write paths and the one-writer rules. Used by app, helper, CLI and MCP.
 │   │   ├── Platform/           # Infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container
-│   │   │                       # access, Logging, Notifications
+│   │   │                       # access, Logging, Notifications, Calendar (EventKit)
 │   │   ├── DesignSystem/       # Themes and tokens, typography, animations, AI and user accents, components
 │   │   ├── AgentAccess/        # Command table, MCP server and tool scoping (shared by app, helper, CLI)
 │   │   ├── FeatureTasks/       # Tasks, smart views, quick capture
 │   │   ├── FeatureLists/       # Lists and groups
+│   │   ├── FeaturePlanning/    # Today and Scheduled, calendar events, reminders and their notifications, briefing
 │   │   ├── FeatureContext/     # Named contexts and their references
 │   │   ├── FeatureKnowledge/   # Topics, pages, memory, proposals
 │   │   ├── FeatureSessions/    # Sessions, SessionObserver, worktrees, terminal
@@ -168,7 +169,9 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 - **One command table** for the CLI and the MCP server; each command is implemented once, on top of `ArbraStore`.
 - **One MCP server per process**, not per session: the app serves interactive sessions, the helper serves its runs. Transport: streamable HTTP on the loopback interface; `arbra mcp` over stdio for sessions started outside Arbra.
 - **Scoping**: a token per session, in its MCP configuration, decides which task and context it can read and write. Writes follow the store's rules: proposed steps, notes and links go into the host's status file of the session's task, knowledge only as proposals, new tasks as new files ([`file_formats.md`](file_formats.md) §1).
-- Tools (V1): `context_index`, `context_read`, `knowledge_search`, `task_add`, `task_note`, `task_link`, `knowledge_propose`, `ask_user`.
+- **Idempotent `task_add`**: with a `source` key (for example `teams:<team>/<channel>/<message>`), adding a task whose source already exists returns the existing one; checked by the store against its index, not by the model.
+- **Automation state**: `automation_state_get` / `automation_state_set` read and write a small key-value state of the running automation (for example a cursor), stored by its host ([`file_formats.md`](file_formats.md) §9); the state is also passed into the run's prompt.
+- Tools (V1): `context_index`, `context_read`, `knowledge_search`, `task_add`, `automation_state_get`, `automation_state_set`, `task_note`, `task_link`, `task_estimate`, `knowledge_propose`, `ask_user`, `plan_read` (the tasks of a day or week with their dates and estimates, plus the meetings of that period; for the AI briefing).
 
 ## 7. Automations and the background helper
 
@@ -187,7 +190,7 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 - Every long-running operation (session, automation run, clone, worktree preparation, index rebuild) is a **job** registered with an `ActivityCenter` (`@Observable`): progress, cancellation, result.
 - A **menu bar extra** lists running sessions and runs with *Stop* and *Stop all* ([`session_host.md`](session_host.md) §2.1).
 - A **command log** lists every process Arbra started (git, agent CLIs, helper runs) and every MCP call, newest first, filterable, failures in red. In memory only; tokens never appear, file contents only as their size.
-- Notifications (UserNotifications) when a job finishes while the app is not active, configurable per job type.
+- Notifications (UserNotifications) when a job finishes while the app is not active, configurable per job type; posted through the scheduler of §15.
 
 ## 10. Persistence
 
@@ -232,8 +235,24 @@ Taken over from Sylvra:
 - Idle in the menu bar: well under 100 MB and no measurable CPU; no process per session for MCP.
 - The main thread never blocks on I/O, git, agents or the terminal.
 
-## 15. Open questions
+## 15. Reminders, notifications and calendar (`FeaturePlanning`)
+
+- **Notifications are scheduled, not polled.** From the index, the app schedules local notifications (`UNCalendarNotificationTrigger`) for reminders, start times, due heads-ups and meetings with a note; the system delivers them also when Arbra is not running. They are rescheduled whenever the index changes (a file arrives, the user edits a task) and at launch.
+- At most **64 pending requests** per app (a system limit): Arbra schedules the nearest ones and tops up as they fire.
+- Scheduled by the **main app's bundle**, so the user sees one app in *Notifications* settings. Run notifications from `ArbraHelper` go through the same bundle identity or are posted by the app on its next launch (to verify in M7: a helper with its own bundle shows as a second app).
+- **Claude usage**: the Claude adapter of `AgentProvider` reads the `rate_limit_event` lines of every stream-json run (`five_hour`, `seven_day`, model-specific weekly windows) into an `AgentUsage` value (`ArbraCore`); an `@Observable` usage model merges them (a window missing from a newer report is kept until it resets). No polling: a tiny probe (`claude -p`, smallest model, one turn, no session persistence, in an isolated folder) runs only when the rings appear or the popover opens and the values are older than a few minutes. No credentials are read. Taken over from Sylvra's `FeatureAIReview` (`ClaudeUsage`, `ClaudeUsageModel`, `UsageRingsView`); the rings go into `DesignSystem` or `FeatureActivity`. The same data tells the scheduler that the limit is reached ([`session_host.md`](session_host.md) §3.1).
+- Event notifications (a session needs the user, finished or failed; an automation run finished or failed) are posted when the event happens, by the process that observes it. Each kind can be switched off.
+- Actions *Done*, *Snooze*, *Open*, *Reply*: *Done* and *Snooze* write the task file in the background (the app is launched without a window if needed). Other devices withdraw pending and delivered notifications of a task once its change syncs. Each device can switch notifications off for itself.
+- iOS: the same scheduler on launch, foreground and background refresh; best effort, because iCloud cannot wake the app when a file changes. The Mac is the dependable side.
+- **Calendar**: EventKit with **full access** to events (there is no read-only level), one long-lived `EKEventStore`, `EKEventStoreChanged` instead of polling and a full reconcile at launch. EventKit sees what Apple Calendar sees: iCloud, Exchange/Microsoft 365, Google and subscribed calendars, not calendars that live only inside the Outlook app. Declined and cancelled meetings and all-day events do not count as busy time. **Subscribed (ICS) calendars** are supported as *my calendars* (for example a work calendar published from Outlook): read-only, refreshed by Calendar on its own schedule, usually without attendee status; meeting notes link to their external identifier, which should be the ICS `UID` (to verify in M2b with the real subscription, including recurring meetings). Which calendars are shown is a setting of each device.
+- **My calendars**: the user picks them per device; each maps to a group. Shared and delegated calendars of other people are off by default; declined meetings never count.
+- **Meeting notes** are tasks with a `meeting` key ([`file_formats.md`](file_formats.md) §4.2). The **meeting note window** is an `NSPanel` (floating, `fullScreenAuxiliary`, joins all spaces) hosting a SwiftUI view; a timer for the next meeting start (not polling) opens it when that setting is on.
+- **Recurring tasks** are advanced in the same file when ticked off ([`file_formats.md`](file_formats.md) §4.1); the next date is computed with `Calendar` in the user's time zone.
+- Needs `NSCalendarsFullAccessUsageDescription` and the calendars entitlement (`com.apple.security.personal-information.calendars`) with Hardened Runtime.
+
+## 16. Open questions
 
 - **Markdown editor** for notes and knowledge: plain text with styling (TextKit 2) versus rich editing in SwiftUI; no WYSIWYG at the start.
 - Does the MCP Swift SDK ship a server-side HTTP transport, or does Arbra add a small one with the Network framework?
+- **Time Sensitive** notifications (to break through a Focus for due heads-ups): is the entitlement available for Developer ID builds? To check in the developer portal.
 - Sharing code with Sylvra (updates, terminal setup, design system structure) as a common package, or copying it.

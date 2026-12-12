@@ -7,6 +7,8 @@
 
 Arbra is a native macOS app for **tasks with structure**, **knowledge that agents can use**, **automations that run by themselves** and **Claude Code sessions that stay linked to their task**. An iOS app follows as a remote client.
 
+Taken together, Arbra is a **digital personal assistant**, for anyone who organises their work, with a focus on the software industry, where much work is technical, software gets written and many tools and agents are at hand: it knows what is due, what should start today and which meetings are coming; it reminds me at the right time, briefs me on the day and the week, and does part of the work with agents that know my tools and my context.
+
 With coding agents, a growing share of the work is done by sessions that run in parallel, wait for an answer, finish while nobody looks, or get lost in a list of chats. Arbra puts that work back where it belongs: next to the task it serves. A task knows its session, its worktree and its pull request; the sessions that need me come first; recurring work runs on a schedule and waits for review; and agents fetch the knowledge they need instead of being fed everything.
 
 Everything is **plain Markdown** in the personal iCloud container — readable and editable by me, my editor and my agents, available on every device, without a server.
@@ -21,14 +23,16 @@ Arbra should be a tool one **enjoys** opening every day: as quick as Apple Remin
 - **Agents lack context, or get too much.** Knowledge about domains, systems and past decisions is either missing from a session or pasted in whole and blows the context.
 - **Existing agent workspaces are hard to learn.** Several modes, panels in panels, tool strips and a large feature set make them powerful but hard to understand without a manual.
 - **Capturing on the go is awkward.** An idea on the phone ends up in a different app than the one where the work happens.
+- **The day is planned in three places.** Due dates in the task app, meetings in the calendar, effort in my head. What fits into today, and what must start now to be ready by Friday, I work out myself.
 
 ## 3. Target user
 
-The primary user is **me**: a senior engineer who
+The primary user is **me**: a senior engineer in the software industry who
 
 - works with Claude Code every day, often with several sessions in parallel,
 - uses two Macs (for example a work and a private MacBook) and an iPhone,
-- keeps tasks in lists with subtasks and due dates, Reminders-style,
+- keeps tasks in lists with subtasks, start and due dates, Reminders-style,
+- has a calendar full of meetings (work and private calendars),
 - wants recurring work done by agents, with the result waiting for review,
 - cares about a calm, keyboard-friendly, beautiful tool.
 
@@ -39,7 +43,7 @@ Arbra is **tailored to one person's way of working**, not a general-purpose tool
 1. **Plain files.** Markdown is the single source of truth. No hidden database the files depend on.
 2. **Tasks first.** Arbra is a task app with structure; sessions, automations and knowledge hang off lists and tasks.
 3. **One window, no modes.** Sidebar, list, detail. A new area is a sidebar entry, never a mode.
-4. **Understandable without a manual.** Someone who has never seen Arbra finds the waiting session and captures a task within 30 seconds.
+4. **Understandable without a manual, explorable.** One learns Arbra by looking around and trying: few concepts, reused everywhere; every action visible; empty views that say what belongs there; nothing breaks when trying. Someone who has never seen Arbra finds the waiting session and captures a task within 30 seconds.
 5. **Fast and light.** The UI reads from an in-memory index; nothing blocks the main thread; no noticeable loading. Arbra itself costs little memory, CPU and battery on every device — one of the main reasons for a native app.
 6. **Agents propose, I decide.** What an agent writes into knowledge is a proposal; an automation's result waits for review; I tick tasks off.
 7. **Only Macs run agents, and only what is assigned to them.** A host runs a task only if it is marked to run and its context names that host and allows running.
@@ -51,10 +55,10 @@ Arbra is **tailored to one person's way of working**, not a general-purpose tool
 ## 5. Core features (V1)
 
 ### 5.1 Tasks and lists
-- Lists as the top-level order, optionally in groups (for example *Work*, *Private*, *Arbra*). A list is a folder; **each task is a small Markdown file of its own**, so the Mac and the iPhone never write the same file at once.
-- A list has one or more **contexts** (§5.2). Its tasks inherit them and can change them.
-- A task has a title, notes, due date, tags, steps as checkboxes and a **stable ID** that survives renames. A step that needs its own session or due date becomes a task of its own with one click.
-- Smart views as in Reminders: *Today*, *Scheduled*, *Flagged*, *Done*; plus *Needs you* and *Inbox*.
+- Lists as the top-level order, optionally in **groups** (for example *Work*, *Private*), like the groups in Reminders. A list is a folder; **each task is a small Markdown file of its own**, so the Mac and the iPhone never write the same file at once.
+- Groups, lists and tasks can each have **contexts** (§5.2): a list inherits its group's, a task its list's, and each level can add or remove.
+- A task has a title, notes, a start date, a due date, reminders, an effort estimate (§5.9), tags, steps as checkboxes and a **stable ID** that survives renames. A step that needs its own session or due date becomes a task of its own with one click.
+- Smart views as in Reminders: *Today*, *Scheduled*, *Flagged*, *Done*; plus *Needs you* and *Inbox*. *Today* and *Scheduled* are planning views (§5.9).
 - **Quick capture** with a global shortcut and a menu bar item.
 - **Command palette** (⌘K) finds tasks, lists, sessions, knowledge and context.
 
@@ -69,8 +73,9 @@ Everything a session should know, work on and run on is the **context** of its l
   - **Documents**: files picked with the file picker (specs, PDFs, exports). Arbra only **references** them; they stay where they are, on that Mac.
   - **Host**: the Mac its sessions and automations run on (§5.6), whether tasks may run there at all, and which tools they may use. A task still runs only when it is explicitly **marked to run**.
 - A context can be **local to its host** (for example work content on the work Mac): its lists, tasks and notes stay on that Mac and are not synced; the iPhone sees only their titles and status.
-- A **list's contexts are the default** for its tasks. A task can add contexts or single references and remove inherited ones; it shows what comes from the list and what is its own.
-- The **host** follows the same order: the task's own wins over its list's. If two contexts on the same level name different hosts, Arbra shows the conflict and asks which one applies.
+- A **personal context** (for example *Me*) is set once in Arbra's settings and applies to every list and task: who I am, my role, my tools and accesses (CLIs, MCP servers, dashboards), the tone I write in. It is the personal part of every session's system prompt. A list or task can remove it like any inherited context.
+- **Contexts on every level**, inherited downwards: personal context (settings) → **group** → **list** → **task**. Each level can add contexts (a task also single references) and remove inherited ones, and shows what it inherits and from where. A group's contexts give it most of a workspace: the group *Work* brings the work tools, tone and host to all its lists, *Private* the private ones.
+- The **host** follows the same order: the lowest level that names one wins. If two contexts on the same level name different hosts, Arbra shows the conflict and asks which one applies.
 - One repository is the **working repository**: the session runs in a worktree of it. Further repositories are available to read (or get worktrees of their own, if the task changes them).
 - A session sees an **index** of its context (repositories, topics with their page index, notes, documents) and reads what it needs through the Arbra MCP server (§5.8), instead of loading everything up front.
 - References that live only on one Mac (a local repository, a document on disk) are marked with that host. The iOS app shows them by name but cannot open them.
@@ -84,6 +89,7 @@ Everything a session should know, work on and run on is the **context** of its l
 - The terminal lives in the task's detail and can be detached into its own window.
 - **Remote Control**: Arbra can start a session with Claude Code's Remote Control, named after its task. It then also shows up in claude.ai/code and the Claude apps, where it can be followed and answered.
 - **Continue in an external terminal** (for example Ghostty): Arbra opens the terminal in the session's worktree and resumes the session there (`claude --resume <id>`, with the same hooks). The session then ends in Arbra; Arbra keeps showing its status. *Optional:* a live view in Arbra and the external terminal at the same time, if the session host allows it ([`session_host.md`](session_host.md)).
+- **Claude usage at a glance**, as in Sylvra: concentric rings at the bottom of the sidebar show how much of the plan's limits is left — the 5-hour window (Pro and Max plans) and the weekly limits; a window the plan does not have is not shown. A click opens the details: each limit with its reset time, a warning when one runs low.
 - **Transparent**: a menu bar item lists every running session and automation run with its task and runtime, and stops each one, or all, with one click. Quitting Arbra lists what still runs and asks what to do with it.
 
 ### 5.4 Automations
@@ -97,7 +103,11 @@ An automation is **a trigger that runs a task**: when the trigger fires, the tas
 - **Continue as a session**: a run is a normal Claude Code session; it can be resumed interactively in Arbra to ask follow-up questions.
 - With the app closed, the helper sends a notification when a run finishes or fails; Arbra shows every run when it opens again, and the iOS app shows their state.
 - Two failures in a row create an *Inbox* entry and a notification.
-- Example: every morning at 8:00, check a chat channel for new alerts; for each alert, analyse it with the monitoring tools (logs, metrics) and put the findings up for review.
+- Example: every 30 minutes during work hours, check the *Alerts* channel in Microsoft Teams for new messages; for each new alert, create a task and analyse the root cause with the monitoring tools and the repositories of the context; the findings wait in the task for review.
+- **Chat and other services through MCP**: Arbra has no Teams, Graph or other service code of its own. An automation reaches Teams (or any other service) through an MCP server in its context — for example Anthropic's Microsoft 365 connector or a local Microsoft 365 MCP server, whichever the tenant allows — and creates tasks through Arbra's MCP server. Arbra makes this reliable without the model having to remember anything:
+  - **No duplicates**: a task created from an outside item carries its **source** (for example the Teams message's link and key); adding a task with a source that already exists returns the existing task.
+  - **Where it left off**: each automation has a small **state** (for example the time of the last message seen), kept by its host and handed to the next run.
+  - A task links back to its message (the message's web link opens Teams).
 
 ### 5.5 Knowledge
 - Knowledge is kept **centrally, by topic** — a domain my team owns, a system, a project — not inside a list. A topic is a folder of small Markdown pages (domains, systems, glossary, contacts) plus a **memory** of decisions and insights from sessions, with date and source.
@@ -127,14 +137,47 @@ Agents reach back into Arbra through an **MCP server**, planned from the start. 
 - **Only the MCP servers a session needs**: Arbra starts its sessions with the MCP servers their context names, not every server of the user's global configuration. MCP servers are the largest share of memory per session.
 - Agents do not control Arbra's user interface.
 
+### 5.9 Dates, reminders and planning
+Arbra plans the day with me: what starts, what is due, which meetings take my time, and what fits.
+
+- **Two dates, as in Things**: a **start** date (*when do I want to see it*) and a **due** date (*when must it be done*), each with an optional time. A task with a start in the future leaves *Today* and its list's default view and waits in *Scheduled*; a list can show such tasks dimmed with *Show later*.
+- **Reminders** (*remind me on…*): a point in time at which Arbra notifies me about a task, independent of its start and due. None, one or several per task, each at a fixed time (*Tuesday 14:00*) or relative to the start or due date (*one day before due*). Example: due Friday, remind Wednesday 9:00 to ask for the review.
+- **Recurring tasks**: every day, week, month or year, optionally on given weekdays and until a date; repeating from the due date (*every Monday*) or from completion (*two weeks after I last did it*). Ticking one off moves it to its next date and unticks its steps.
+- **Effort estimate**: how long a task takes, done together by me and Claude (for example `2h`). Agents can propose an estimate; I accept it.
+- **Calendar**: Arbra reads the meetings of the calendars on the Mac (Apple Calendar: iCloud, Exchange/Microsoft 365, Google, subscribed calendars) and shows them next to the tasks. Read-only in V1.
+  - **My calendars**: in the settings I pick which calendars are mine; calendars of other people (shared or delegated) and subscriptions such as holidays are not, unless I pick them (a subscribed work calendar published from Outlook can be one of mine). Only meetings of my calendars count, and only those I have not declined, where the calendar says so.
+  - Each of my calendars belongs to a **group** (for example *Work*, *Private*). The same groups order my lists, so one filter — *Work*, *Private*, *All* — applies to tasks and meetings alike in *Today*, *Scheduled* and the briefing.
+- **Meeting notes**: notes and talking points I prepare for a meeting, sometimes days ahead and added to again and again.
+  - A meeting note is **a task linked to a meeting** (one concept, as with sessions): its notes are Markdown with checklists, its due date is the meeting's start, it shows in *Today* and *Scheduled* like any task. A checklist item becomes a task of its own with one click.
+  - **Quick to write**: from the meeting in *Today* or *Scheduled* (one click creates the note), from quick capture (*note for…* with the next meetings to pick from), from ⌘K, from the menu bar.
+  - **At hand during the meeting**: the menu bar shows the current and next meeting; one click or a global shortcut opens its note in a small floating window, which stays above other windows (also above a video call) until closed. Optionally the note opens by itself when the meeting starts.
+  - **Minutes**: ticking off a meeting note after the meeting keeps it as that meeting's minutes, as it was. Minutes are kept (not deleted with done tasks) and listed with the meeting.
+  - **Recurring meetings** (for example a weekly one-on-one): the note follows the series. After a meeting, ticking it off keeps the minutes of that occurrence and carries the open points to the next one; the note window shows the minutes of earlier occurrences.
+- **Notifications** on the Mac (and later the iPhone), also with Arbra closed, each kind switchable in the settings:
+  - a task's reminder; *time to start* when a start time is reached; a heads-up the day before a due date;
+  - a meeting with a note is about to start;
+  - a session needs me (a question or approval), a session finished, a session failed;
+  - an automation run finished (result waits for review) or failed.
+  - Actions where they fit: *Done*, *Snooze*, *Open*, *Reply*. Every device notifies; done or snoozed on one, the others withdraw it once synced. Each device can turn notifications off for itself.
+- ***Today*** is the daily briefing. On the Mac it has **columns**: the day's meetings as a timeline with their notes; the tasks (overdue, due today, started today); the AI briefing. The header shows the sum of the estimates next to the free time between the meetings. On the iPhone the columns stack.
+- ***Scheduled*** groups by *This week*, *Next week* and *Later*, with the meetings of each day, and warns when a week holds more estimated work than free time.
+- **AI briefing** (optional): a built-in automation (§5.4) on a host writes a short briefing each morning (and on Monday for the week) — what matters today, what should start now to be ready in time, which meetings have no note yet. It shows in *Today* with the AI accent; it changes no task.
+- Not in V1 (§6): a calendar week view; writing to calendars.
+
 ## 6. Later (V2 and beyond)
 
 - **Answer sessions from the iPhone**: follow a session, answer questions, approve, stop. Claude Code's Remote Control already covers much of this in the Claude app; Arbra's own iOS app adds it only where it brings more (for example the link to the task). Commands are new files in the container, never edits.
 - **Apple Watch**: *Needs you* as notification and complication; capture a task by dictation.
 - **Live status channel** over CloudKit (Apple's private database with push), if iCloud file sync is too slow for following sessions.
-- **More triggers** for automations: for example a task moved into a list, a new file in a folder, the Mac waking up, or a change on GitHub found by polling. Triggers stay local; Arbra has no server to receive webhooks.
+- **Deeper Teams integration**: mentions and chats as *Inbox* tasks, answering from a task. Needs Graph permissions that usually need the tenant admin's consent.
+- **More triggers** for automations: for example a task moved into a list, a new file in a folder (also a fallback for Teams: a Power Automate flow writes each new channel message as a file into a synced OneDrive folder, without polling), the Mac waking up, or a change on GitHub found by polling. Triggers stay local; Arbra has no server to receive webhooks.
 - **Multi-step workflows** (wait for a deploy, ask a question, create child tasks) — only when single-task automations are no longer enough.
 - **Other agents** (for example Gemini CLI or Codex) behind the same agent provider protocol.
+- **Calendar week view**: meetings and tasks with a start time as blocks, other tasks as chips on their day; dragging a task onto a day sets its start.
+- **Focus blocks in the calendar** (parked until it is clearer what is needed): reserve time for tasks that must be done by a fixed time, as blockers in a calendar, so others see the time as busy. Open: the work calendar is a read-only subscription today, so blockers would need a writable work calendar (Exchange account or Graph). Not wanted: mirroring every task into Apple Calendar, and Apple Reminders as a carrier (it would notify a second time).
+- **Meeting notes created by automations**: a calendar trigger creates the note for matching meetings (for example every review), or an agent prepares it from the context.
+- **Microsoft Graph** for the work calendar, if the Exchange account in Apple Calendar does not sync (see §10).
+- **Workspaces** that filter the whole app, only if groups with contexts (§5.2) are not enough.
 
 ## 7. Non-goals
 
@@ -151,6 +194,7 @@ Agents reach back into Arbra through an **MCP server**, planned from the start. 
 
 - Capturing a task: **under 5 seconds** from anywhere, on the Mac and the iPhone.
 - Finding the session that waits for me: **one glance** at the sidebar.
+- The note of the meeting that is starting: **one click** in the menu bar, or none if it opens by itself.
 - No lost session: every session Arbra starts is linked to its task, worktree and (if any) pull request.
 - An automation runs unattended and its result is waiting for review the next morning.
 - The UI responds instantly with hundreds of tasks and dozens of knowledge pages.
@@ -163,9 +207,12 @@ Agents reach back into Arbra through an **MCP server**, planned from the start. 
 - Claude Code is installed and authenticated on every host; Arbra never handles AI provider credentials.
 - The personal iCloud Drive is available on every device. Sync takes seconds to minutes, without guarantee — enough for capture and status.
 - A host must be awake to run its tasks; a Mac that is always on (for example a Mac mini) makes this reliable.
+- When the Claude usage limit is reached, only agent work pauses; everything else keeps working ([`session_host.md`](session_host.md) §3.1).
 - An Apple Developer account is available for signing, iCloud containers and TestFlight.
 
 ## 10. Open questions
 
 - **Work content in personal iCloud**: allowed or not is still to be checked against the employer's rules; local contexts (§5.2) keep it off iCloud either way.
+- **Teams access in the tenant**: which way to Teams does the work tenant allow — Anthropic's Microsoft 365 connector (a Global Administrator approves it once), a local Microsoft 365 MCP server (needs consent for its app registration), or a Power Automate flow? Microsoft asks apps that poll Teams to do so at most once a day and to use change notifications otherwise; an automation checking one channel every 30 minutes goes beyond that, with a small risk of throttling.
+- **Work calendar on the Mac**: today the work calendar (Microsoft 365) is in Apple Calendar as a **subscribed ICS calendar** (published from Outlook), so EventKit sees it and the shutdown of Exchange Web Services does not affect it. Limits of a subscription: read-only; it updates only as often as Outlook publishes and Calendar refreshes (often with a delay of up to hours, so a meeting added at short notice may be missing); attendee status is usually not included, so declined meetings cannot be told apart unless Outlook leaves them out; details depend on what is published (free/busy only or full details). Enough for V1; if the delay or the missing details hurt, Microsoft Graph (may need the tenant admin's consent) or an Exchange account in Apple Calendar would follow.
 - **Session host**: decided for V1 in [`session_host.md`](session_host.md) — sessions run in the app, which stays in the menu bar when its window is closed; automations run in a background helper. A host outside the app may follow.

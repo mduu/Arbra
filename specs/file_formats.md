@@ -20,6 +20,7 @@ Every file Arbra keeps in the iCloud container, with an example. Product rules b
 ├── arbra.md                    Format version, theme
 ├── inbox/                      Built-in list without settings
 │   └── <task>.md
+├── groups/<group>.md           A group of lists, with its contexts
 ├── lists/
 │   └── <list-slug>/            A list is a folder
 │       ├── _list.md            The list's settings
@@ -35,6 +36,7 @@ Every file Arbra keeps in the iCloud container, with an example. Product rules b
     ├── host.md
     ├── status/<task-id>.md     State of the task on this host
     ├── runs/<run-id>.md        One file per automation run, with its result
+    ├── automations/<id>.md     State of an automation run by this host (cursor)
     └── proposals/<id>.md       Knowledge proposed by agents
 ```
 
@@ -47,10 +49,15 @@ Every file Arbra keeps in the iCloud container, with an example. Product rules b
 format: 1
 theme: moss
 done-retention-months: 4
+minutes-retention-months: 0
+contexts: [m9e2t4hb]
+notifications:
+  due-ahead: 1d
+  day-time: "09:00"
 ---
 ```
 
-`done-retention-months`: how long done tasks are kept (§10). `format` is the version of these formats. A migration carries the version it upgrades to and the version after which it is removed; migrations never run on every launch.
+`done-retention-months`: how long done tasks are kept (§10); `minutes-retention-months` the same for meeting minutes (`0`: keep). `contexts`: the personal context(s) every list and task inherits (the top of the inheritance: settings → group → list → task). `notifications.due-ahead`: the heads-up before a due date (`0` turns it off); `day-time`: the time used for start dates, due dates and relative reminders that have no time. Which devices notify, which notification kinds are on, which calendars are *mine* and to which group each belongs are settings of each device (`UserDefaults`), not of the container: calendar IDs differ per device. `format` is the version of these formats. A migration carries the version it upgrades to and the version after which it is removed; migrations never run on every launch.
 
 ## 4. Task
 
@@ -61,7 +68,10 @@ done-retention-months: 4
 id: 7k3m9pqa
 title: Clean up feed tracking
 created: 2026-12-11T09:12:00+01:00
+start: 2026-12-15
 due: 2026-12-18
+remind: [-1d, 2026-12-16T14:00:00+01:00]
+estimate: 2h
 flagged: true
 tags: [cleanup]
 order: a3
@@ -77,15 +87,51 @@ Remove the old feed tracking events. Check first who still reads them.
 | Key | Meaning |
 |---|---|
 | `id`, `title`, `created` | Required. |
-| `due` | Date (`2026-12-18`) or date and time (`2026-12-18T14:00:00+01:00`). Tasks with `due` appear in *Scheduled*. |
+| `start` | When the task should show up: date or date and time. Before it, the task is not in *Today* and hidden in its list's default view; it waits in *Scheduled*. A start time also notifies (*time to start*). |
+| `due` | When it must be done: date (`2026-12-18`) or date and time (`2026-12-18T14:00:00+01:00`). Tasks with `start` or `due` appear in *Scheduled*. |
+| `remind` | Reminders: each entry is a date and time, or an offset relative to `due` (`-1d`, `-2h`) or to `start` (`start-30m`). Offsets of date-only dates count from `day-time`. |
+| `estimate` | Effort for me and Claude together: a duration (`30m`, `2h`, `1d` = one working day of 8 hours). |
 | `flagged`, `tags` | As in Reminders. |
 | `order` | Position in the list as a fractional index (`a3` sorts between `a2` and `a4`; moving a task rewrites only its own file). |
 | `contexts` | Contexts added to the list's ones. `contexts-removed` lists inherited contexts this task does not use. |
 | `references` | Single references of the task's own, same shape as in a context (§6). |
 | `run` | `true`: the task may be picked up and run by the host of its context (if that context allows running). The user sets it; a host never does. |
 | `done` | Time it was ticked off. Absent: open. |
+| `repeat` | Makes the task recurring (§4.1). |
+| `source` | Where the task came from, if from outside: `key` (unique, for example `teams:<team>/<channel>/<message>`) and `url` (opens the item, for example the Teams message). Arbra never creates a second task with the same `key`. |
+| `meeting` | Links the task to a meeting: it is that meeting's note (§4.2). |
 
 **Body**: the notes. Top-level checkbox items (`- [ ]`, `- [x]`) are the task's **steps**. When a task runs, its title, notes and steps are the prompt.
+
+### 4.1 Recurring tasks
+
+```yaml
+repeat:
+  every: 1w            # 1d, 2w, 1m, 1y …
+  on: [mon, thu]       # optional: weekdays (weekly), or days of the month (monthly: [1, 15])
+  from: due            # due: next date from the due date; done: from the time it was ticked off
+  until: 2027-06-30    # optional
+last-done: 2026-12-08T17:20:00+01:00
+```
+
+Ticking off a recurring task does not set `done`: it moves `start` and `due` (and absolute reminders) to the next occurrence, keeping their distance, unticks the steps and sets `last-done`. A recurring task without `start` and `due` counts from the day it is ticked off. The rule is plain YAML instead of an iCalendar `RRULE` string, so people and agents can read and write it; it maps onto the same model.
+
+### 4.2 Meeting notes
+
+```yaml
+meeting:
+  event: 7B1C3F0E-2A44-4D1B-9C3E-5D8A0F6B1E22   # the event's external identifier
+  at: 2026-12-15T10:00:00+01:00                  # start of this occurrence
+  title: Weekly sync                             # to find it again if the identifier changes
+  series: true                                   # follow the recurring meeting
+```
+
+- `due` is set to the meeting's start; `start` is open (notes are often begun days ahead).
+- The event is found by its external identifier (`calendarItemExternalIdentifier`), the one EventKit keeps across devices; occurrences of a series share it, so `at` tells them apart. If the identifier is not found (some accounts change it), Arbra matches by `title` and `at` and asks when in doubt.
+- A meeting note is created in the list set for its calendar's group (a setting, for example *Meetings* in the group *Work*), or in the *Inbox*. A list in a local context keeps work notes off iCloud.
+- **One-off meeting**: after the meeting the note shows as *past meeting*, not as overdue, until it is ticked off. Ticked off, it is that meeting's **minutes**.
+- **Series** (`series: true`): ticking it off after a meeting writes the **minutes** of that occurrence as a new, done task file (same `meeting` with that `at`, `series` absent, the whole note as it was), then moves `at` and `due` of the series note to the next occurrence and keeps only its open checklist items.
+- **Minutes are kept**: done tasks with `meeting` are not deleted by the retention of done tasks (§10), only by `minutes-retention-months` in `arbra.md` (default `0`: keep).
 
 ## 5. List settings: `_list.md`
 
@@ -95,14 +141,30 @@ Remove the old feed tracking events. Check first who still reads them.
 ---
 id: q4n2c7xe
 title: Team
-group: Work
+group: w3b6n8qd
 order: a1
 contexts: [k2v8w1rd]
+contexts-removed: []
 ---
 Work for the team. Optional description.
 ```
 
-The folder name is set once from the title; the `title` here is authoritative. `inbox/` is a built-in list without `_list.md`.
+The folder name is set once from the title; the `title` here is authoritative. `group` is the ID of its group (absent: no group). `contexts` are added to the group's, `contexts-removed` lists the group's contexts this list does not use. `inbox/` is a built-in list without `_list.md`.
+
+### 5.1 Group
+
+`groups/work-w3b6n8qd.md`
+
+```markdown
+---
+id: w3b6n8qd
+title: Work
+order: a1
+contexts: [t5h1q9zc]
+---
+```
+
+A group orders lists in the sidebar and passes its contexts to them. Groups are files, not folders, so moving a list to another group changes one key instead of renaming a folder in iCloud.
 
 ## 6. Context
 
@@ -204,6 +266,8 @@ enabled: true
 
 The referenced task holds the prompt and the context (with host, tools and limits). Other triggers later add keys under `trigger`.
 
+The **AI briefing** is an automation like any other, created from a template in the settings: its task asks for the briefing and gets the Arbra MCP tools to read *Today*, *Scheduled* and the calendar. Its latest run's result is shown on top of *Today*.
+
 ## 9. Host files
 
 Everything under `hosts/<host-id>/` is written only by that host.
@@ -235,6 +299,7 @@ session: 3f1c9a2e-0d4b-4c55-9a51-1f0e7b2c8d10
 pull-request: https://github.com/example/feed-service/pull/412
 question: Remove the two events the checkout still reads?
 failures: 0
+proposed-estimate: 3h
 ---
 ## Proposed steps
 
@@ -253,10 +318,13 @@ The checkout still reads `feed_impression` and `feed_click`.
 | `idle` | The session waits without a question. |
 | `done` | Finished; the task waits for review. |
 | `failed` | `reason` says why; after two failures in a row an *Inbox* entry. |
+| `limited` | The Claude usage limit was reached; `resumes` holds the reset time if known. Not a failure. |
 
-The body holds what agents added (AI content): proposed steps, notes. For tasks of local contexts the file also carries `title`.
+The body holds what agents added (AI content): proposed steps, notes. `proposed-estimate` is an agent's estimate, shown with the AI accent until the user accepts it into the task's `estimate`. For tasks of local contexts the file also carries `title`.
 
 `hosts/h7pc3m2a/runs/2026-12-11-0800-r5j8d2nw.md`: one file per automation run, frontmatter `automation`, `task`, `started`, `finished`, `state`, `session`; the body is the result for review.
+
+`hosts/h7pc3m2a/automations/r5j8d2nw.md`: the automation's state on this host — frontmatter with free keys the automation sets through the MCP server (for example `cursor: 2026-12-12T09:41:00Z`), and `updated`. Only the host that runs the automation writes it.
 
 `hosts/h7pc3m2a/proposals/<id>.md`: a knowledge page or memory entry an agent proposes, with `topic`, `kind` (`page`, `change`, `memory`), `source` and the proposed text. Accepting it writes the knowledge file and deletes the proposal.
 
@@ -266,7 +334,7 @@ The body holds what agents added (AI content): proposed steps, notes. For tasks 
 - **Clear completed** per list, as in Reminders: deletes all done tasks of the list after a confirmation that names their number.
 - **Retention**: done tasks are deleted automatically once they have been done for longer than the retention period (`done-retention-months` in `arbra.md`, set in Arbra's settings, **default 4 months**; `0` turns it off). Done tasks are rarely of interest after a few months; this keeps the container small.
   - A Mac running Arbra deletes them at launch and once a day. Deleting is idempotent, so two Macs doing it at once do no harm; the iOS app does not delete.
-  - Never deleted automatically: a task an automation runs, and a task with a running session.
+  - Never deleted automatically: a task an automation runs, a task with a running session, and meeting minutes (they have their own `minutes-retention-months`, default `0` = keep; §4.2).
   - Automation runs (`hosts/<id>/runs/`) follow the same period; each host deletes its own.
 - Until then, done tasks stay in their list folder.
 - Each host removes its own status and run files of deleted tasks; worktrees follow the cleanup rules in [`architecture.md`](architecture.md) §5.3. Deleting a list or context asks what happens to its tasks.
