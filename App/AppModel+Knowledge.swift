@@ -166,4 +166,20 @@ extension AppModel {
         knowledgeSelection = .topic(topicID)
         perform { try await $0.deleteMemory(fileName, in: topicID) }
     }
+
+    // MARK: Proposals
+
+    /// Accepts an agent's proposal, with the user's edits, into its topic.
+    func accept(_ proposal: KnowledgeProposal, text: String) {
+        perform { store in
+            try await store.accept(proposal, text: text)
+            if await store.current.proposals.isEmpty {
+                await MainActor.run { self.knowledgeSelection = .topic(proposal.topicID) }
+            }
+        }
+    }
+
+    func dismiss(_ proposal: KnowledgeProposal) {
+        perform { try await $0.dismiss(proposal) }
+    }
 }

@@ -113,7 +113,10 @@ final class AppModel {
             "inbox": .inbox, "today": .today, "scheduled": .scheduled, "needs-you": .needsYou, "knowledge": .knowledge,
             "contexts": .contexts, "hosts": .hosts, "automations": .automations,
         ]
-        if let item = named[value] {
+        if value == "proposals" {
+            selection = .knowledge
+            knowledgeSelection = .proposals
+        } else if let item = named[value] {
             selection = item
         } else if let id = ItemID(String(value)) {
             selection = .list(id)

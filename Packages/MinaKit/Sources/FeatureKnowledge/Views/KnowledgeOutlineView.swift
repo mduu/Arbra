@@ -9,6 +9,7 @@ public struct KnowledgeOutlineView: View {
     @Binding var selection: KnowledgeSelection?
     let onAddTopic: (String) -> Void
     let onAddPage: (ItemID, String) -> Void
+    let proposalCount: Int
 
     @Environment(\.minaPalette) private var palette
     @State private var newTopic = ""
@@ -23,8 +24,9 @@ public struct KnowledgeOutlineView: View {
 
     public init(
         topics: [KnowledgeTopic], selection: Binding<KnowledgeSelection?>, onAddTopic: @escaping (String) -> Void,
-        onAddPage: @escaping (ItemID, String) -> Void
+        onAddPage: @escaping (ItemID, String) -> Void, proposalCount: Int = 0
     ) {
+        self.proposalCount = proposalCount
         self.topics = topics
         _selection = selection
         self.onAddTopic = onAddTopic
@@ -33,6 +35,15 @@ public struct KnowledgeOutlineView: View {
 
     public var body: some View {
         List(selection: $selection) {
+            if proposalCount > 0 {
+                Section {
+                    Label("Proposals from agents", systemImage: "sparkles")
+                        .badge(proposalCount)
+                        .foregroundStyle(palette.primary)
+                        .tag(KnowledgeSelection.proposals)
+                        .help("Knowledge agents propose; nothing is added until you accept it")
+                }
+            }
             ForEach(topics) { topic in
                 Section { topicRows(topic) }
             }

@@ -21,6 +21,8 @@ public struct Snapshot: Sendable, Equatable {
     public var statuses: [ItemID: HostStatus] = [:]
     public var hosts: [HostInfo] = []
     public var automations: [Automation] = []
+    /// Knowledge proposed by agents on every host, oldest first.
+    public var proposals: [KnowledgeProposal] = []
     /// Automation runs of every host, newest first.
     public var runs: [AutomationRun] = []
 

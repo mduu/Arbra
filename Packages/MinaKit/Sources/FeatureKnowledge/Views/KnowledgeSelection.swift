@@ -6,11 +6,14 @@ public enum KnowledgeSelection: Hashable, Sendable {
     case topic(ItemID)
     case page(ItemID, String)
     case memory(ItemID, String)
+    /// The knowledge agents propose, waiting for the user.
+    case proposals
 
     /// The topic the selection belongs to.
-    public var topicID: ItemID {
+    public var topicID: ItemID? {
         switch self {
         case .topic(let id), .page(let id, _), .memory(let id, _): id
+        case .proposals: nil
         }
     }
 }

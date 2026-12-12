@@ -54,6 +54,7 @@ public actor ContainerStore {
         try loadStatuses(into: &next)
         try loadHosts(into: &next)
         try loadAutomations(into: &next)
+        try loadProposals(into: &next)
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
                 next.groups.append(group)

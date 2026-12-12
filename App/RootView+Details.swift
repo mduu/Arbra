@@ -26,6 +26,11 @@ extension RootView {
                     entry: entry, sourceTitle: entry.source.flatMap(model.snapshot.task)?.title,
                     onDelete: { model.deleteMemory(fileName, in: id) })
             }
+        case .proposals:
+            ProposalListView(
+                proposals: model.snapshot.proposals, topicTitle: { model.snapshot.topic($0)?.title ?? "Unknown topic" },
+                taskTitle: { model.snapshot.task($0)?.title }, onAccept: { model.accept($0, text: $1) },
+                onDismiss: { model.dismiss($0) }, onOpenTask: { model.reveal($0) })
         case nil:
             ContentUnavailableView(
                 "No page selected", systemImage: "books.vertical",

@@ -58,7 +58,8 @@ struct RootView: View {
                 groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts,
                 onListSettings: { settingsTarget = .list($0.id) }, onGroupSettings: { settingsTarget = .group($0.id) })
             Section("More") {
-                SidebarLabel("Knowledge", systemImage: "books.vertical").tag(SidebarItem.knowledge)
+                SidebarLabel("Knowledge", systemImage: "books.vertical").badge(model.snapshot.proposals.count)
+                    .tag(SidebarItem.knowledge)
                 SidebarLabel("Contexts", systemImage: "square.stack.3d.up").tag(SidebarItem.contexts)
                 SidebarLabel("Automations", systemImage: "clock.arrow.2.circlepath").tag(SidebarItem.automations)
                 SidebarLabel("Hosts", systemImage: "desktopcomputer").tag(SidebarItem.hosts)
@@ -154,7 +155,7 @@ struct RootView: View {
         case .knowledge:
             KnowledgeOutlineView(
                 topics: model.snapshot.topics, selection: $model.knowledgeSelection, onAddTopic: { model.addTopic($0) },
-                onAddPage: { model.addPage($1, to: $0) }
+                onAddPage: { model.addPage($1, to: $0) }, proposalCount: model.snapshot.proposals.count
             )
             .scrollContentBackground(.hidden)
             .background(palette.surface)

@@ -58,7 +58,8 @@ extension ContainerStore {
     /// Stores a knowledge proposal in this host's `proposals/` (accepted or dismissed by the user later).
     @discardableResult
     public func writeKnowledgeProposal(_ proposal: KnowledgeProposal, hostID: String) throws -> URL {
-        let file = layout.hostFolder(hostID).appending(path: "proposals/\(ItemID.random().rawValue).md")
+        let id = ItemID.random().rawValue
+        let file = layout.hostFolder(hostID).appending(path: "proposals/\(id).md")
         var document = MarkdownDocument()
         document.set("topic", proposal.topicID.rawValue)
         document.set("kind", proposal.kind)
@@ -68,6 +69,11 @@ extension ContainerStore {
         document.set("date", plain: DateValue.day(of: Self.now()).text())
         document.body = proposal.text.hasSuffix("\n") ? proposal.text : proposal.text + "\n"
         try write(document, to: file)
+        var stored = proposal
+        stored.id = id
+        stored.hostID = hostID
+        stored.date = .day(of: Self.now())
+        snapshot.proposals.append(stored)
         return file
     }
 
@@ -140,7 +146,12 @@ extension ContainerStore {
 }
 
 /// Knowledge an agent proposes (`hosts/<id>/proposals/`): a page, a change or a memory entry.
-public struct KnowledgeProposal: Sendable {
+public struct KnowledgeProposal: Identifiable, Hashable, Sendable {
+    /// The proposal file's name without `.md` (empty until it is written).
+    public var id: String = ""
+    /// The host whose agent proposed it.
+    public var hostID: String = ""
+    public var date: DateValue?
     public var topicID: ItemID
     /// `page`, `change` or `memory`.
     public var kind: String
