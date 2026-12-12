@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		5A0000000000000000000020 /* MinaKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000030 /* MinaKit */; };
+		5A0000000000000000000091 /* MinaMobileKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000092 /* MinaMobileKit */; };
 		5A0000000000000000000070 /* MinaHelperKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000071 /* MinaHelperKit */; };
 		5A0000000000000000000072 /* MinaHelper in Copy Helper */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000073 /* MinaHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		5A0000000000000000000074 /* com.marcduerst.mina.helper.plist in Copy Launch Agent */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000075 /* com.marcduerst.mina.helper.plist */; };
@@ -50,6 +51,7 @@
 
 /* Begin PBXFileReference section */
 		5A0000000000000000000002 /* Mina.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mina.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A0000000000000000000093 /* MinaMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MinaMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000073 /* MinaHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = MinaHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000075 /* com.marcduerst.mina.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = com.marcduerst.mina.helper.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -58,6 +60,11 @@
 		5A0000000000000000000010 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = App;
+			sourceTree = "<group>";
+		};
+		5A0000000000000000000094 /* AppIOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppIOS;
 			sourceTree = "<group>";
 		};
 		5A0000000000000000000079 /* Helper */ = {
@@ -73,6 +80,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				5A0000000000000000000020 /* MinaKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000095 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A0000000000000000000091 /* MinaMobileKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -92,6 +107,7 @@
 			children = (
 				5A0000000000000000000010 /* App */,
 				5A0000000000000000000079 /* Helper */,
+				5A0000000000000000000094 /* AppIOS */,
 				5A0000000000000000000082 /* LaunchAgents */,
 				5A0000000000000000000003 /* Products */,
 			);
@@ -102,6 +118,7 @@
 			children = (
 				5A0000000000000000000002 /* Mina.app */,
 				5A0000000000000000000073 /* MinaHelper */,
+				5A0000000000000000000093 /* MinaMobile.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -165,6 +182,29 @@
 			productReference = 5A0000000000000000000073 /* MinaHelper */;
 			productType = "com.apple.product-type.tool";
 		};
+		5A0000000000000000000090 /* MinaMobile */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A0000000000000000000096 /* Build configuration list for PBXNativeTarget "MinaMobile" */;
+			buildPhases = (
+				5A0000000000000000000097 /* Sources */,
+				5A0000000000000000000095 /* Frameworks */,
+				5A0000000000000000000098 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A0000000000000000000094 /* AppIOS */,
+			);
+			name = MinaMobile;
+			packageProductDependencies = (
+				5A0000000000000000000092 /* MinaMobileKit */,
+			);
+			productName = MinaMobile;
+			productReference = 5A0000000000000000000093 /* MinaMobile.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -179,6 +219,9 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					5A0000000000000000000080 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					5A0000000000000000000090 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -202,12 +245,20 @@
 			targets = (
 				5A0000000000000000000040 /* Mina */,
 				5A0000000000000000000080 /* MinaHelper */,
+				5A0000000000000000000090 /* MinaMobile */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5A0000000000000000000042 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000098 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -225,6 +276,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5A0000000000000000000085 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000097 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -388,6 +446,72 @@
 			};
 			name = Release;
 		};
+		5A0000000000000000000099 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = AppIOS/MinaMobile.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = UYT5K989XD;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mina;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcduerst.mina;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5A000000000000000000009A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = AppIOS/MinaMobile.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = UYT5K989XD;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mina;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcduerst.mina;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -418,6 +542,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		5A0000000000000000000096 /* Build configuration list for PBXNativeTarget "MinaMobile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A0000000000000000000099 /* Debug */,
+				5A000000000000000000009A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -437,6 +570,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A0000000000000000000031 /* XCLocalSwiftPackageReference "Packages/MinaKit" */;
 			productName = MinaHelperKit;
+		};
+		5A0000000000000000000092 /* MinaMobileKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A0000000000000000000031 /* XCLocalSwiftPackageReference "Packages/MinaKit" */;
+			productName = MinaMobileKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

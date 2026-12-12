@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PATHS=(App Packages/MinaKit/Sources Packages/MinaKit/Tests)
+PATHS=(App AppIOS Helper Packages/MinaKit/Sources Packages/MinaKit/Tests)
 
 if command -v swiftlint >/dev/null 2>&1; then
   swiftlint lint --strict --quiet

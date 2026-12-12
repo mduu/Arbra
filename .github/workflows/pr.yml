@@ -28,7 +28,7 @@ jobs:
       - name: swift format
         run: >
           docker run --rm -v "$PWD:/work" -w /work swift:6.2
-          swift format lint --strict --recursive App Packages/MinaKit/Sources Packages/MinaKit/Tests Packages/MinaKit/Package.swift
+          swift format lint --strict --recursive App AppIOS Helper Packages/MinaKit/Sources Packages/MinaKit/Tests Packages/MinaKit/Package.swift
 
   build-and-test:
     name: Build & test

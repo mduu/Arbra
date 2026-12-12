@@ -16,7 +16,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ✅ |
 | M6 | Hosts: host files, pickup rules, *Hosts* view | ✅ |
 | M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | ✅ |
-| M8 | iOS app: capture and edit tasks, lists and knowledge, status of runs, theme | ⏳ |
+| M8 | iOS app: capture and edit tasks, lists and knowledge, status of runs, theme | 🚧 runs in the simulator: home, smart views, lists, task detail, knowledge pages, runs on the Macs, theme; open: TestFlight (with the user), the styled editor on iOS, background refresh |
 | M9 | Polish and release: animations, themes, performance targets, Developer ID release, self-update | ⏳ |
 
 ## Decisions taken autonomously
@@ -64,6 +64,7 @@ Decisions made while building without the product owner present. Revisit when co
 - **Knowledge proposals** are reviewed under *Knowledge → Proposals from agents* (count on the sidebar entry): the text is editable before accepting; *page* adds a page, *change* replaces the page of the same title (or adds one), *memory* adds a dated memory entry; accepting or dismissing deletes the proposal file, also one from another host (proposal files are written once by their host and decided by the user, so there is no second writer to conflict with).
 - **Remote Control** is the `remote-control` key on task, list, group and `mina.md` (default off), resolved with its origin; the start button's arrow starts a session the other way. The flag is used only when `claude --help` lists `--remote-control` (read once per launch); the session is named after the task.
 - **Detachable terminal:** a session's terminal moves into a window of its own (one per session) and back when that window closes; the detail shows where it went. The terminal view sits in a container that takes it only once it is in a window.
+- **iOS app** (`AppIOS/`, target MinaMobile, bundle ID `com.marcduerst.mina` like the Mac app): links only `MinaMobileKit` (core, store, design system, task, list and knowledge slices); process, FSEvents, hot key and AppKit editor code is `#if os(macOS)`. It reads the container on launch, on coming to the front and on pull to refresh (iCloud cannot wake it). The Markdown editor is plain text on iOS for now. `TaskSectionBuilder` (Today, Scheduled, lists) moved into FeatureTasks so both apps share it. The Icon Composer bundle is copied into `AppIOS/` (one file per target folder). `scripts/test.sh` builds the iOS app too; CI does not (kept lean). Launch argument `--open=today|scheduled|runs|knowledge|inbox|<list id>`.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

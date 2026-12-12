@@ -1,6 +1,8 @@
 # SwiftLint — lint rules. Formatting is handled by `swift format` (.swift-format). Taken over from Sylvra.
 included:
   - App
+  - AppIOS
+  - Helper
   - Packages/MinaKit/Sources
   - Packages/MinaKit/Tests
 excluded:

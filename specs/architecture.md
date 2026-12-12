@@ -50,7 +50,7 @@ Code is organized **by topic (feature)**, as in Sylvra: inspired by vertical sli
 mina/
 ├── Mina.xcodeproj
 ├── App/                        # macOS app target: @main, scenes, menu bar extra, composition root, routing
-├── AppIOS/                     # iOS app target (later)
+├── AppIOS/                     # iOS app target (MinaMobile): links the package's MinaMobileKit product
 ├── Packages/MinaKit/
 │   ├── Package.swift
 │   ├── Sources/

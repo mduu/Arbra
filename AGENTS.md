@@ -36,6 +36,8 @@ Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a
 
 ```
 App/                          macOS app target: @main, scenes, menu bar extra, composition root, routing
+AppIOS/                       iOS app target (MinaMobile): capture and edit tasks, lists, knowledge; state of runs
+Helper/                       Thin main of the background helper (Xcode target MinaHelper, embedded in Mina.app)
 Packages/MinaKit/Sources/
   MinaCore/                   Shared domain models and protocols (no UI, no I/O)
   MinaStore/                  The one core: file formats, in-memory index, file watching, write paths
