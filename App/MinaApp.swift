@@ -6,6 +6,7 @@ import SwiftUI
 /// App entry point. The `App` target is the composition root: it wires the feature slices together.
 @main
 struct MinaApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
 
     var body: some Scene {
@@ -13,7 +14,10 @@ struct MinaApp: App {
             RootView(model: model)
                 .frame(minWidth: 1100, minHeight: 640)
                 .minaTheme(model.theme)
-                .task { await model.start() }
+                .task {
+                    appDelegate.model = model
+                    await model.start()
+                }
                 .background(QuickCaptureHotKey(model: model))
         }
         .commands {
@@ -31,9 +35,11 @@ struct MinaApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultPosition(.center)
 
-        MenuBarExtra("Mina", systemImage: "checklist") {
+        MenuBarExtra {
             MenuBarContent(model: model)
                 .minaTheme(model.theme)
+        } label: {
+            MenuBarLabel(model: model)
         }
         .menuBarExtraStyle(.window)
 
@@ -73,12 +79,29 @@ private struct QuickCaptureHotKey: View {
     }
 }
 
+/// The menu bar icon: it pulses gently while sessions run and shows how many need you (nothing runs unseen).
+private struct MenuBarLabel: View {
+    let model: AppModel
+
+    var body: some View {
+        let active = model.sessions.active.count
+        let needing = model.sessions.needingYou.count
+        HStack(spacing: 2) {
+            Image(systemName: active > 0 ? "checklist.checked" : "checklist")
+                .symbolEffect(.pulse, options: .repeating, isActive: active > 0)
+            if needing > 0 { Text("\(needing)") }
+        }
+        .help(active > 0 ? "\(active) session(s) running" : "Mina")
+    }
+}
+
 /// The menu bar item: the current or next meeting with its note, and quick capture.
 private struct MenuBarContent: View {
     let model: AppModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            RunningSessionsMenu(model: model)
             if let meeting = model.currentOrNextMeeting {
                 Button {
                     model.openMeetingNote(for: meeting)
@@ -162,5 +185,28 @@ private struct SettingsView: View {
             .tabItem { Label("Calendars", systemImage: "calendar") }
         }
         .frame(width: 520, height: 380)
+    }
+}
+
+/// Asks before quitting while sessions run (specs/session_host.md §2: nothing runs unseen).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    var model: AppModel?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            guard let model, !model.sessions.active.isEmpty else { return .terminateNow }
+            let titles = model.sessions.active.compactMap { model.snapshot.task($0.taskID)?.title }
+            let alert = NSAlert()
+            alert.messageText =
+                titles.count == 1 ? "A session is still running" : "\(titles.count) sessions are still running"
+            alert.informativeText =
+                titles.prefix(5).map { "• " + $0 }.joined(separator: "\n")
+                + "\n\nStopping ends them; you can resume them later from their task."
+            alert.addButton(withTitle: "Stop All and Quit")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+            model.stopAllSessions()
+            return .terminateNow
+        }
     }
 }

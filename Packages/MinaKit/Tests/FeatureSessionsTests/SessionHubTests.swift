@@ -1,0 +1,62 @@
+import Foundation
+import MinaCore
+import Testing
+
+@testable import FeatureSessions
+
+@MainActor
+struct SessionHubTests {
+    @Test func launchCarriesHooksPromptAndIdsAndLogsMoveTheState() throws {
+        let storage = FileManager.default.temporaryDirectory.appending(
+            path: "mina-hub-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        let hub = SessionHub(storage: storage)
+        let task = try #require(ItemID("7k3m9pqa"))
+        var changes: [SessionState] = []
+        hub.onChange = { record, _ in changes.append(record.state) }
+        let (record, launch) = try hub.begin(
+            SessionHub.Request(taskID: task, directory: storage, prompt: "# Task: Thing", claude: "/usr/bin/claude"))
+        #expect(launch.arguments.first == "--settings")
+        #expect(launch.arguments.last == "# Task: Thing")
+        #expect(launch.environment["MINA_TASK_ID"] == "7k3m9pqa")
+        let settings = try String(contentsOfFile: launch.arguments[1], encoding: .utf8)
+        #expect(settings.contains(hub.log(for: record.id).path))
+
+        let lines = [
+            #"{"date": 1, "event": {"hook_event_name": "SessionStart", "session_id": "abc"}}"#,
+            #"{"date": 2, "event": {"hook_event_name": "UserPromptSubmit", "session_id": "abc"}}"#,
+            #"{"hook_event_name": "Notification", "session_id": "abc", "message": "Claude needs your permission"}"#,
+        ]
+        try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: hub.log(for: record.id))
+        hub.readLogs()
+        let updated = try #require(hub.latest(of: task))
+        #expect(updated.state == .needsYou)
+        #expect(updated.question == "Claude needs your permission")
+        #expect(updated.agentSessionID == "abc")
+        #expect(hub.needingYou.count == 1)
+        #expect(changes.first == .claimed)
+
+        let reopened = SessionHub(storage: storage)
+        #expect(reopened.latest(of: task)?.state == .idle)
+    }
+}
+
+struct StateMachineTests {
+    let base = SessionRecord(taskID: ItemID("7k3m9pqa") ?? .random(), directory: URL(filePath: "/tmp"))
+
+    @Test func stopAfterQuestionKeepsNeedsYou() {
+        var record = SessionStateMachine.apply(HookEvent(name: "Notification", message: "Approve?"), to: base)
+        record = SessionStateMachine.apply(HookEvent(name: "Stop"), to: record)
+        #expect(record.state == .needsYou)
+        record = SessionStateMachine.apply(HookEvent(name: "UserPromptSubmit"), to: record)
+        #expect(record.state == .running)
+        #expect(record.question == nil)
+    }
+
+    @Test func limitIsNotAFailure() {
+        var record = SessionStateMachine.apply(
+            HookEvent(name: "Notification", message: "Claude usage limit reached"), to: base)
+        record = SessionStateMachine.apply(HookEvent(name: "SessionEnd"), to: record)
+        #expect(record.state == .limited)
+    }
+}

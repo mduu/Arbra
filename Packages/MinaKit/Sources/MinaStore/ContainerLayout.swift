@@ -30,4 +30,10 @@ public struct ContainerLayout: Sendable, Equatable {
     public func listSettings(_ folder: String) -> URL { listFolder(folder).appending(path: "_list.md") }
     public func hostFolder(_ hostID: String) -> URL { hosts.appending(path: hostID, directoryHint: .isDirectory) }
     public func hostFile(_ hostID: String) -> URL { hostFolder(hostID).appending(path: "host.md") }
+    public func statusFolder(_ hostID: String) -> URL {
+        hostFolder(hostID).appending(path: "status", directoryHint: .isDirectory)
+    }
+    public func statusFile(_ hostID: String, _ taskID: ItemID) -> URL {
+        statusFolder(hostID).appending(path: taskID.rawValue + ".md")
+    }
 }

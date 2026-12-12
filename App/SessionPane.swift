@@ -1,0 +1,107 @@
+import DesignSystem
+import FeatureSessions
+import MinaCore
+import SwiftUI
+
+/// The session part of a task's detail (specs/ux_design.md §2): state, actions and the terminal.
+struct SessionPane: View {
+    let model: AppModel
+    let task: TaskItem
+    @Environment(\.minaPalette) private var palette
+
+    var body: some View {
+        let record = model.sessions.latest(of: task.id)
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "terminal")
+                    .symbolEffect(.variableColor.iterative, options: .repeating, isActive: record?.state == .running)
+                if let record {
+                    Text(record.state.label).font(.callout.weight(.semibold))
+                        .foregroundStyle(record.state == .needsYou ? palette.warning : palette.text)
+                    if let question = record.question, record.state == .needsYou {
+                        Text(question).font(.callout).foregroundStyle(palette.text2).lineLimit(1)
+                    }
+                } else {
+                    Text("No session yet").font(.callout).foregroundStyle(palette.text2)
+                }
+                Spacer()
+                actions(record)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(palette.elevated)
+            if let record, model.terminals.sessions.contains(record.id) {
+                SessionTerminalView(store: model.terminals, id: record.id)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(palette.deep)
+            } else if let record, record.state == .idle || record.state == .limited, record.agentSessionID != nil {
+                VStack(spacing: 8) {
+                    Text(
+                        record.state == .limited
+                            ? "The Claude limit was reached." : "This session ended when Mina quit."
+                    )
+                    .foregroundStyle(palette.term)
+                    Button("Resume") { model.resumeSession(record) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(palette.deep)
+            }
+        }
+    }
+
+    @ViewBuilder private func actions(_ record: SessionRecord?) -> some View {
+        if let record, record.state.isActive, model.terminals.isRunning(record.id) {
+            Button("Continue in Terminal…") { model.continueExternally(record) }
+                .help("Resume this session in your external terminal; it ends here")
+            Button("Stop", role: .destructive) { model.stopSession(record) }
+                .help("End the session's process")
+        } else {
+            Button {
+                model.startSession(for: task)
+            } label: {
+                Label("Start Session", systemImage: "play.fill")
+            }
+            .help("Start Claude Code for this task, in a worktree of its working repository, with its context")
+        }
+    }
+}
+
+/// The menu bar's list of running sessions (specs/session_host.md §2.1): each with Stop, and Stop All.
+struct RunningSessionsMenu: View {
+    let model: AppModel
+
+    var body: some View {
+        let active = model.sessions.active
+        if !active.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Running").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Stop All") { model.stopAllSessions() }.font(.caption)
+                }
+                ForEach(active) { record in
+                    HStack {
+                        Circle().fill(record.state == .needsYou ? Color.orange : Color.green).frame(width: 7, height: 7)
+                        Button(model.snapshot.task(record.taskID)?.title ?? "Session") {
+                            model.reveal(record.taskID)
+                            NSApp.activate()
+                        }
+                        .buttonStyle(.plain)
+                        .lineLimit(1)
+                        Spacer()
+                        Text(record.started, style: .relative).font(.caption).foregroundStyle(.secondary)
+                        Button {
+                            model.stopSession(record)
+                        } label: {
+                            Image(systemName: "stop.circle")
+                        }
+                        .buttonStyle(.plain).help("Stop this session")
+                    }
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            Divider()
+        }
+    }
+}

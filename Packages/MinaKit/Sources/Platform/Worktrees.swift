@@ -1,0 +1,107 @@
+import Foundation
+import MinaCore
+
+/// Mina-managed git worktrees (`specs/architecture.md` §5.3): one per task, on a branch `mina/<slug>-<id>`, in Mina's
+/// storage, never in iCloud. A GitHub repository is cloned into Mina's cache unless this Mac maps it to a clone.
+public struct WorktreeManager: Sendable {
+    public var worktrees: URL
+    public var clones: URL
+    /// GitHub `owner/repo` → a local clone on this Mac (settings of the device).
+    public var cloneMap: [String: String]
+
+    public init(
+        storage: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appending(path: "Mina", directoryHint: .isDirectory),
+        cloneMap: [String: String] = [:]
+    ) {
+        worktrees = storage.appending(path: "worktrees", directoryHint: .isDirectory)
+        clones = storage.appending(path: "clones", directoryHint: .isDirectory)
+        self.cloneMap = cloneMap
+    }
+
+    public enum WorktreeError: Error, Equatable {
+        case noSource(String)
+        case git(String)
+    }
+
+    /// The branch of a task's worktree.
+    public static func branch(taskID: ItemID, title: String) -> String {
+        "mina/\(Slug.make(title, maxLength: 32))-\(taskID.rawValue)"
+    }
+
+    /// The repository a worktree is made from: a local path, a mapped clone, or Mina's cached clone.
+    public func source(of repository: RepositoryRef) -> URL? {
+        if let path = repository.path {
+            return URL(filePath: (path as NSString).expandingTildeInPath, directoryHint: .isDirectory)
+        }
+        guard let github = repository.github else { return nil }
+        if let mapped = cloneMap[github] {
+            return URL(filePath: (mapped as NSString).expandingTildeInPath, directoryHint: .isDirectory)
+        }
+        return clones.appending(path: github, directoryHint: .isDirectory)
+    }
+
+    /// The worktree folder of a task in a repository.
+    public func folder(for repository: RepositoryRef, taskID: ItemID) -> URL {
+        worktrees.appending(
+            path: repository.displayName.replacingOccurrences(of: "/", with: "-"), directoryHint: .isDirectory
+        )
+        .appending(path: taskID.rawValue, directoryHint: .isDirectory)
+    }
+
+    /// Returns the task's worktree, making it (and cloning the repository) if needed. Runs git off the main actor.
+    public func prepare(_ repository: RepositoryRef, taskID: ItemID, title: String) async throws -> URL {
+        guard let source = source(of: repository) else { throw WorktreeError.noSource(repository.displayName) }
+        let folder = folder(for: repository, taskID: taskID)
+        let manager = FileManager.default
+        if manager.fileExists(atPath: folder.appending(path: ".git").path) { return folder }
+        if !manager.fileExists(atPath: source.appending(path: ".git").path) {
+            guard let github = repository.github else { throw WorktreeError.noSource(source.path) }
+            try manager.createDirectory(at: source.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try await Self.git(
+                ["clone", "--quiet", "https://github.com/\(github).git", source.path],
+                in: source.deletingLastPathComponent())
+        }
+        try manager.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let branch = Self.branch(taskID: taskID, title: title)
+        let branchExists = (try? await Self.git(["rev-parse", "--verify", "--quiet", branch], in: source)) != nil
+        let arguments =
+            branchExists
+            ? ["worktree", "add", folder.path, branch] : ["worktree", "add", "-b", branch, folder.path, "HEAD"]
+        try await Self.git(arguments, in: source)
+        return folder
+    }
+
+    /// Whether a worktree has uncommitted changes (it is then never removed automatically).
+    public func isDirty(_ folder: URL) async -> Bool {
+        let output = (try? await Self.git(["--no-optional-locks", "status", "--porcelain"], in: folder)) ?? ""
+        return !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Runs git with an argument array (never a shell string) and returns its output.
+    @discardableResult
+    static func git(_ arguments: [String], in directory: URL) async throws -> String {
+        try await Task.detached {
+            let process = Process()
+            process.executableURL = URL(filePath: "/usr/bin/git")
+            process.arguments = arguments
+            process.currentDirectoryURL = directory
+            var environment = ProcessInfo.processInfo.environment
+            environment["GIT_TERMINAL_PROMPT"] = "0"
+            process.environment = environment
+            let output = Pipe()
+            let errors = Pipe()
+            process.standardOutput = output
+            process.standardError = errors
+            try process.run()
+            let data = output.fileHandleForReading.readDataToEndOfFile()
+            let errorData = errors.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else {
+                throw WorktreeError.git(
+                    String(decoding: errorData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            return String(decoding: data, as: UTF8.self)
+        }.value
+    }
+}

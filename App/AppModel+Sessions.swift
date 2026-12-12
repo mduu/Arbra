@@ -1,0 +1,141 @@
+import AppKit
+import FeatureActivity
+import FeatureSessions
+import Foundation
+import MinaCore
+import MinaStore
+import Platform
+import UserNotifications
+
+/// Claude Code sessions linked to their tasks (specs/projectidea.md §5.3, specs/session_host.md §2).
+extension AppModel {
+    /// Starts a session for a task: in a worktree of its working repository, with its context as the opening prompt.
+    func startSession(for task: TaskItem) {
+        guard let claude = ClaudeLocator.find() else {
+            errorMessage = "Claude Code was not found. Install it (claude.com/code) and try again."
+            return
+        }
+        let effective = snapshot.effectiveContexts(of: task)
+        let contexts = effective.compactMap { snapshot.context($0.id) }
+        let repository =
+            contexts.lazy.compactMap(\.workingRepository).first ?? contexts.lazy.flatMap(\.repositories).first
+        let prompt = SessionPrompt.make(task: task, contexts: contexts, topics: snapshot.topics)
+        Task {
+            do {
+                var directory = FileManager.default.homeDirectoryForCurrentUser
+                var worktree: URL?
+                if let repository {
+                    let folder = try await WorktreeManager().prepare(repository, taskID: task.id, title: task.title)
+                    directory = folder
+                    worktree = folder
+                }
+                let request = SessionHub.Request(
+                    taskID: task.id, directory: directory, worktree: worktree, prompt: prompt, claude: claude,
+                    extraArguments: Self.extraClaudeArguments)
+                launch(try sessions.begin(request))
+            } catch {
+                errorMessage = "The session could not start: \(error)"
+            }
+        }
+    }
+
+    /// Continues a session that ended (Mina quit, stopped): `claude --resume` in the same folder.
+    func resumeSession(_ record: SessionRecord) {
+        guard let claude = ClaudeLocator.find(), let agentID = record.agentSessionID else {
+            errorMessage = "This session cannot be resumed."
+            return
+        }
+        do {
+            let request = SessionHub.Request(
+                taskID: record.taskID, directory: record.directory, worktree: record.worktree, prompt: "",
+                claude: claude,
+                resume: agentID)
+            launch(try sessions.begin(request))
+        } catch {
+            errorMessage = "The session could not resume: \(error)"
+        }
+    }
+
+    /// `MINA_CLAUDE_ARGS` adds arguments to every session (checks: `--model haiku`). Split on spaces.
+    static var extraClaudeArguments: [String] {
+        (ProcessInfo.processInfo.environment["MINA_CLAUDE_ARGS"] ?? "").split(separator: " ").map(String.init)
+    }
+
+    /// `--start-session=<task id>` starts a session at launch (end-to-end checks).
+    func applyStartSessionArgument(_ arguments: [String] = CommandLine.arguments) {
+        guard
+            let id = arguments.first(where: { $0.hasPrefix("--start-session=") }).flatMap({
+                ItemID(String($0.dropFirst(16)))
+            }),
+            let task = snapshot.task(id)
+        else { return }
+        startSession(for: task)
+    }
+
+    private func launch(_ started: (SessionRecord, SessionLaunch)) {
+        let (record, spec) = started
+        terminals.start(
+            id: record.id, executable: spec.executable, arguments: spec.arguments, environment: spec.environment,
+            directory: spec.directory,
+            onExit: { [weak self] code in self?.sessions.ended(record.id, exitCode: code) })
+        selectedTaskID = record.taskID
+    }
+
+    func stopSession(_ record: SessionRecord) {
+        terminals.terminate(record.id)
+        sessions.stopped(record.id)
+    }
+
+    func stopAllSessions() {
+        for record in sessions.active { stopSession(record) }
+    }
+
+    /// Hands the session to the external terminal (`claude --resume` there); it ends in Mina.
+    func continueExternally(_ record: SessionRecord) {
+        guard let claude = ClaudeLocator.find(), let agentID = record.agentSessionID else {
+            errorMessage = "This session cannot be continued yet: Claude Code has not reported its id."
+            return
+        }
+        let terminal = TerminalPreferences.externalTerminal(in: .standard)
+        stopSession(record)
+        Task {
+            do {
+                try await ExternalTerminalLauncher().run(
+                    executable: claude, arguments: ["--resume", agentID], in: record.directory,
+                    bundleIdentifier: terminal.bundleIdentifier)
+            } catch {
+                errorMessage = "The external terminal could not open: \(error)"
+            }
+        }
+    }
+
+    /// Reacts to a session's new state: the host's status file and, when it needs the user or ends, a notification.
+    func sessionChanged(_ record: SessionRecord, previous: SessionState?) {
+        guard let store, let host else { return }
+        let title = snapshot.task(record.taskID)?.title
+        Task { try? await store.writeStatus(hostID: host.id, record: record, title: title) }
+        guard previous != record.state, previous != nil else { return }
+        switch record.state {
+        case .needsYou:
+            notify(title: title ?? "Session", body: record.question ?? "Needs your answer", taskID: record.taskID)
+        case .failed: notify(title: title ?? "Session", body: "The session failed", taskID: record.taskID)
+        case .limited:
+            notify(
+                title: "Claude limit reached", body: record.question ?? "Agent work pauses until the reset.",
+                taskID: nil)
+        default: break
+        }
+        if record.state == .limited { Task { await usage.refresh() } }
+    }
+
+    private func notify(title: String, body: String, taskID: ItemID?) {
+        guard !NSApp.isActive else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.categoryIdentifier = "task"
+        if let taskID { content.userInfo = ["taskID": taskID.rawValue] }
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: "session-\(UUID())", content: content, trigger: nil))
+    }
+}

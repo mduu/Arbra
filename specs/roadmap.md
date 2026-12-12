@@ -12,7 +12,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ✅ (styled Markdown editor follows) |
 | M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | 🚧 notifications, calendars, Today with meetings, meeting notes done; meetings in Scheduled follow |
 | M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ✅ |
-| M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ⏳ |
+| M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ✅ (Remote Control, detachable terminal and trust handling follow) |
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ⏳ |
 | M6 | Hosts: host files, pickup rules, *Hosts* view | ⏳ |
 | M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | ⏳ |
@@ -40,6 +40,11 @@ Decisions made while building without the product owner present. Revisit when co
 - **Contexts and Knowledge are sidebar entries** under *More*; list and group settings (name, contexts) open from the context menu of a list or a group header; the personal context is picked in Settings.
 - **Hosts a context can name:** only this Mac until M6 adds the others from their host files.
 - **Memory entries show with the AI accent** (sessions write them, product rule 9); the first repository added becomes the working one.
+- **Hooks without a helper binary:** each session gets `--settings` with hooks that append the event JSON as one line to the session's log (`{ tr -d '\n'; printf '\n'; } >> log`); the app watches the logs with FSEvents. `mina hook` exists in the CLI for later; the CLI ships in the app bundle with M5.
+- **Sessions start in a worktree** of the working repository of the task's contexts (else the first repository, else the home folder); Claude's trust dialog for the new folder shows in the terminal and is answered there (pre-trusting worktrees would mean writing Claude's own config; to decide).
+- **Terminal from Sylvra:** SwiftTerm view, Nerd Font preference, keyboard behaviour, and Sylvra's ANSI palette tuned for every theme's terminal background (contrast-tested); external terminal hand-over via `claude --resume`.
+- **Usage rings** from Sylvra sit at the bottom of the sidebar; quitting with running sessions asks first.
+- **Check helpers:** `--start-session=<task id>`, `MINA_CLAUDE_PATH` (a stand-in for claude) and `MINA_CLAUDE_ARGS` (for example `--model haiku`); screenshots bring Mina to the front, since macOS stops redrawing occluded windows.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

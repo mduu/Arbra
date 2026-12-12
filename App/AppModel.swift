@@ -1,6 +1,8 @@
 import DesignSystem
+import FeatureActivity
 import FeatureKnowledge
 import FeatureLists
+import FeatureSessions
 import FeatureTasks
 import Foundation
 import MinaCore
@@ -15,7 +17,7 @@ import Platform
 final class AppModel {
     private(set) var snapshot = Snapshot()
     private(set) var dataRoot: DataRoot?
-    private(set) var errorMessage: String?
+    var errorMessage: String?
     var selection: SidebarItem? = .inbox {
         didSet { if oldValue != selection { selectedTaskID = nil } }
     }
@@ -38,7 +40,10 @@ final class AppModel {
     @ObservationIgnored let meetingNoteWindow = MeetingNoteWindow()
     @ObservationIgnored var calendarTask: Task<Void, Never>?
     @ObservationIgnored private var pendingUpdates: [ItemID: Task<Void, Never>] = [:]
-    @ObservationIgnored private var store: ContainerStore?
+    @ObservationIgnored var store: ContainerStore?
+    @ObservationIgnored let sessions = SessionHub()
+    @ObservationIgnored let terminals = TerminalViewStore()
+    @ObservationIgnored let usage = ClaudeUsageModel()
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")
 
@@ -67,8 +72,12 @@ final class AppModel {
         } catch {
             report(error)
         }
+        sessions.onChange = { [weak self] record, previous in self?.sessionChanged(record, previous: previous) }
+        sessions.readLogs()
+        usage.probe = { try await ClaudeUsageProbe().probe() }
         applySelectArgument()
         await startPlanning()
+        applyStartSessionArgument()
         watcher = DirectoryWatcher(url: root.url) { [weak self] _ in
             Task { @MainActor in await self?.reload() }
         }
@@ -209,7 +218,10 @@ final class AppModel {
                     id: "\(bucket)", title: bucket.title,
                     tasks: sortedByDate(tasks.filter { rules.bucket($0) == bucket }, rules))
             }.filter { !$0.tasks.isEmpty }
-        case .needsYou, .knowledge, .contexts, nil:
+        case .needsYou:
+            let ids = Set(sessions.needingYou.map(\.taskID))
+            return [TaskSection(id: "needs", tasks: snapshot.allTasks.filter { ids.contains($0.id) })]
+        case .knowledge, .contexts, nil:
             return []
         }
     }

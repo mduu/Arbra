@@ -22,6 +22,12 @@ let featureSlices = [
 let sharedModules = ["MinaCore", "Platform", "DesignSystem", "MinaStore", "AgentAccess"]
 let allModules = sharedModules + featureSlices
 
+/// Third-party dependencies per slice (keep minimal, see AGENTS.md).
+/// SwiftTerm (MIT): terminal emulator + PTY for the session terminal (specs/architecture.md §5.4).
+let sliceDependencies: [String: [Target.Dependency]] = [
+    "FeatureSessions": [.product(name: "SwiftTerm", package: "SwiftTerm")]
+]
+
 let package = Package(
     name: "MinaKit",
     defaultLocalization: "en",
@@ -33,7 +39,8 @@ let package = Package(
     ],
     dependencies: [
         // Yams (MIT): YAML frontmatter of the Markdown files (specs/file_formats.md §1).
-        .package(url: "https://github.com/jpsim/Yams", from: "6.0.0")
+        .package(url: "https://github.com/jpsim/Yams", from: "6.0.0"),
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm", exact: "1.99.4"),
     ],
     targets: [
         .target(name: "MinaCore"),
@@ -42,7 +49,7 @@ let package = Package(
         .target(name: "MinaStore", dependencies: ["MinaCore", "Platform", .product(name: "Yams", package: "Yams")]),
         .target(name: "AgentAccess", dependencies: ["MinaCore", "MinaStore"]),
     ]
-        + featureSlices.map { .target(name: $0, dependencies: sharedKernel) }
+        + featureSlices.map { .target(name: $0, dependencies: sharedKernel + (sliceDependencies[$0] ?? [])) }
         + [
             .executableTarget(name: "MinaCLI", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),
             .executableTarget(name: "MinaHelper", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),

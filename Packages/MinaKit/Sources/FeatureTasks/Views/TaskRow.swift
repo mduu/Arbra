@@ -5,11 +5,14 @@ import SwiftUI
 public struct TaskRow: View {
     let task: TaskItem
     let listName: String?
+    let status: String?
     let onToggle: () -> Void
 
-    public init(task: TaskItem, listName: String? = nil, onToggle: @escaping () -> Void) {
+    /// - Parameter status: the state of its session (`Running`, `Needs you`…), shown as a chip.
+    public init(task: TaskItem, listName: String? = nil, status: String? = nil, onToggle: @escaping () -> Void) {
         self.task = task
         self.listName = listName
+        self.status = status
         self.onToggle = onToggle
     }
 
@@ -36,6 +39,9 @@ public struct TaskRow: View {
                 }
             }
             Spacer(minLength: 8)
+            if let status {
+                StatusChip(status: status)
+            }
             if task.flagged {
                 Image(systemName: "flag.fill").foregroundStyle(.orange).help("Flagged")
             }
@@ -55,6 +61,29 @@ public struct TaskRow: View {
         let steps = task.steps
         guard !steps.isEmpty else { return nil }
         return "\(steps.filter(\.isDone).count) of \(steps.count) steps"
+    }
+}
+
+/// The state of a task's session as a chip. Running work moves a little (a spinner, a pulse), so it is recognisable
+/// as work without being loud (specs/ux_design.md §6); SwiftUI's effects follow Reduce Motion.
+struct StatusChip: View {
+    let status: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if status == "Running" || status == "Starting" {
+                ProgressView().controlSize(.mini)
+            } else if status == "Needs you" {
+                Image(systemName: "exclamationmark.bubble.fill").symbolEffect(.pulse, options: .repeating)
+            }
+            Text(status)
+        }
+        .font(.caption.weight(.semibold))
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2)
+        .background(status == "Needs you" ? Color.orange.opacity(0.22) : Color.accentColor.opacity(0.16), in: .capsule)
+        .help("State of the task's Claude Code session")
+        .animation(.easeInOut(duration: 0.2), value: status)
     }
 }
 

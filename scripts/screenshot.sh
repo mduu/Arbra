@@ -47,6 +47,8 @@ for attempt in 1 2 3; do
   echo "Window not found (attempt $attempt), retrying…" >&2
 done
 [ -n "$WINDOW_ID" ] || { echo "Mina window not visible — the Mac may be locked or the window stayed in the background." >&2; exit 1; }
+# Bring Mina to the front: macOS stops redrawing occluded windows (the terminal would look frozen).
+osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $APP_PID) to true" >/dev/null 2>&1 || true
 /bin/sleep "${MINA_SCREENSHOT_DELAY:-2}"
 # Look again: windows found right at launch can be replaced meanwhile (e.g. when a sheet opens).
 WINDOW_ID=$("$WINDOW_ID_TOOL" "$APP_PID" 2>/dev/null | head -1 || true)

@@ -6,6 +6,7 @@ public struct TaskSectionsView: View {
     let sections: [TaskSection]
     @Binding var selection: ItemID?
     let listNames: [ItemID: String]
+    let statuses: [ItemID: String]
     let emptyTitle: String
     let emptyText: String
     let emptySymbol: String
@@ -19,13 +20,15 @@ public struct TaskSectionsView: View {
 
     /// - Parameter listNames: when set, rows show the list each task belongs to (smart views).
     public init(
-        sections: [TaskSection], selection: Binding<ItemID?>, listNames: [ItemID: String] = [:], emptyTitle: String,
+        sections: [TaskSection], selection: Binding<ItemID?>, listNames: [ItemID: String] = [:],
+        statuses: [ItemID: String] = [:], emptyTitle: String,
         emptyText: String, emptySymbol: String = "checklist", onAdd: ((String) -> Void)? = nil,
         onToggle: @escaping (TaskItem) -> Void, onDelete: @escaping (TaskItem) -> Void
     ) {
         self.sections = sections
         _selection = selection
         self.listNames = listNames
+        self.statuses = statuses
         self.emptyTitle = emptyTitle
         self.emptyText = emptyText
         self.emptySymbol = emptySymbol
@@ -77,7 +80,7 @@ public struct TaskSectionsView: View {
 
     private func rows(_ tasks: [TaskItem]) -> some View {
         ForEach(tasks) { task in
-            TaskRow(task: task, listName: listNames[task.id]) { onToggle(task) }
+            TaskRow(task: task, listName: listNames[task.id], status: statuses[task.id]) { onToggle(task) }
                 .tag(task.id)
                 .contextMenu {
                     Button(task.isDone ? "Mark as Not Done" : "Mark as Done") { onToggle(task) }

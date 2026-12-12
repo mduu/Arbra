@@ -1,4 +1,5 @@
 import DesignSystem
+import FeatureActivity
 import FeatureContext
 import FeatureKnowledge
 import FeatureLists
@@ -45,7 +46,8 @@ struct RootView: View {
     private var sidebar: some View {
         List(selection: $model.selection) {
             Section {
-                Label("Needs you", systemImage: "exclamationmark.bubble").tag(SidebarItem.needsYou)
+                Label("Needs you", systemImage: "exclamationmark.bubble").badge(model.sessions.needingYou.count)
+                    .tag(SidebarItem.needsYou)
                 Label("Today", systemImage: "sun.max").badge(todayCount).tag(SidebarItem.today)
                 Label("Scheduled", systemImage: "calendar").tag(SidebarItem.scheduled)
                 Label("Inbox", systemImage: "tray").badge(openCount(.inbox)).tag(SidebarItem.inbox)
@@ -61,6 +63,7 @@ struct RootView: View {
         .scrollContentBackground(.hidden)
         .background(palette.sidebar)
         .foregroundStyle(palette.sbText)
+        .tint(palette.sbDot1)
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
         .safeAreaInset(edge: .bottom) { sidebarFooter }
         .alert("New List", isPresented: $showsNewList) {
@@ -92,6 +95,7 @@ struct RootView: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help("Add a list or a group of lists")
+            ClaudeUsageButton(model: model.usage)
             if !model.snapshot.problems.isEmpty {
                 Button {
                     showsProblems = true
@@ -181,12 +185,15 @@ struct RootView: View {
             .background(palette.surface)
             .navigationTitle("Contexts")
             .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
-        case .needsYou, nil:
+        case .needsYou:
+            taskSections(
+                title: "Needs you", empty: "Sessions that wait for your answer or approval show up here.",
+                symbol: "exclamationmark.bubble", showsLists: true)
+        case nil:
             ContentUnavailableView(
-                "Nothing needs you", systemImage: "exclamationmark.bubble",
-                description: Text("Sessions that wait for your answer show up here.")
+                "Nothing selected", systemImage: "sidebar.left",
+                description: Text("Pick an entry in the sidebar.")
             )
-            .navigationTitle("Needs you")
             .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         }
     }
@@ -196,6 +203,7 @@ struct RootView: View {
     ) -> some View {
         TaskSectionsView(
             sections: model.sections(), selection: $model.selectedTaskID, listNames: showsLists ? model.listNames : [:],
+            statuses: sessionStatuses,
             emptyTitle: "No tasks", emptyText: empty, emptySymbol: symbol,
             onAdd: list.map { list in { model.quickAdd($0, to: list) } },
             onToggle: { model.toggle($0) }, onDelete: { model.delete($0) }
@@ -232,24 +240,28 @@ struct RootView: View {
         } else if let task = model.selectedTask {
             let effective = model.snapshot.effectiveContexts(of: task)
             let hostLine = model.hostLine(effective)
-            TaskDetailView(
-                task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: task.id),
-                onChange: { model.update($0) }, onMove: { model.move(task, to: $0) },
-                onDelete: {
-                    model.delete(task)
-                    model.selectedTaskID = nil
-                },
-                contextSection: {
-                    EffectiveContextsView(
-                        entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
-                        hostConflict: hostLine.conflict,
-                        onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
-                        onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
-                }
-            )
-            .scrollContentBackground(.hidden)
-            .background(palette.elevated)
-            .id(task.id)
+            VSplitView {
+                TaskDetailView(
+                    task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: task.id),
+                    onChange: { model.update($0) }, onMove: { model.move(task, to: $0) },
+                    onDelete: {
+                        model.delete(task)
+                        model.selectedTaskID = nil
+                    },
+                    contextSection: {
+                        EffectiveContextsView(
+                            entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
+                            hostConflict: hostLine.conflict,
+                            onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
+                            onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
+                    }
+                )
+                .scrollContentBackground(.hidden)
+                .background(palette.elevated)
+                .id(task.id)
+                SessionPane(model: model, task: task)
+                    .frame(minHeight: 220, idealHeight: 380, maxHeight: .infinity)
+            }
         } else {
             ContentUnavailableView(
                 "No task selected", systemImage: "square.dashed", description: Text("Select a task to see its details.")
@@ -263,6 +275,16 @@ struct RootView: View {
 
 /// Counts and colours for the sidebar and Today.
 extension RootView {
+    /// The state label of each task's newest session (chips in the task lists).
+    var sessionStatuses: [ItemID: String] {
+        var labels: [ItemID: String] = [:]
+        for record in model.sessions.sessions.sorted(by: { $0.started < $1.started })
+        where record.state.isActive || record.state == .limited {
+            labels[record.taskID] = record.state.label
+        }
+        return labels
+    }
+
     func openCount(_ list: ListRef) -> Int {
         model.snapshot.tasks(in: list).filter { !$0.isDone }.count
     }

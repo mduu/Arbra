@@ -152,6 +152,10 @@ Warning and critical are shared by all themes and muted, never neon: warning `#E
 - Cheap wins: labels on icon-only buttons, full keyboard navigation, Dynamic Type for UI chrome, Increase Contrast where the system provides it.
 - Both appearances are designed with equal care; dark is not just inverted light.
 
+### 6.1 Work in progress
+
+Work that runs is recognisable as work, quietly: a small spinner in the chip of a task whose session runs, a pulsing symbol where a session needs you, the terminal symbol of a running session animating its strokes, and a gentle pulse of the menu bar icon while sessions run (with the number that need you). No bouncing, no colour flashing; every effect is SwiftUI's own and follows Reduce Motion.
+
 ## 7. Deviations from the Human Interface Guidelines
 
 | Deviation | Why |

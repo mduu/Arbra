@@ -50,6 +50,7 @@ public actor ContainerStore {
             next.personalContexts = settings.strings("contexts").compactMap(ItemID.init)
         }
         try loadContextsAndKnowledge(into: &next)
+        try loadStatuses(into: &next)
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
                 next.groups.append(group)

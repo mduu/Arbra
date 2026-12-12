@@ -1,0 +1,192 @@
+import Foundation
+
+/// The state of a session or run (`specs/file_formats.md` §9, `specs/session_host.md` §3.1).
+public enum SessionState: String, Sendable, Codable, CaseIterable {
+    case claimed
+    case running
+    /// A question or an approval is open.
+    case needsYou = "needs-you"
+    /// Waits for input without a question.
+    case idle
+    case done
+    case failed
+    /// The Claude usage limit was reached; not a failure.
+    case limited
+
+    /// Whether a process may still be running.
+    public var isActive: Bool { [.claimed, .running, .needsYou, .idle].contains(self) }
+
+    public var label: String {
+        switch self {
+        case .claimed: "Starting"
+        case .running: "Running"
+        case .needsYou: "Needs you"
+        case .idle: "Waiting"
+        case .done: "Done"
+        case .failed: "Failed"
+        case .limited: "Limit reached"
+        }
+    }
+}
+
+/// A session Mina started for a task (`specs/projectidea.md` §5.4: every session has a task).
+public struct SessionRecord: Identifiable, Hashable, Sendable, Codable {
+    /// Mina's id of the session (also names its hook log).
+    public var id: UUID
+    public var taskID: ItemID
+    /// Claude Code's session id, from the first hook event (for `--resume`).
+    public var agentSessionID: String?
+    /// Where the session runs: a worktree, or the folder chosen when there is no repository.
+    public var directory: URL
+    /// The worktree Mina made for it, if any.
+    public var worktree: URL?
+    public var state: SessionState
+    public var question: String?
+    public var started: Date
+    public var updated: Date
+
+    public init(
+        id: UUID = UUID(), taskID: ItemID, agentSessionID: String? = nil, directory: URL, worktree: URL? = nil,
+        state: SessionState = .claimed, question: String? = nil, started: Date = Date(), updated: Date = Date()
+    ) {
+        self.id = id
+        self.taskID = taskID
+        self.agentSessionID = agentSessionID
+        self.directory = directory
+        self.worktree = worktree
+        self.state = state
+        self.question = question
+        self.started = started
+        self.updated = updated
+    }
+}
+
+extension ItemID: Codable {
+    public init(from decoder: Decoder) throws {
+        let text = try decoder.singleValueContainer().decode(String.self)
+        guard let id = ItemID(text) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Invalid id \(text)"))
+        }
+        self = id
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+/// One event Claude Code reports through its hooks (`specs/architecture.md` §5.2), as `mina hook` logs it.
+public struct HookEvent: Hashable, Sendable {
+    public var name: String
+    public var agentSessionID: String?
+    public var message: String?
+    public var date: Date
+
+    public init(name: String, agentSessionID: String? = nil, message: String? = nil, date: Date = Date()) {
+        self.name = name
+        self.agentSessionID = agentSessionID
+        self.message = message
+        self.date = date
+    }
+
+    /// Reads one line of a hook log: Claude Code's hook JSON as is, or wrapped as `{"date": …, "event": {…}}`
+    /// (`mina hook`). Raw lines carry no date; `fallbackDate` is used.
+    public init?(logLine: String, fallbackDate: Date = Date()) {
+        guard let data = logLine.data(using: .utf8),
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        let event = object["event"] as? [String: Any] ?? object
+        guard let name = event["hook_event_name"] as? String else { return nil }
+        self.name = name
+        agentSessionID = event["session_id"] as? String
+        message = event["message"] as? String
+        date = (object["date"] as? Double).map(Date.init(timeIntervalSince1970:)) ?? fallbackDate
+    }
+}
+
+/// How hook events move a session's state; pure, so it is tested without Claude Code.
+public enum SessionStateMachine {
+    public static func apply(_ event: HookEvent, to record: SessionRecord) -> SessionRecord {
+        var record = record
+        record.updated = event.date
+        if let id = event.agentSessionID { record.agentSessionID = id }
+        switch event.name {
+        case "SessionStart":
+            record.state = .idle
+        case "UserPromptSubmit", "PreToolUse", "PostToolUse":
+            record.state = .running
+            record.question = nil
+        case "Notification":
+            if let message = event.message, isLimit(message) {
+                record.state = .limited
+                record.question = message
+            } else {
+                record.state = .needsYou
+                record.question = event.message
+            }
+        case "Stop", "SubagentStop":
+            if record.state != .needsYou, record.state != .limited { record.state = .idle }
+        case "SessionEnd":
+            record.state = record.state == .limited ? .limited : .done
+        default:
+            break
+        }
+        return record
+    }
+
+    /// A message saying the usage limit was reached (to verify against Claude Code's wording, session_host §3.1).
+    static func isLimit(_ message: String) -> Bool {
+        let lower = message.lowercased()
+        return lower.contains("usage limit") || lower.contains("limit reached") || lower.contains("rate limit")
+    }
+}
+
+/// The Claude Code settings Mina passes to a session (`--settings`): hooks that report to `mina hook`.
+public enum HookSettings {
+    public static let events = ["SessionStart", "UserPromptSubmit", "PreToolUse", "Notification", "Stop", "SessionEnd"]
+
+    /// The settings JSON: every event appends its JSON, as one line, to the session's log. A plain shell command, so
+    /// no helper binary has to ship for it; the app reads the log (`specs/architecture.md` §5.2).
+    public static func json(log: URL) -> String {
+        let path = "'" + log.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        let command = "{ tr -d '\\n'; printf '\\n'; } >> " + path
+        var hooks: [String: Any] = [:]
+        for event in events {
+            hooks[event] = [["hooks": [["type": "command", "command": command]]]]
+        }
+        let data =
+            (try? JSONSerialization.data(
+                withJSONObject: ["hooks": hooks], options: [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]))
+            ?? Data()
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// The opening prompt of a session from its task (`specs/projectidea.md` §5.3: the context is fetched on demand).
+public enum SessionPrompt {
+    public static func make(task: TaskItem, contexts: [ContextItem], topics: [KnowledgeTopic]) -> String {
+        var parts = ["# Task: \(task.title)"]
+        let notes = task.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !notes.isEmpty { parts.append(notes) }
+        for context in contexts {
+            var lines = ["## Context: \(context.name)"]
+            let body = context.body.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !body.isEmpty { lines.append(body) }
+            let repositories = context.repositories.map {
+                "- " + $0.displayName + ($0.working ? " (working repository)" : "")
+            }
+            if !repositories.isEmpty { lines.append("Repositories:\n" + repositories.joined(separator: "\n")) }
+            let contextTopics = topics.filter { context.knowledge.contains($0.id) }
+            for topic in contextTopics {
+                lines.append("Knowledge topic \"\(topic.title)\" — page index:\n" + topic.index)
+            }
+            if !context.documents.isEmpty {
+                lines.append("Documents:\n" + context.documents.map { "- " + $0 }.joined(separator: "\n"))
+            }
+            parts.append(lines.joined(separator: "\n\n"))
+        }
+        return parts.joined(separator: "\n\n")
+    }
+}
