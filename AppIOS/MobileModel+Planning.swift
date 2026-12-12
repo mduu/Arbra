@@ -15,6 +15,7 @@ extension MobileModel {
         let start = Calendar.current.startOfDay(for: Date())
         let end = Calendar.current.date(byAdding: .day, value: 21, to: start) ?? start
         events = await calendarSource.events(from: start, to: end, calendarIDs: mine).sorted { $0.start < $1.start }
+        rescheduleNotifications()
     }
 
     func requestCalendarAccess() async {

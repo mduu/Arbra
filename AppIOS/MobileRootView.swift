@@ -24,6 +24,11 @@ struct MobileRootView: View {
                     MobileDestination(model: model, route: route, path: $path)
                 }
         }
+        .onChange(of: model.routeRequest) { _, route in
+            guard let route else { return }
+            path = [route]
+            model.routeRequest = nil
+        }
         .safeAreaInset(edge: .bottom) {
             if let target = captureTarget {
                 let today = path.last == .today

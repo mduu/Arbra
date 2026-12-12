@@ -18,6 +18,12 @@ final class MobileModel {
     var calendarAccess: CalendarAccess = .notDetermined
     var calendars: [CalendarInfo] = []
     var events: [CalendarEvent] = []
+    /// Notifications on this iPhone (a setting of each device, so the Mac and the iPhone need not both remind).
+    var notificationsOn = UserDefaults.standard.object(forKey: MobileModel.notificationsKey) as? Bool ?? true
+    /// A screen to open, e.g. from a notification.
+    var routeRequest: MobileRoute?
+    @ObservationIgnored let scheduler: any NotificationScheduling = UserNotificationScheduler()
+    @ObservationIgnored var notificationPlanning: Task<Void, Never>?
     /// The device's calendars, or a demo day with `--demo-calendar` (screenshots).
     @ObservationIgnored let calendarSource: any CalendarSource =
         CommandLine.arguments.contains("--demo-calendar") ? FakeCalendarSource.demo() : EventKitCalendarSource()
@@ -61,6 +67,7 @@ final class MobileModel {
         beforeStart = []
         queued.forEach { perform($0) }
         await refreshCalendar()
+        await startNotifications()
     }
 
     /// Reads the container again: on launch, when the app comes to the front and on pull to refresh (iCloud cannot
@@ -285,6 +292,7 @@ final class MobileModel {
     private func show(_ next: Snapshot) {
         snapshot = next
         showWaiting()
+        rescheduleNotifications()
     }
 
     private func showWaiting() {

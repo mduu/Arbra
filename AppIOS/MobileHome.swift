@@ -11,6 +11,7 @@ struct MobileHome: View {
     @State private var newName = ""
     /// The group whose "+" was tapped: its section shows a focused field for the new list.
     @State private var addingListIn: ItemID?
+    @State private var showsSettings = false
     @State private var deletingList: TaskList?
     @State private var deletingGroup: ListGroup?
     @Environment(\.minaPalette) private var palette
@@ -99,12 +100,24 @@ struct MobileHome: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
-                .font(.subheadline.weight(.medium)).foregroundStyle(palette.sbText2)
-            Text("Mina").font(.largeTitle.weight(.bold)).foregroundStyle(palette.sbText)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .font(.subheadline.weight(.medium)).foregroundStyle(palette.sbText2)
+                Text("Mina").font(.largeTitle.weight(.bold)).foregroundStyle(palette.sbText)
+            }
+            Spacer()
+            Button {
+                showsSettings = true
+            } label: {
+                Image(systemName: "gearshape").font(.title3).foregroundStyle(palette.sbText2)
+                    .frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
         }
         .padding(.top, 12)
+        .sheet(isPresented: $showsSettings) { MobileSettingsView(model: model) }
     }
 
     private func tile(_ title: String, _ symbol: String, count: Int, route: MobileRoute) -> some View {
