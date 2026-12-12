@@ -62,15 +62,9 @@ struct ContextKnowledgeSection: View {
 #Preview {
     Form {
         ContextKnowledgeSection(
-            knowledge: [KnowledgeTopic.preview.id],
-            topics: [.preview, KnowledgeTopic(title: "Payments", folder: "payments")],
+            knowledge: [ContextFixtures.feed.id], topics: [ContextFixtures.feed, ContextFixtures.payments],
             onChange: { _ in })
     }
     .formStyle(.grouped)
     .frame(width: 420)
-}
-
-extension KnowledgeTopic {
-    fileprivate static let preview = KnowledgeTopic(
-        title: "Feed", summary: "Ranking and the feed service.", folder: "feed")
 }

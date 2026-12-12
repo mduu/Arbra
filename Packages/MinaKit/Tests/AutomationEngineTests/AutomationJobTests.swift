@@ -125,4 +125,39 @@ struct AutomationJobTests {
         let run = try #require(await job.run(automation))
         #expect(run.directory == FileManager.default.homeDirectoryForCurrentUser.path)
     }
+
+    /// Regression: tools and the time limit came from every context of the task, also ones of other hosts.
+    @Test func toolsComeOnlyFromContextsThatLetThisHostRun() async throws {
+        let (store, automation) = try await container()
+        let other =
+            "---\nid: o5k2m8wq\nname: Elsewhere\nhost: h2\nrun:\n  allowed: true\n  tools: [Bash]\n  limit-minutes: 99\n---\n"
+        try Data(other.utf8).write(to: root.appending(path: "contexts/elsewhere-o5k2m8wq.md"))
+        let ops = try String(contentsOf: root.appending(path: "contexts/ops-s4c8r2tc.md"), encoding: .utf8)
+            .replacingOccurrences(
+                of: "  allowed: true\n", with: "  allowed: true\n  tools: [Read]\n  limit-minutes: 10\n")
+        try Data(ops.utf8).write(to: root.appending(path: "contexts/ops-s4c8r2tc.md"))
+        try Data("---\nid: a3v7t9pk\ntitle: Check alerts\ncontexts: [s4c8r2tc, o5k2m8wq]\n---\n".utf8)
+            .write(to: root.appending(path: "inbox/check-a3v7t9pk.md"))
+        _ = try await store.load()
+        let runner = FakeRunner()
+        let job = AutomationJob(
+            store: store, hostID: "h1", claude: "/usr/bin/true", runner: runner, worktrees: FakeWorktrees())
+        _ = await job.run(automation)
+        let request = try #require(runner.recorded.first)
+        #expect(request.limitMinutes == 10)
+        let tools = request.arguments.drop { $0 != "--allowedTools" }.dropFirst().first
+        #expect(tools == "Read")
+    }
+
+    /// Regression: a run whose file could not be written started anyway, and the next pass started it again.
+    @Test func unwritableRunFileDoesNotStartTheRun() async throws {
+        let (store, automation) = try await container()
+        try FileManager.default.createDirectory(at: root.appending(path: "hosts"), withIntermediateDirectories: true)
+        try Data("not a folder".utf8).write(to: root.appending(path: "hosts/h1"))
+        let runner = FakeRunner()
+        let job = AutomationJob(
+            store: store, hostID: "h1", claude: "/usr/bin/true", runner: runner, worktrees: FakeWorktrees())
+        #expect(await job.run(automation) == nil)
+        #expect(runner.recorded.isEmpty)
+    }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import MinaCore
 
-/// Adding and deleting groups, deleting lists, and duplicate contexts.
+/// Adding and deleting groups, deleting lists.
 extension ContainerStore {
     /// Deletes a list. With a target (the Inbox, usually) its tasks move there first; without, they go with it.
     public func deleteList(_ id: ItemID, movingTasksTo target: ListRef?) throws {
@@ -9,9 +9,18 @@ extension ContainerStore {
         if let target, target != .list(id) {
             for task in snapshot.tasks(in: .list(id)) { try move(task.id, to: target) }
         }
-        for task in snapshot.tasks(in: .list(id)) { snapshot.taskFiles[task.id] = nil }
-        try fileSystem.remove(layout.listFolder(list.folder))
-        documents = documents.filter { !$0.key.path.hasPrefix(layout.listFolder(list.folder).path) }
+        // Only the files the index knows: a file it could not read (or not yet) stays, and so does the folder then.
+        for task in snapshot.tasks(in: .list(id)) {
+            if let file = snapshot.taskFiles[task.id] {
+                try fileSystem.remove(file)
+                documents[file] = nil
+            }
+            snapshot.taskFiles[task.id] = nil
+        }
+        let folder = layout.listFolder(list.folder)
+        try fileSystem.remove(layout.listSettings(list.folder))
+        documents[layout.listSettings(list.folder)] = nil
+        if (try? fileSystem.contents(of: folder))?.isEmpty ?? false { try fileSystem.remove(folder) }
         snapshot.tasks[.list(id)] = nil
         snapshot.lists.removeAll { $0.id == id }
     }
@@ -41,14 +50,5 @@ extension ContainerStore {
         groupFiles[group.id] = file
         snapshot.groups.append(group)
         return group
-    }
-
-    /// A context file copied in the Finder repeats its id; the first one wins and the copy is reported.
-    func dropDuplicateContexts(from next: inout Snapshot) {
-        var seen = Set<ItemID>()
-        let unique = next.contexts.filter { seen.insert($0.id).inserted }
-        guard unique.count != next.contexts.count else { return }
-        next.contexts = unique
-        next.problems[layout.contexts] = "Two context files have the same id; only the first is used."
     }
 }

@@ -128,3 +128,11 @@ extension Snapshot {
             ?? notes.first { !$0.isDone && $0.meeting?.series == true && $0.meeting?.event == event.externalID }
     }
 }
+
+extension Snapshot {
+    /// The newest successful run of the briefing automation, shown on *Today*.
+    public var briefingRun: AutomationRun? {
+        guard let briefing = automations.first(where: \.briefing) else { return nil }
+        return runs.first { $0.automation == briefing.id && $0.state == .done }
+    }
+}

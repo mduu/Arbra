@@ -4,9 +4,16 @@ import MinaCore
 /// Groups, contexts and knowledge (`specs/file_formats.md` §5.1, §6, §7).
 extension ContainerStore {
     func loadContextsAndKnowledge(into next: inout Snapshot) throws {
+        contextFiles = [:]
         for file in try markdownFiles(in: layout.contexts) {
             if let document = read(file, into: &next) {
                 if let context = ContextCodec.decode(document) {
+                    // A file copied in the Finder repeats the id: the first one is used and written, the copy is
+                    // reported (index and write path must point at the same file).
+                    guard contextFiles[context.id] == nil else {
+                        next.problems[file] = "Another context file has the same id; this one is not used."
+                        continue
+                    }
                     next.contexts.append(context)
                     contextFiles[context.id] = file
                 } else {

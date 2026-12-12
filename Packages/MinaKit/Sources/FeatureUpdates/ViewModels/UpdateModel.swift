@@ -148,7 +148,7 @@ public final class UpdateModel {
             state = .relaunching(release)
             // A moment to read "Restarting…", then the swap.
             try? await Task.sleep(for: .milliseconds(600))
-            installer.relaunch(with: prepared)
+            try installer.relaunch(with: prepared)
         } catch {
             Self.logger.error(
                 "Installing \(release.version.description, privacy: .public) failed: \(String(describing: error), privacy: .public)"

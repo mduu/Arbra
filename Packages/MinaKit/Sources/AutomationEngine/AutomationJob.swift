@@ -2,6 +2,7 @@ import AgentAccess
 import Foundation
 import MinaCore
 import MinaStore
+import OSLog
 import Platform
 
 /// One automation run from start to result, the same in the app and in the helper (`specs/session_host.md` §3):
@@ -50,7 +51,7 @@ public struct AutomationJob: Sendable {
         var run = AutomationRun(
             id: AutomationRun.makeID(automation: automation.id, at: now), automation: automation.id,
             task: automation.task, started: now, host: hostID)
-        try? await store.writeRun(run, hostID: hostID)
+        guard await recordStart(of: run) else { return nil }
         await onUpdate(run)
         let contexts = snapshot.effectiveContexts(of: task).compactMap { snapshot.context($0.id) }
         let directory: URL
@@ -66,12 +67,10 @@ public struct AutomationJob: Sendable {
         }
         run.directory = directory.path
         let prompt = SessionPrompt.make(task: task, contexts: contexts, topics: snapshot.topics) + "\n\n" + Self.note
-        let tools = contexts.flatMap(\.run.tools)
-        let limit = contexts.compactMap(\.run.limitMinutes).max() ?? 30
-        var arguments = await Self.mcpArguments(
+        let access = await Self.mcpAccess(
             mcp: mcp, scope: CommandScope(taskID: task.id, hostID: hostID, automationID: automation.id))
-        if !tools.isEmpty { arguments += ["--allowedTools", tools.joined(separator: ",")] }
-        arguments += extraArguments + [prompt]
+        defer { access?.end() }
+        let (arguments, limit) = runArguments(contexts: contexts, access: access, prompt: prompt)
         let started = run
         let store = store
         let hostID = hostID
@@ -93,6 +92,30 @@ public struct AutomationJob: Sendable {
         return run
     }
 
+    /// Writes the run file before anything starts. Without it the automation stays due and the next pass would start
+    /// it again, so a run whose file cannot be written does not start.
+    private func recordStart(of run: AutomationRun) async -> Bool {
+        do {
+            try await store.writeRun(run, hostID: hostID)
+            return true
+        } catch {
+            Logger(subsystem: "com.marcduerst.mina", category: "automations")
+                .error("The run file could not be written; the run does not start: \(error, privacy: .private)")
+            return false
+        }
+    }
+
+    /// The agent's arguments and time limit. Tools and limit come only from the contexts that let this host run, not
+    /// from every context of the task.
+    func runArguments(contexts: [ContextItem], access: MCPAccess?, prompt: String) -> (arguments: [String], limit: Int)
+    {
+        let running = contexts.filter { $0.host == hostID && $0.run.allowed }
+        let tools = running.flatMap(\.run.tools)
+        var arguments = access.map { ["--mcp-config", $0.file.path] } ?? []
+        if !tools.isEmpty { arguments += ["--allowedTools", tools.joined(separator: ",")] }
+        return (arguments + extraArguments + [prompt], running.compactMap(\.run.limitMinutes).max() ?? 30)
+    }
+
     /// The task's worktree; the home folder only when its contexts name no repository at all. A worktree that cannot
     /// be prepared throws: an agent never falls back to working in the home folder (product rule 6).
     func directory(contexts: [ContextItem], task: TaskItem) async throws -> URL {
@@ -103,17 +126,42 @@ public struct AutomationJob: Sendable {
         return try await worktrees.prepare(repository, taskID: task.id, title: task.title)
     }
 
-    /// `--mcp-config` for Mina's MCP server with a token for `scope` (also used to continue a run as a session).
+    /// `--mcp-config` for Mina's MCP server with a token for `scope` (sessions, and a run continued as a session).
     public static func mcpArguments(mcp: (host: MCPServerHost, url: URL)?, scope: CommandScope) async -> [String] {
-        guard let mcp else { return [] }
+        await mcpAccess(mcp: mcp, scope: scope).map { ["--mcp-config", $0.file.path] } ?? []
+    }
+
+    /// A token for `scope` and the config file that carries it (mode 0600); a run or session revokes and removes both
+    /// when done.
+    public static func mcpAccess(mcp: (host: MCPServerHost, url: URL)?, scope: CommandScope) async -> MCPAccess? {
+        guard let mcp else { return nil }
         let token = await mcp.host.register(scope: scope)
         let file = FileManager.default.temporaryDirectory.appending(path: "mina-mcp-\(UUID().uuidString).json")
         do {
             try Data(MCPServerHost.claudeMCPConfig(url: mcp.url, token: token).utf8).write(to: file, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         } catch {
-            return []
+            await mcp.host.revoke(token: token)
+            return nil
         }
-        return ["--mcp-config", file.path]
+        return MCPAccess(host: mcp.host, token: token, file: file)
+    }
+
+    /// A run's or session's access to Mina's MCP server: its token and the config file that carries it.
+    public struct MCPAccess: Sendable {
+        let host: MCPServerHost
+        let token: String
+        public let file: URL
+
+        /// `--mcp-config` with the file.
+        public var arguments: [String] { ["--mcp-config", file.path] }
+
+        /// Revokes the token and removes the file once the run or session is over.
+        public func end() {
+            try? FileManager.default.removeItem(at: file)
+            let host = host
+            let token = token
+            Task { await host.revoke(token: token) }
+        }
     }
 }

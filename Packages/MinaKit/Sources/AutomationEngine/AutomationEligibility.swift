@@ -28,6 +28,11 @@ public enum AutomationEligibility {
 
     public static func verdict(for automation: Automation, snapshot: Snapshot, hostID: String) -> Verdict {
         guard let task = snapshot.task(automation.task) else { return .taskMissing }
+        return verdict(forTask: task, snapshot: snapshot, hostID: hostID)
+    }
+
+    /// The same check for a task alone (pickup of tasks marked to run uses it too).
+    public static func verdict(forTask task: TaskItem, snapshot: Snapshot, hostID: String) -> Verdict {
         let contexts = Dictionary(snapshot.contexts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let effective = snapshot.effectiveContexts(of: task)
         let host = ContextResolver.host(of: effective, contexts: contexts).host

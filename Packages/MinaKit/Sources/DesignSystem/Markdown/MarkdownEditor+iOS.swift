@@ -25,8 +25,12 @@
             view.smartDashesType = .no
             view.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
             view.text = text
-            view.addGestureRecognizer(
-                UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:))))
+            // Only taps on a checkbox reach this recogniser (its delegate decides); every other tap goes to the text
+            // view as usual, so focus and the cursor are not disturbed.
+            let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+            tap.delegate = context.coordinator
+            tap.cancelsTouchesInView = true
+            view.addGestureRecognizer(tap)
             context.coordinator.theme = IOSMarkdownTheme(palette: context.environment.minaPalette, fontSize: fontSize)
             context.coordinator.restyle(view)
             return view
@@ -46,7 +50,7 @@
             if changed { context.coordinator.restyle(view) }
         }
 
-        public final class Coordinator: NSObject, UITextViewDelegate {
+        public final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
             var text: Binding<String>
             var theme: IOSMarkdownTheme?
             private var checkboxes: [NSRange] = []
@@ -79,15 +83,21 @@
                 return false
             }
 
-            @objc func tapped(_ gesture: UITapGestureRecognizer) {
-                guard let view = gesture.view as? UITextView else { return }
-                let point = gesture.location(in: view)
-                guard let position = view.closestPosition(to: point) else { return }
+            public func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+                guard let view = gesture.view as? UITextView else { return false }
+                return checkbox(at: touch.location(in: view), in: view) != nil
+            }
+
+            private func checkbox(at point: CGPoint, in view: UITextView) -> NSRange? {
+                guard let position = view.closestPosition(to: point) else { return nil }
                 let index = view.offset(from: view.beginningOfDocument, to: position)
-                guard let range = checkboxes.first(where: { NSLocationInRange(index, $0) || NSMaxRange($0) == index })
-                else {
-                    return
-                }
+                return checkboxes.first { NSLocationInRange(index, $0) || NSMaxRange($0) == index }
+            }
+
+            @objc func tapped(_ gesture: UITapGestureRecognizer) {
+                guard let view = gesture.view as? UITextView,
+                    let range = checkbox(at: gesture.location(in: view), in: view)
+                else { return }
                 let toggled = (MarkdownStyler.togglingCheckbox(in: view.text, at: range) as NSString).substring(
                     with: range)
                 replace(range, with: toggled, in: view)

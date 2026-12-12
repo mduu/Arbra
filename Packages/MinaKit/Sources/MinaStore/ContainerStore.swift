@@ -85,7 +85,6 @@ public actor ContainerStore {
             next.tasks[.list(list.id)] = loadTasks(in: folder, into: &next)
         }
         next.lists.sort { ($0.order ?? "~", $0.title) < ($1.order ?? "~", $1.title) }
-        dropDuplicateContexts(from: &next)
         snapshot = next
         return next
     }

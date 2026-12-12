@@ -16,6 +16,14 @@ struct EditMergeTests {
         #expect(EditMerge.task(flagged, written: written, waiting: nil) == flagged)
     }
 
+    /// Regression: text typed and then taken back (undo) came back from the waiting write.
+    @Test func undoToTheWrittenTextWins() {
+        let written = TaskItem(title: "Review", body: "old")
+        var typing = written
+        typing.body = "old and new"
+        #expect(EditMerge.task(written, written: written, waiting: typing).body == "old")
+    }
+
     @Test func pageKeepsBothEdits() {
         let written = KnowledgePage(title: "Refunds", fileName: "refunds", body: "old")
         var typing = written

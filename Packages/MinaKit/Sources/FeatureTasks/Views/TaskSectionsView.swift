@@ -41,10 +41,23 @@ public struct TaskSectionsView: View {
         List(selection: $selection) {
             ForEach(sections) { section in
                 if section.collapsible {
-                    Section(isExpanded: expansion(section.id)) {
-                        rows(section.tasks)
+                    // A header button rather than Section(isExpanded:), whose disclosure shows only in sidebar lists.
+                    let isExpanded = expansion(section.id)
+                    Section {
+                        if isExpanded.wrappedValue { rows(section.tasks) }
                     } header: {
-                        Text("\(section.title ?? "") (\(section.tasks.count))")
+                        Button {
+                            withAnimation(.snappy) { isExpanded.wrappedValue.toggle() }
+                        } label: {
+                            Label {
+                                Text("\(section.title ?? "") (\(section.tasks.count))")
+                            } icon: {
+                                Image(systemName: "chevron.right").rotationEffect(
+                                    .degrees(isExpanded.wrappedValue ? 90 : 0))
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .help(isExpanded.wrappedValue ? "Hide completed tasks" : "Show completed tasks")
                     }
                 } else if let title = section.title {
                     Section(title) { rows(section.tasks) }

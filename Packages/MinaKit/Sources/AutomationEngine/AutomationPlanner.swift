@@ -1,6 +1,7 @@
 import Foundation
 import MinaCore
 import MinaStore
+import Platform
 
 /// Decides which automations are due (pure, so the app and the helper agree and tests can pin the clock).
 public enum AutomationPlanner {
@@ -29,7 +30,9 @@ public enum AutomationPlanner {
     }
 
     /// Runs left in *running* although their process is gone (the Mac slept through a crash or a restart).
-    public static func stale(_ runs: [AutomationRun], host: String, isAlive: (Int32) -> Bool) -> [AutomationRun] {
+    public static func stale(
+        _ runs: [AutomationRun], host: String, isAlive: (Int32) -> Bool = isAgentAlive
+    ) -> [AutomationRun] {
         runs.filter { run in
             guard run.host == host, run.state == .running else { return false }
             guard let pid = run.pid else { return Date().timeIntervalSince(run.started) > 3600 }
@@ -39,10 +42,16 @@ public enum AutomationPlanner {
 }
 
 extension AutomationPlanner {
+    /// Whether the process of a run still lives and is the agent: a process id reused by another program after a
+    /// crash must not keep the run "running".
+    public static func isAgentAlive(_ pid: Int32) -> Bool {
+        kill(pid, 0) == 0 && ProcessNames.name(of: pid)?.contains("claude") == true
+    }
+
     /// Ends this host's runs left in *running* although their process is gone (Mina or the helper stopped mid-run),
     /// so the automation is not blocked forever. Used by the helper on every pass and by the app at launch.
     public static func endStaleRuns(in store: ContainerStore, runs: [AutomationRun], hostID: String) async {
-        for run in stale(runs, host: hostID, isAlive: { kill($0, 0) == 0 }) {
+        for run in stale(runs, host: hostID) {
             var ended = run
             ended.state = .failed
             ended.finished = Date()
@@ -51,4 +60,10 @@ extension AutomationPlanner {
             try? await store.writeRun(ended, hostID: hostID)
         }
     }
+}
+
+/// The Inbox task Mina adds after two failed runs of an automation in a row.
+public enum AutomationFailure {
+    /// The task's source key: one task per failed run, whichever of app and helper notices it first.
+    public static func sourceKey(run: String) -> String { "mina:automation-failed:\(run)" }
 }

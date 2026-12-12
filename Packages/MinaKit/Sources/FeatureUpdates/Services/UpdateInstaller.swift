@@ -11,7 +11,8 @@ public protocol UpdateInstalling: Sendable {
     /// Checks the app in the disk image and puts it next to the running app, ready to swap.
     func prepare(diskImage: URL) async throws -> URL
     /// Quits Mina, swaps in the prepared app and opens it.
-    @MainActor func relaunch(with preparedApp: URL)
+    /// Starts the swap and quits; throws when the swap could not even start (the app keeps running).
+    @MainActor func relaunch(with preparedApp: URL) throws
     /// Shows the disk image in the Finder (when the app can't be replaced in place).
     @MainActor func reveal(diskImage: URL)
 }
@@ -103,7 +104,7 @@ public struct SystemUpdateInstaller: UpdateInstalling {
         open "$target"
         """
 
-    @MainActor public func relaunch(with preparedApp: URL) {
+    @MainActor public func relaunch(with preparedApp: URL) throws {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = [
@@ -113,7 +114,7 @@ public struct SystemUpdateInstaller: UpdateInstalling {
         do {
             try process.run()
         } catch {
-            return
+            throw UpdateError.install(error.localizedDescription)
         }
         NSApplication.shared.terminate(nil)
     }

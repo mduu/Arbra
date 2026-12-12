@@ -69,3 +69,11 @@ struct AutomationPlannerTests {
         #expect(stale.map(\.pid) == [11])
     }
 }
+
+struct AgentAliveTests {
+    /// Regression: a process id reused by another program kept a dead run "running".
+    @Test func anotherProgramIsNotTheAgent() {
+        #expect(!AutomationPlanner.isAgentAlive(getpid()))
+        #expect(!AutomationPlanner.isAgentAlive(999_999))
+    }
+}

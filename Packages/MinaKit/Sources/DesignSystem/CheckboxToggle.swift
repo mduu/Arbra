@@ -15,13 +15,23 @@ extension View {
     /// A checkbox for iOS: a circle that fills when on.
     struct CircleCheckboxStyle: ToggleStyle {
         func makeBody(configuration: Configuration) -> some View {
+            CircleCheckbox(configuration: configuration)
+        }
+    }
+
+    /// The circle in theme colours (a style cannot read the environment itself).
+    private struct CircleCheckbox: View {
+        let configuration: ToggleStyleConfiguration
+        @Environment(\.minaPalette) private var palette
+
+        var body: some View {
             Button {
                 configuration.isOn.toggle()
             } label: {
                 HStack {
                     Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
                         .imageScale(.large)
-                        .foregroundStyle(configuration.isOn ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(configuration.isOn ? palette.primary : palette.text2)
                         .contentTransition(.symbolEffect(.replace))
                     configuration.label
                 }

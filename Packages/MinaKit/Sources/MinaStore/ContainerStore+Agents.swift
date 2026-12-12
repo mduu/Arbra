@@ -9,6 +9,19 @@ extension ContainerStore {
         snapshot.allTasks.first { $0.source?.key == key }
     }
 
+    /// Adds a task from an outside item unless one with the same source key exists, in one step of the actor, so two
+    /// calls with the same key cannot both add one. Returns the task and whether it existed already.
+    public func addTask(
+        title: String, to list: ListRef, source: TaskSource, configure: (inout TaskItem) -> Void = { _ in }
+    ) throws -> (task: TaskItem, existed: Bool) {
+        if let existing = task(withSourceKey: source.key) { return (existing, true) }
+        let task = try addTask(title: title, to: list) { task in
+            task.source = source
+            configure(&task)
+        }
+        return (task, false)
+    }
+
     /// Appends text under a heading (`## Proposed steps`, `## Notes`) of the task's status file on this host.
     public func appendToStatus(hostID: String, taskID: ItemID, heading: String, text: String) throws {
         var document = try statusDocument(hostID: hostID, taskID: taskID)
@@ -134,7 +147,7 @@ extension ContainerStore {
     }
 
     /// Splits `## heading` and its text out of a body: (section text without the heading, the rest).
-    static func removingSection(_ heading: String, from body: String) -> (section: String, rest: String) {
+    public static func removingSection(_ heading: String, from body: String) -> (section: String, rest: String) {
         guard let range = body.range(of: "## " + heading) else { return ("", body) }
         let after = body[range.upperBound...]
         let end = after.range(of: "\n## ")?.lowerBound ?? body.endIndex

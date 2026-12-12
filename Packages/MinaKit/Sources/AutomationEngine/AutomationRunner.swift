@@ -1,6 +1,7 @@
 import Foundation
 import MinaCore
 import OSLog
+import Platform
 
 /// What a headless run reported so far, read from Claude Code's `--output-format stream-json` (one JSON per line).
 public struct RunProgress: Equatable, Sendable {
@@ -72,12 +73,13 @@ public actor AutomationRunner {
         process.executableURL = URL(filePath: request.claude)
         process.arguments = ["-p", "--output-format", "stream-json", "--verbose"] + request.arguments
         process.currentDirectoryURL = request.directory
-        var environment = ProcessInfo.processInfo.environment
-        for key in environment.keys where key.hasPrefix("CLAUDE_CODE") || key == "CLAUDECODE" { environment[key] = nil }
-        process.environment = environment
+        // The user's tool folders on PATH (launchd starts the helper with a minimal one) and no variables of a Claude
+        // Code session Mina itself may run in.
+        process.environment = ExecutableLocator.environment
         let output = Pipe()
         process.standardOutput = output
-        process.standardError = Pipe()
+        // Not read: a full stderr pipe would block the agent until its time limit.
+        process.standardError = FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
         var progress = RunProgress()
         do {

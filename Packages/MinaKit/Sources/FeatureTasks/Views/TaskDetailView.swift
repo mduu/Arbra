@@ -19,6 +19,11 @@ public struct TaskDetailView<ContextSection: View>: View {
     @State private var notes = ""
     @State private var estimateText = ""
     @State private var tagsText = ""
+    @FocusState private var focusedField: DetailField?
+
+    private enum DetailField: Hashable {
+        case estimate, tags
+    }
 
     public init(
         task: TaskItem, lists: [(ref: ListRef, title: String)], currentList: ListRef?,
@@ -109,17 +114,15 @@ public struct TaskDetailView<ContextSection: View>: View {
                 LabeledContent("Estimate") {
                     TextField("e.g. 2h", text: $estimateText)
                         .multilineTextAlignment(.trailing)
-                        .onSubmit { change { $0.estimate = Effort(estimateText) } }
+                        .focused($focusedField, equals: .estimate)
+                        .onSubmit(commitEstimate)
                         .help("How long it takes, for you and Claude together: 30m, 2h, 1d (8 hours)")
                 }
                 LabeledContent("Tags") {
                     TextField("comma separated", text: $tagsText)
                         .multilineTextAlignment(.trailing)
-                        .onSubmit {
-                            let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-                                .filter { !$0.isEmpty }
-                            change { $0.tags = tags }
-                        }
+                        .focused($focusedField, equals: .tags)
+                        .onSubmit(commitTags)
                 }
                 Picker("List", selection: Binding(get: { currentList ?? .inbox }, set: onMove)) {
                     ForEach(lists, id: \.ref) { item in Text(item.title).tag(item.ref) }
@@ -137,7 +140,16 @@ public struct TaskDetailView<ContextSection: View>: View {
             if old.id != new.id || notes == old.body { notes = new.body }
             if old.id != new.id { syncFields() }
         }
-        .onDisappear(perform: commitTitle)
+        .onDisappear {
+            commitTitle()
+            commitEstimate()
+            commitTags()
+        }
+        // Estimate and tags are kept when the field is left, not only on Return.
+        .onChange(of: focusedField) { previous, _ in
+            if previous == .estimate { commitEstimate() }
+            if previous == .tags { commitTags() }
+        }
     }
 
     // MARK: Rows
@@ -200,6 +212,24 @@ public struct TaskDetailView<ContextSection: View>: View {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != task.title else { return }
         change { $0.title = trimmed }
+    }
+
+    private func commitEstimate() {
+        let estimate = Self.estimate(from: estimateText, current: task.estimate)
+        estimateText = estimate?.text ?? ""
+        if estimate != task.estimate { change { $0.estimate = estimate } }
+    }
+
+    private func commitTags() {
+        let tags = tagsText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if tags != task.tags { change { $0.tags = tags } }
+    }
+
+    /// The estimate typed: empty clears it, text that is not an effort keeps the current one (it never erases it).
+    static func estimate(from text: String, current: Effort?) -> Effort? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return nil }
+        return Effort(trimmed) ?? current
     }
 
     private func syncFields() {

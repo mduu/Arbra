@@ -41,7 +41,10 @@ enum TaskCodec {
         var document = document
         document.set("id", task.id.rawValue)
         document.set("title", task.title)
-        if document.string("created").flatMap(DateValue.init).map({ $0.date() }) != task.created {
+        // A file without `created` decodes as distantPast; that placeholder is never written into the user's file.
+        if task.created != .distantPast,
+            document.string("created").flatMap(DateValue.init).map({ $0.date() }) != task.created
+        {
             document.set("created", plain: DateValue.moment(task.created).text())
         }
         setDate(&document, "start", task.start)

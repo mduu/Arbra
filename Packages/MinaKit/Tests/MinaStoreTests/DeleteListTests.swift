@@ -33,4 +33,20 @@ struct DeleteListTests {
         #expect(snapshot.groups.isEmpty)
         #expect(snapshot.list(list.id)?.group == nil)
     }
+
+    /// Regression: deleting a list removed its whole folder, also files the index could not read, and dropped the
+    /// cached documents of another list whose folder name starts the same (`team`, `team-2`).
+    @Test func deletingAListKeepsUnknownFilesAndOtherLists() async throws {
+        let container = TemporaryContainer()
+        try await container.store.prepare()
+        try await container.store.load()
+        let team = try await container.store.addList(title: "Team")
+        let other = try await container.store.addList(title: "Team 2")
+        try container.write("not frontmatter, the index skips it", to: "lists/team/notes.txt")
+        try await container.store.deleteList(team.id, movingTasksTo: .inbox)
+        #expect(FileManager.default.fileExists(atPath: container.root.appending(path: "lists/team/notes.txt").path))
+        let snapshot = try await container.store.load()
+        #expect(snapshot.list(other.id) != nil)
+        #expect(snapshot.list(team.id) == nil)
+    }
 }

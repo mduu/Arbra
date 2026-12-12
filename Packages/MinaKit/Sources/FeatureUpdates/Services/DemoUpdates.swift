@@ -59,7 +59,7 @@ public struct DemoUpdateInstaller: UpdateInstalling {
         return diskImage
     }
 
-    @MainActor public func relaunch(with preparedApp: URL) {}
+    @MainActor public func relaunch(with preparedApp: URL) throws {}
 
     @MainActor public func reveal(diskImage: URL) {}
 }

@@ -27,26 +27,41 @@
         /// Trusts the folder. Does nothing when it is trusted already or the configuration cannot be read as JSON
         /// (never overwrite a file Mina does not understand).
         public func trust(_ folder: URL) throws {
-            let exists = FileManager.default.fileExists(atPath: configuration.path)
-            guard var root = exists ? load() : [:] else {
-                Self.logger.error("Claude's configuration is not readable JSON; the trust dialog will show")
+            // Claude Code rewrites this file while it runs. Read it, change it, and write only if it is still what was
+            // read; otherwise start over, so a change Claude Code made meanwhile is not lost.
+            for _ in 0..<3 {
+                let before = try? Data(contentsOf: configuration)
+                guard let data = try updated(adding: folder, to: before) else { return }
+                guard (try? Data(contentsOf: configuration)) == before else { continue }
+                if before != nil {
+                    let backup = configuration.appendingPathExtension("mina-backup")
+                    try? FileManager.default.removeItem(at: backup)
+                    try FileManager.default.copyItem(at: configuration, to: backup)
+                }
+                try data.write(to: configuration, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: configuration.path)
                 return
+            }
+            Self.logger.error("Claude's configuration kept changing; the trust dialog may show")
+        }
+
+        /// The configuration with the folder trusted, or nil when nothing is to write (already trusted, or a file Mina
+        /// does not understand, which it never overwrites).
+        private func updated(adding folder: URL, to data: Data?) throws -> Data? {
+            guard
+                var root = data == nil
+                    ? [:] : data.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any]
+            else {
+                Self.logger.error("Claude's configuration is not readable JSON; the trust dialog will show")
+                return nil
             }
             var projects = root["projects"] as? [String: Any] ?? [:]
             var project = projects[Self.key(folder)] as? [String: Any] ?? [:]
-            guard project["hasTrustDialogAccepted"] as? Bool != true else { return }
+            guard project["hasTrustDialogAccepted"] as? Bool != true else { return nil }
             project["hasTrustDialogAccepted"] = true
             projects[Self.key(folder)] = project
             root["projects"] = projects
-            let data = try JSONSerialization.data(
-                withJSONObject: root, options: [.prettyPrinted, .withoutEscapingSlashes])
-            if exists {
-                let backup = configuration.appendingPathExtension("mina-backup")
-                try? FileManager.default.removeItem(at: backup)
-                try FileManager.default.copyItem(at: configuration, to: backup)
-            }
-            try data.write(to: configuration, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: configuration.path)
+            return try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .withoutEscapingSlashes])
         }
 
         static func key(_ folder: URL) -> String {

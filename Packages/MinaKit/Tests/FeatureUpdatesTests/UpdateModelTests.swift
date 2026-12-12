@@ -25,6 +25,7 @@ actor FakeFetcher: ReleaseFetching {
 final class FakeInstaller: UpdateInstalling, @unchecked Sendable {
     let canReplaceApp: Bool
     let failure: UpdateError?
+    var relaunchFailure: UpdateError?
     @MainActor private(set) var relaunched: URL?
     @MainActor private(set) var revealed: URL?
 
@@ -44,7 +45,10 @@ final class FakeInstaller: UpdateInstalling, @unchecked Sendable {
         return URL(filePath: "/Applications/.Mina-update.app")
     }
 
-    @MainActor func relaunch(with preparedApp: URL) { relaunched = preparedApp }
+    @MainActor func relaunch(with preparedApp: URL) throws {
+        if let relaunchFailure { throw relaunchFailure }
+        relaunched = preparedApp
+    }
     @MainActor func reveal(diskImage: URL) { revealed = diskImage }
 }
 
@@ -158,6 +162,19 @@ struct UpdateModelTests {
         await model.install()
         #expect(model.state == .relaunching(Self.release("0.5.36")))
         #expect(installer.relaunched == URL(filePath: "/Applications/.Mina-update.app"))
+    }
+
+    /// Regression: a swap that could not start left the card on "Restarting…" for good.
+    @Test func swapThatCannotStartFailsVisibly() async {
+        let installer = FakeInstaller()
+        installer.relaunchFailure = .install("no shell")
+        let model = model(FakeFetcher(release: Self.release("0.5.36")), installer: installer)
+        await model.check(userInitiated: false)
+        await model.install()
+        guard case .failed = model.state else {
+            Issue.record("expected a failure, got \(model.state)")
+            return
+        }
     }
 
     @Test func appOutsideApplicationsGetsTheDiskImageShown() async {

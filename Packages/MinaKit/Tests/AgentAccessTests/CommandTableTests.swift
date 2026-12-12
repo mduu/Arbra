@@ -69,6 +69,20 @@ struct CommandTableTests {
         #expect(reloaded.allTasks.filter { $0.source?.key == "teams:alerts/42" }.count == 1)
     }
 
+    /// Regression: two parallel `task_add` calls with the same source key both added a task.
+    @Test func parallelTaskAddWithTheSameSourceAddsOnce() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = try await makeTable()
+        let (table, store, task) = (fixture.table, fixture.store, fixture.task)
+        let scope = CommandScope(taskID: task.id, hostID: "h1")
+        let arguments: [String: JSONValue] = ["title": .string("Alert 7"), "source_key": .string("teams:alerts/7")]
+        async let first = table.call("task_add", arguments: arguments, scope: scope)
+        async let second = table.call("task_add", arguments: arguments, scope: scope)
+        _ = try await (first, second)
+        let reloaded = try await store.load()
+        #expect(reloaded.allTasks.filter { $0.source?.key == "teams:alerts/7" }.count == 1)
+    }
+
     @Test func proposalsGoToTheHostsStatusNotTheTask() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let fixture = try await makeTable()

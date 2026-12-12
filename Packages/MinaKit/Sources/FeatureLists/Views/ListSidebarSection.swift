@@ -33,12 +33,14 @@ public struct ListSidebarSection: View {
         self.onMove = onMove
     }
 
+    @Environment(\.minaPalette) private var palette
+
     public var body: some View {
         let ungrouped = lists.filter { list in list.group == nil || !groups.contains { $0.id == list.group } }
         if !ungrouped.isEmpty || !groups.isEmpty {
             Section {
                 if ungrouped.isEmpty {
-                    Text("Drop a list here to take it out of its group").foregroundStyle(.secondary).font(.callout)
+                    Text("Drop a list here to take it out of its group").foregroundStyle(palette.sbText2).font(.callout)
                         .dropDestination(for: String.self) { ids, _ in move(ids, to: nil) }
                 }
                 ForEach(ungrouped) { row($0, group: nil) }
@@ -50,7 +52,7 @@ public struct ListSidebarSection: View {
             Section {
                 let members = lists.filter { $0.group == group.id }
                 if members.isEmpty {
-                    Text("Drag a list here").foregroundStyle(.secondary).font(.callout)
+                    Text("Drag a list here").foregroundStyle(palette.sbText2).font(.callout)
                         .dropDestination(for: String.self) { ids, _ in move(ids, to: group.id) }
                 }
                 ForEach(members) { row($0, group: group.id) }

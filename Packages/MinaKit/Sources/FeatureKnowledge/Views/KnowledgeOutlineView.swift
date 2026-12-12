@@ -144,6 +144,10 @@ public struct KnowledgeOutlineView: View {
                     addingPageTo = nil
                     return .handled
                 }
+                // Without a hardware keyboard there is no Escape: leaving the empty field closes it too.
+                .onChange(of: focus) { _, now in
+                    if field == .page, now != .page, text.wrappedValue.isEmpty { addingPageTo = nil }
+                }
         }
         .padding(.vertical, 3)
     }

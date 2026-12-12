@@ -1,6 +1,7 @@
 import Foundation
 import MinaCore
 import MinaStore
+import SwiftUI
 import Testing
 
 @testable import FeatureTasks
@@ -24,5 +25,15 @@ struct TaskSectionBuilderTests {
         #expect(builder.list(.inbox, showsLater: false).map(\.id) == ["open", "done"])
         #expect(builder.list(.inbox, showsLater: true).map(\.id) == ["open", "later", "done"])
         #expect(builder.laterCount(in: .inbox) == 1)
+    }
+}
+
+struct EstimateInputTests {
+    /// Regression: typing something that is not an effort erased the estimate.
+    @Test func invalidInputKeepsTheEstimate() {
+        let current = Effort("2h")
+        #expect(TaskDetailView<EmptyView>.estimate(from: "abc", current: current) == current)
+        #expect(TaskDetailView<EmptyView>.estimate(from: " ", current: current) == nil)
+        #expect(TaskDetailView<EmptyView>.estimate(from: "30m", current: current) == Effort("30m"))
     }
 }

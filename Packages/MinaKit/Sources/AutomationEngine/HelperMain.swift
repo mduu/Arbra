@@ -22,18 +22,25 @@ public enum HelperMain {
         let host = HostIdentity.current(makeID: { ItemID.random().rawValue })
         let store = ContainerStore(layout: ContainerLayout(root: root))
         do {
-            let light = try await store.loadAutomationsOnly()
-            await AutomationPlanner.endStaleRuns(in: store, runs: light.runs, hostID: host.id)
+            var light = try await store.loadAutomationsOnly()
+            if !AutomationPlanner.stale(light.runs, host: host.id).isEmpty {
+                await AutomationPlanner.endStaleRuns(in: store, runs: light.runs, hostID: host.id)
+                light = try await store.loadAutomationsOnly()
+            }
             let now = Date()
             var state = HelperState.load()
-            let due = state.unchecked(AutomationPlanner.due(light.automations, runs: light.runs, now: now), now: now)
+            let fingerprint = HelperState.fingerprint(of: root)
+            let due = state.unchecked(
+                AutomationPlanner.due(light.automations, runs: light.runs, now: now), now: now, fingerprint: fingerprint
+            )
             guard !due.isEmpty else { return 0 }
             // Whether they may run here needs the contexts, so the whole container; then remember the ones that may
             // not, so the next passes stay cheap until their next scheduled time.
             let full = try await store.load()
             let runnable = AutomationEligibility.runnable(due, snapshot: full, hostID: host.id)
             state.remember(
-                notRunnable: due.filter { automation in !runnable.contains { $0.id == automation.id } }, now: now)
+                notRunnable: due.filter { automation in !runnable.contains { $0.id == automation.id } }, now: now,
+                fingerprint: fingerprint)
             state.save()
             guard !runnable.isEmpty else { return 0 }
             guard let claude = ClaudeLocator.find() else {
@@ -50,6 +57,7 @@ public enum HelperMain {
             for automation in runnable {
                 guard let run = await job.run(automation) else { continue }
                 await notify(automation: automation, run: run, store: store)
+                await addInboxTaskAfterRepeatedFailure(of: automation, run: run, store: store)
             }
             await mcp?.host.stop()
             return 0
@@ -80,8 +88,8 @@ public enum HelperMain {
             logger.info("No calendar access for the helper; plan_read has no meetings")
             return []
         }
-        var mine = Set(UserDefaults(suiteName: "com.marcduerst.mina")?.stringArray(forKey: "myCalendars") ?? [])
-        if mine.isEmpty { mine = Set(await source.calendars().filter { !$0.isSubscribed }.map(\.id)) }
+        let mine = CalendarChoice.mine(
+            in: UserDefaults(suiteName: CalendarChoice.defaultsSuite), calendars: await source.calendars())
         return await source.events(from: start, to: end, calendarIDs: mine).sorted { $0.start < $1.start }
     }
 
@@ -97,6 +105,19 @@ public enum HelperMain {
         }
         source.resume()
         return source
+    }
+
+    /// After two failed runs in a row, a task in the Inbox (`specs/projectidea.md` §5.4), also with Mina closed. Its
+    /// source key names the failed run, so the app noticing the same run does not add a second one.
+    private static func addInboxTaskAfterRepeatedFailure(
+        of automation: Automation, run: AutomationRun, store: ContainerStore
+    ) async {
+        guard run.state == .failed else { return }
+        let recent = await store.current.runs.filter { $0.automation == automation.id }.prefix(2)
+        guard recent.count == 2, recent.allSatisfy({ $0.state == .failed }) else { return }
+        _ = try? await store.addTask(
+            title: "Automation “\(automation.title)” failed twice", to: .inbox,
+            source: TaskSource(key: AutomationFailure.sourceKey(run: run.id), url: nil))
     }
 
     private static func notify(automation: Automation, run: AutomationRun, store: ContainerStore) async {
