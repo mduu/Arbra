@@ -46,7 +46,7 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
   1. *Meetings*: the day as a timeline; each meeting shows whether it has a note, and a click opens or creates it.
   2. *Tasks*: *Overdue*, *Due today*, *Started today*.
   3. *Briefing*: the AI briefing, with the AI accent (only if an automation writes one).
-  The header shows the sum of the estimates next to the free time between meetings (for example *5 h planned · 3½ h free*), in the warning colour when it does not fit, and the filter *Work · Private · All* (groups), which applies to all columns.
+  Above the tasks, a line shows the sum of the estimates next to the free time between meetings until the end of the working day (for example *5 h planned · 3½ h free*), in the warning colour when it does not fit; it is hidden while no task of today has an estimate. The header holds the filter *Work · Private · All* (groups), which applies to all columns.
 - **Scheduled** has sections *This week*, *Next week*, *Later*; within a week, one row per day with its meetings (compact, secondary text) above its tasks. Each week shows planned versus free time.
 - Meetings are read-only, in the secondary text colour with their calendar's colour as a small dot; they never look like tasks.
 - A task's start and due show as chips: start in the secondary colour, due in the warning colour when it is today, in the error colour when it is overdue.

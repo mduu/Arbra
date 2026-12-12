@@ -101,13 +101,26 @@ extension RootView {
                     )
                     .padding(16)
                 }
-                .frame(width: 290)
+                .frame(minWidth: 200, idealWidth: 260, maxWidth: 290)
                 .background(palette.elevated)
                 Divider()
             }
             taskSections(
                 title: "Today", empty: "Tasks that start today, are due today or are overdue show up here.",
-                symbol: "sun.max", showsLists: true)
+                symbol: "sun.max", showsLists: true
+            )
+            // Planned effort against free time, above the tasks it sums; nothing to say without estimates.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if plannedToday.minutes > 0 {
+                    CapacityHeader(planned: plannedToday, freeMinutes: model.freeMinutesToday)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                        .background(palette.surface)
+                }
+            }
+            .frame(minWidth: 300)
+            .layoutPriority(1)
             if let run = model.briefingRun {
                 Divider()
                 ScrollView {
@@ -117,16 +130,11 @@ extension RootView {
                     }
                     .padding(16)
                 }
-                .frame(width: 300)
+                .frame(minWidth: 220, idealWidth: 280, maxWidth: 300)
                 .background(palette.elevated)
             }
         }
-        .navigationSplitViewColumnWidth(min: 600, ideal: 720)
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                CapacityHeader(planned: plannedToday, freeMinutes: model.freeMinutesToday)
-            }
-        }
+        .navigationSplitViewColumnWidth(min: 740, ideal: 900)
     }
 
     /// The task detail: its fields, its context and its Remote Control setting.
