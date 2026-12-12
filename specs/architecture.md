@@ -228,7 +228,7 @@ Taken over from Sylvra:
 
 - **macOS**: Developer ID signed and notarized DMG, built locally (`scripts/release.sh`), published as a GitHub Release (`scripts/publish.sh`); the app updates itself from GitHub Releases (`FeatureUpdates`, as in Sylvra, no Sparkle). Not sandboxed: Mina starts git, agent CLIs and shells. No Mac App Store.
 - **iOS**: TestFlight and App Store; the iOS app is sandboxed and only reads and writes the container.
-- **To verify early (M0)**: a Developer ID build outside the Mac App Store can use an iCloud container shared with the iOS app. It needs the iCloud capability on the App ID and a Developer ID provisioning profile embedded in the app (Sylvra needs neither, so its release script has no step for it). Fallback if it fails: a plain folder in iCloud Drive (`iCloud Drive/Mina`), which the Mac reads directly and the iOS app opens once through the document picker.
+- **Verified in M0 (2026-12-12):** a Developer ID build outside the Mac App Store uses the iCloud container shared with the iOS app. Xcode's automatic signing creates the development profile and, on export with the `developer-id` method and `-allowProvisioningUpdates`, a *Mac Team Direct Provisioning Profile* with the container in the production environment; no manual steps in the developer portal beyond registering the Mac once. The release script must export with these options (Sylvra's needs neither).
 
 ## 14. Performance targets
 

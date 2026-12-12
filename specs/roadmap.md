@@ -7,7 +7,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | # | Milestone | Status |
 |---|---|---|
 | C | Concept: project idea, UX and themes, session host, architecture, file formats | ✅ |
-| M0 | Project skeleton: Xcode project, `MinaKit` with slices, lint, CI, scripts, iCloud container entitlement verified for a Developer ID build | 🚧 skeleton done; signing and iCloud container pending (the Mac is not yet registered, no profile for `com.marcduerst.mina`) |
+| M0 | Project skeleton: Xcode project, `MinaKit` with slices, lint, CI, scripts, iCloud container entitlement verified for a Developer ID build | ✅ |
 | M1 | Walking skeleton: Mac and iOS app read and write lists in the iCloud container; a Mac picks up a task marked to run and writes its status | ⏳ |
 | M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ⏳ |
 | M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | ⏳ |
