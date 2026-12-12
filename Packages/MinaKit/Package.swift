@@ -31,12 +31,18 @@ let sliceDependencies: [String: [Target.Dependency]] = [
 let package = Package(
     name: "MinaKit",
     defaultLocalization: "en",
-    platforms: [.macOS("27.0")],
+    platforms: [.macOS("27.0"), .iOS("27.0")],
     products: [
         .library(name: "MinaKit", targets: allModules),
         .executable(name: "mina", targets: ["MinaCLI"]),
         // The background helper's code; its thin main is the MinaHelper target of the Xcode project (Helper/).
         .library(name: "MinaHelperKit", targets: ["AutomationEngine"]),
+        // What the iOS app links (specs/architecture.md: a remote client over the container; it never runs agents).
+        .library(
+            name: "MinaMobileKit",
+            targets: [
+                "MinaCore", "Platform", "DesignSystem", "MinaStore", "FeatureTasks", "FeatureLists", "FeatureKnowledge",
+            ]),
     ],
     dependencies: [
         // Yams (MIT): YAML frontmatter of the Markdown files (specs/file_formats.md §1).

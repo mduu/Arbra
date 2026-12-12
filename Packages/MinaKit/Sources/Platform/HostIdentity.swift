@@ -16,7 +16,11 @@ public struct HostIdentity: Sendable, Equatable {
             .appending(path: "Mina/host-id"),
         makeID: () -> String
     ) -> HostIdentity {
-        let name = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        #if os(macOS)
+            let name = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        #else
+            let name = ProcessInfo.processInfo.hostName
+        #endif
         if let data = try? Data(contentsOf: storage),
             let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
             !text.isEmpty

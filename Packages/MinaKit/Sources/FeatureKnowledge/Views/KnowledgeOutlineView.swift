@@ -129,8 +129,10 @@ public struct KnowledgeOutlineView: View {
                 .onAppear {
                     if field == .page { focus = .page }
                 }
-                .onExitCommand {
-                    if field == .page { addingPageTo = nil }
+                .onKeyPress(.escape) {
+                    guard field == .page else { return .ignored }
+                    addingPageTo = nil
+                    return .handled
                 }
         }
         .padding(.vertical, 3)

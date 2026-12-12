@@ -66,7 +66,7 @@ public struct TaskDetailView<ContextSection: View>: View {
                             Text(step.text).strikethrough(step.isDone).foregroundStyle(
                                 step.isDone ? .secondary : .primary)
                         }
-                        .toggleStyle(.checkbox)
+                        .checkboxToggle()
                     }
                 }
             }
@@ -161,7 +161,7 @@ public struct TaskDetailView<ContextSection: View>: View {
                                 set($0 ? .moment(value.date().addingTimeInterval(9 * 3600)) : .day(of: value.date()))
                             })
                     )
-                    .toggleStyle(.checkbox)
+                    .checkboxToggle()
                     .help("Set a time of day")
                     Button {
                         set(nil)
