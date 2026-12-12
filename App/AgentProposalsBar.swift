@@ -57,9 +57,6 @@ struct AgentProposalsBar: View {
 
     /// The text under `## heading` of an agent body.
     static func section(_ heading: String, in body: String) -> String {
-        guard let range = body.range(of: "## " + heading) else { return "" }
-        let after = body[range.upperBound...]
-        let end = after.range(of: "\n## ")?.lowerBound ?? body.endIndex
-        return String(body[range.upperBound..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+        ContainerStore.removingSection(heading, from: body).section.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

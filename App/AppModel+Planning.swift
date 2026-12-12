@@ -8,7 +8,7 @@ extension AppModel {
     // MARK: Calendar
 
     /// Settings of this device: which calendars are mine, and their group.
-    static let myCalendarsKey = "myCalendars"
+    static let myCalendarsKey = CalendarChoice.myCalendarsKey
     static let calendarGroupsKey = "calendarGroups"
 
     func startPlanning() async {
@@ -32,13 +32,9 @@ extension AppModel {
 
     func refreshCalendar() async {
         calendars = await calendarSource.calendars()
-        if myCalendarIDs.isEmpty, !calendars.isEmpty, !UserDefaults.standard.bool(forKey: "myCalendarsChosen") {
-            // First run: every calendar that is not a subscription counts as mine until the user picks.
-            myCalendarIDs = Set(calendars.filter { !$0.isSubscribed }.map(\.id))
-        }
         let start = Calendar.current.startOfDay(for: Date())
         let end = Calendar.current.date(byAdding: .day, value: 21, to: start) ?? start
-        events = await calendarSource.events(from: start, to: end, calendarIDs: myCalendarIDs)
+        events = await calendarSource.events(from: start, to: end, calendarIDs: activeCalendarIDs)
             .sorted { $0.start < $1.start }
         rescheduleNotifications()
     }
@@ -52,9 +48,20 @@ extension AppModel {
             ItemID.init)
     }
 
+    /// The calendars that count as mine: those the user picked, or, until they pick, every one that is not a
+    /// subscription (not stored, so calendars added later still count until the user picks).
+    var activeCalendarIDs: Set<String> {
+        guard myCalendarIDs.isEmpty, !UserDefaults.standard.bool(forKey: CalendarChoice.chosenKey) else {
+            return myCalendarIDs
+        }
+        return Set(calendars.filter { !$0.isSubscribed }.map(\.id))
+    }
+
     func setCalendar(_ id: String, mine: Bool) {
-        if mine { myCalendarIDs.insert(id) } else { myCalendarIDs.remove(id) }
-        UserDefaults.standard.set(true, forKey: "myCalendarsChosen")
+        var ids = activeCalendarIDs
+        if mine { ids.insert(id) } else { ids.remove(id) }
+        UserDefaults.standard.set(true, forKey: CalendarChoice.chosenKey)
+        myCalendarIDs = ids
         Task { await refreshCalendar() }
     }
 
@@ -123,7 +130,9 @@ extension AppModel {
     // MARK: Notifications
 
     func rescheduleNotifications() {
-        let meetings = todayEvents.compactMap { event in meetingNote(for: event).map { (event, $0.id) } }
+        // All loaded meetings (21 days), not only today's: a meeting tomorrow morning needs its reminder even when
+        // Mina does not plan again overnight; the planner keeps the nearest ones.
+        let meetings = events.compactMap { event in meetingNote(for: event).map { (event, $0.id) } }
         let planned = NotificationPlanner.plan(tasks: snapshot.allTasks, meetingsWithNotes: meetings)
         let scheduler = scheduler
         Task { await scheduler.replaceAll(with: planned) }
@@ -133,7 +142,8 @@ extension AppModel {
         guard let taskID, let task = snapshot.task(taskID) else { return }
         switch action {
         case .done:
-            toggle(task)
+            // Done, not a toggle: the task may already be done on another device.
+            if !task.isDone { perform { try await $0.setDone(taskID, true) } }
         case .snooze:
             var snoozed = task
             snoozed.reminders.append(.at(.moment(Date().addingTimeInterval(3600))))

@@ -16,7 +16,7 @@ struct SettingsView: View {
             form { automations }.tabItem { Label("Automations", systemImage: "clock.arrow.2.circlepath") }
             ScrollView {
                 CalendarSettingsView(
-                    calendars: model.calendars, groups: model.snapshot.groups, mine: model.myCalendarIDs,
+                    calendars: model.calendars, groups: model.snapshot.groups, mine: model.activeCalendarIDs,
                     groupOf: model.calendarGroups, accessGranted: model.calendarAccess == .granted,
                     onRequestAccess: { Task { await model.requestCalendarAccess() } },
                     onToggle: { model.setCalendar($0, mine: $1) }, onGroup: { model.setCalendar($0, group: $1) }
@@ -84,18 +84,36 @@ struct SettingsView: View {
             Toggle(
                 "Run automations while Mina is closed",
                 isOn: Binding(
-                    get: { model.helperStatus == .enabled || model.helperStatus == .requiresApproval },
-                    set: { model.setHelper(on: $0) }))
-            Text(model.helperStatusText).font(.caption).foregroundStyle(.secondary)
+                    get: {
+                        model.helperServesThisRoot
+                            && (model.helperStatus == .enabled || model.helperStatus == .requiresApproval)
+                    },
+                    set: { model.setHelper(on: $0) })
+            )
+            .disabled(!model.helperServesThisRoot)
+            Text(
+                model.helperServesThisRoot
+                    ? model.helperStatusText
+                    : "This window uses another data folder; Mina schedules its automations while it is open."
+            )
+            .font(.caption).foregroundStyle(.secondary)
             if model.helperStatus == .requiresApproval {
                 Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
             }
         }
         Section("Briefing") {
-            Button("Create Daily Briefing") { model.createBriefing() }
-                .help(
-                    "A task with the briefing prompt and an automation every weekday at 7:45; its result shows on Today"
-                )
+            if let briefing = model.snapshot.automations.first(where: \.briefing) {
+                Button("Show Daily Briefing") {
+                    model.selection = .automations
+                    model.selectedAutomationID = briefing.id
+                }
+                .help("Open the automation whose result shows on Today")
+            } else {
+                Button("Create Daily Briefing") { model.createBriefing() }
+                    .help(
+                        "A task with the briefing prompt and an automation every weekday at 7:45; its result shows on Today"
+                    )
+            }
         }
     }
 }

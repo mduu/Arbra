@@ -85,6 +85,11 @@ struct SessionPane: View {
                 .help("Resume this session in your external terminal; it ends here")
             Button("Stop", role: .destructive) { model.stopSession(record) }
                 .help("End the session's process")
+        } else if model.startingSessions.contains(task.id) {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Preparing the worktree…").font(.callout).foregroundStyle(palette.text2)
+            }
         } else {
             let remote = model.snapshot.remoteControl(of: task)
             Menu {

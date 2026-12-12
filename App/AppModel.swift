@@ -43,10 +43,14 @@ final class AppModel {
     @ObservationIgnored let scheduler: any NotificationScheduling
     @ObservationIgnored let meetingNoteWindow = MeetingNoteWindow()
     @ObservationIgnored var calendarTask: Task<Void, Never>?
-    @ObservationIgnored private var pendingUpdates: [ItemID: Task<Void, Never>] = [:]
+    @ObservationIgnored var pendingUpdates: [ItemID: Task<Void, Never>] = [:]
     @ObservationIgnored var waitingUpdates: [ItemID: TaskItem] = [:]
     /// Stale automation runs already ended (or tried) in this launch.
     @ObservationIgnored var staleRunsTried: Set<String> = []
+    /// Each running session's access to Mina's MCP server, ended with the session.
+    @ObservationIgnored var mcpAccesses: [UUID: AutomationJob.MCPAccess] = [:]
+    /// A missing Claude Code was reported for scheduled runs in this launch.
+    @ObservationIgnored var claudeMissingReported = false
     @ObservationIgnored var store: ContainerStore?
     /// Sessions of this data root (`start()` replaces it with the hub of the resolved root).
     private(set) var sessions = SessionHub(
@@ -61,6 +65,10 @@ final class AppModel {
     var runningAutomations: Set<ItemID> = []
     var helperStatus: SMAppService.Status = .notRegistered
     var helperServesThisRoot = false
+    /// The helper is being registered (until `configureHelper` knows the result).
+    var helperRegistering = false
+    /// Tasks whose session is being prepared (worktree, MCP token), shown in the session pane.
+    var startingSessions: Set<ItemID> = []
     /// Sessions started with Remote Control (shown in the session's header).
     var remoteSessions: Set<UUID> = []
     /// The calendars that count as mine and the group each belongs to: settings of this device, observed so the
@@ -85,6 +93,7 @@ final class AppModel {
     @ObservationIgnored var claudeCapabilities: ClaudeCapabilities?
     var selectedAutomationID: ItemID?
     @ObservationIgnored private var watcher: DirectoryWatcher?
+    @ObservationIgnored var reloadTask: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")
 
     init(arguments: [String] = CommandLine.arguments) {
@@ -128,7 +137,7 @@ final class AppModel {
         pickUpTasks()
         configureHelper()
         watcher = DirectoryWatcher(url: root.url) { [weak self] _ in
-            Task { @MainActor in await self?.reload() }
+            Task { @MainActor in self?.scheduleReload() }
         }
     }
 
@@ -174,19 +183,6 @@ final class AppModel {
             .appending(path: "Mina/sessions/\(key)", directoryHint: .isDirectory)
     }
 
-    func reload() async {
-        guard let store else { return }
-        do {
-            let previous = snapshot.runs
-            snapshot = try await store.load()
-            rescheduleNotifications()
-            pickUpTasks()
-            noticeHelperRuns(previous: previous)
-        } catch {
-            report(error)
-        }
-    }
-
     // MARK: Actions
 
     func addTask(_ title: String, to list: ListRef) {
@@ -202,31 +198,6 @@ final class AppModel {
                 task.flagged = entry.flagged
                 task.tags = entry.tags
             }
-        }
-    }
-
-    /// Writes a task. Text edits (notes typed key by key) are written after a short pause, not on every key.
-    func update(_ task: TaskItem) {
-        // A change made while typed notes still wait keeps them (the editor builds it on the written task).
-        let written = snapshot.task(task.id)
-        let merged = EditMerge.task(task, written: written, waiting: waitingUpdates[task.id])
-        let onlyBodyChanged: Bool = {
-            guard var previous = written else { return false }
-            previous.body = merged.body
-            return previous == merged
-        }()
-        pendingUpdates[task.id]?.cancel()
-        guard onlyBodyChanged else {
-            waitingUpdates[task.id] = nil
-            perform { try await $0.update(merged) }
-            return
-        }
-        waitingUpdates[task.id] = merged
-        pendingUpdates[task.id] = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled, let self else { return }
-            waitingUpdates[task.id] = nil
-            perform { try await $0.update(merged) }
         }
     }
 
@@ -305,8 +276,8 @@ final class AppModel {
         }
     }
 
-    private func report(_ error: Error) {
-        logger.error("Store error: \(String(describing: error), privacy: .public)")
+    func report(_ error: Error) {
+        logger.error("Store error: \(String(describing: error), privacy: .private)")
         errorMessage = String(describing: error)
     }
 }

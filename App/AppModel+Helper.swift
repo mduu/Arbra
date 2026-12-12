@@ -13,7 +13,7 @@ extension AppModel {
 
     /// Whether the helper runs this data root's scheduled automations (registered, allowed by the user, and pointed
     /// at this root; a development instance on another folder schedules its own).
-    var helperIsOn: Bool { helperStatus == .enabled && helperServesThisRoot }
+    var helperIsOn: Bool { (helperStatus == .enabled || helperRegistering) && helperServesThisRoot }
 
     /// Registers or unregisters the helper per the setting, and tells it the data root. Only on the normal data root:
     /// a development instance started with `--data-root` leaves the helper alone.
@@ -26,9 +26,14 @@ extension AppModel {
         }
         helperServesThisRoot = true
         let wanted = UserDefaults.standard.object(forKey: Self.helperDefaultsKey) as? Bool ?? true
+        // Known at once (the status is read synchronously), and while it registers the helper counts as on: the
+        // app must not schedule the same automation the helper may already run.
+        helperStatus = helperService.status
+        helperRegistering = wanted
         let configuration = HelperConfiguration(dataRoot: dataRoot.url.path, claudeArguments: Self.extraClaudeArguments)
         Task {
             helperStatus = await Self.applyHelper(wanted: wanted, configuration: configuration)
+            helperRegistering = false
             scheduleAutomations()
         }
     }

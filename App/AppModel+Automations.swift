@@ -18,8 +18,7 @@ extension AppModel {
 
     /// The newest result of the briefing automation, for *Today*.
     var briefingRun: AutomationRun? {
-        guard let briefing = snapshot.automations.first(where: \.briefing) else { return nil }
-        return snapshot.runs.first { $0.automation == briefing.id && $0.state == .done }
+        snapshot.briefingRun
     }
 
     // MARK: Scheduling
@@ -31,8 +30,9 @@ extension AppModel {
         guard let host, let store else { return }
         // Runs left in "running" by a crash would block their automation for good (the helper ends them too, but it
         // may be off). Each is tried once per launch, so a write that keeps failing cannot loop.
-        let stale = AutomationPlanner.stale(snapshot.runs, host: host.id, isAlive: { kill($0, 0) == 0 })
-            .filter { !staleRunsTried.contains($0.id) }
+        // A run of this app whose agent just ended is not stale: its job is about to write the result.
+        let stale = AutomationPlanner.stale(snapshot.runs, host: host.id)
+            .filter { !staleRunsTried.contains($0.id) && !runningAutomations.contains($0.automation) }
         if !stale.isEmpty {
             staleRunsTried.formUnion(stale.map(\.id))
             let runs = stale
@@ -48,7 +48,7 @@ extension AppModel {
         let running = Set(snapshot.runs.filter { $0.state == .running }.map(\.automation)).union(runningAutomations)
         for automation in AutomationPlanner.due(mine, runs: snapshot.runs, now: now)
         where !running.contains(automation.id) {
-            runAutomation(automation)
+            runAutomation(automation, byHand: false)
         }
         guard let date = AutomationPlanner.nextDue(mine, after: now) else { return }
         automationTimer = Task { [weak self] in
@@ -66,14 +66,18 @@ extension AppModel {
             || snapshot.runs.contains { $0.automation == automation && $0.state == .running }
     }
 
-    func runAutomation(_ automation: Automation) {
+    /// `byHand`: Run Now. Scheduled runs (on every reload) report a missing Claude Code once per launch, not each time.
+    func runAutomation(_ automation: Automation, byHand: Bool = true) {
         guard !isRunning(automation.id), let store, let host else { return }
         if let reason = AutomationEligibility.verdict(for: automation, snapshot: snapshot, hostID: host.id).reason {
-            errorMessage = "“\(automation.title)” does not run on this Mac. \(reason)"
+            if byHand { errorMessage = "“\(automation.title)” does not run on this Mac. \(reason)" }
             return
         }
         guard let claude = ClaudeLocator.find() else {
-            errorMessage = "Claude Code was not found."
+            if byHand || !claudeMissingReported {
+                errorMessage = "Claude Code was not found, so automations cannot run."
+                claudeMissingReported = true
+            }
             return
         }
         runningAutomations.insert(automation.id)
@@ -112,28 +116,12 @@ extension AppModel {
             errorMessage = "This run has no Claude Code session to continue."
             return
         }
-        guard let claude = ClaudeLocator.find() else {
-            errorMessage = "Claude Code was not found."
-            return
-        }
-        guard let host else { return }
         let directory =
             run.directory.map { URL(filePath: $0, directoryHint: .isDirectory) }
             ?? FileManager.default.homeDirectoryForCurrentUser
-        let mcp = mcpHost.flatMap { host in mcpURL.map { (host: host, url: $0) } }
-        Task {
-            let arguments = await AutomationJob.mcpArguments(
-                mcp: mcp, scope: CommandScope(taskID: run.task, hostID: host.id))
-            do {
-                let request = SessionHub.Request(
-                    taskID: run.task, directory: directory, prompt: "", claude: claude,
-                    extraArguments: arguments + Self.extraClaudeArguments, resume: session)
-                launch(try sessions.begin(request))
-                reveal(run.task)
-            } catch {
-                errorMessage = "The run could not be continued: \(error.localizedDescription)"
-            }
-        }
+        resumeAgentSession(
+            session, taskID: run.task, directory: directory, worktree: nil, failure: "The run could not be continued")
+        reveal(run.task)
     }
 
     /// Runs the helper finished since the last reload: notify as for the app's own runs (the helper's own notification
@@ -157,23 +145,28 @@ extension AppModel {
             notify(title: "Claude limit reached", body: "\(automation.title) did not run to the end.", taskID: nil)
         default:
             notify(title: automation.title, body: "The run failed.", taskID: automation.task)
-            let recent = runs(of: automation.id).prefix(2)
-            if recent.count == 2, recent.allSatisfy({ $0.state == .failed }) {
-                quickAdd("Automation “\(automation.title)” failed twice")
+            // Once per streak: on the second failure in a row, not again on the third. Added as typed, not through
+            // quick capture (a title with "!" or a date word would change the task).
+            let recent = runs(of: automation.id).prefix(3).map { $0.state == .failed }
+            if recent.prefix(2) == [true, true], recent.count < 3 || !recent[2] {
+                // The same source key as the helper uses, so only one of them adds the task.
+                let title = "Automation “\(automation.title)” failed twice"
+                let source = TaskSource(key: AutomationFailure.sourceKey(run: run.id), url: nil)
+                perform { _ = try await $0.addTask(title: title, to: .inbox, source: source) }
             }
         }
     }
 
     // MARK: Editing
 
+    /// A new automation for the selected task; without one, for a new task in the Inbox (an automation runs a task,
+    /// and picking an arbitrary open one would be a surprise). The detail lets the user pick another task.
     func addAutomation(for task: TaskItem? = nil) {
-        guard let task = task ?? snapshot.allTasks.first(where: { !$0.isDone }) else {
-            errorMessage = "Create the task the automation should run first."
-            return
-        }
         perform { store in
+            let target =
+                if let task { task } else { try await store.addTask(title: "New automation", to: .inbox) }
             let automation = try await store.addAutomation(
-                title: task.title, task: task.id, schedule: Schedule(days: [1, 2, 3, 4, 5], at: (8, 0)))
+                title: target.title, task: target.id, schedule: Schedule(days: [1, 2, 3, 4, 5], at: (8, 0)))
             await MainActor.run {
                 self.selection = .automations
                 self.selectedAutomationID = automation.id

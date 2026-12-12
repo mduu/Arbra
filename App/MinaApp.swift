@@ -160,10 +160,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
             guard let model else { return .terminateNow }
-            let sessions = model.sessions.active.compactMap { model.snapshot.task($0.taskID)?.title }
+            // A session whose task is gone still counts (by a placeholder title), so quitting never skips the question.
+            let sessions = model.sessions.active.map { model.snapshot.task($0.taskID)?.title ?? "A session" }
             let runs = model.runningAppAutomations.map(\.title)
             let titles = sessions + runs
-            guard !titles.isEmpty else { return .terminateNow }
+            guard !titles.isEmpty else {
+                guard !model.waitingUpdates.isEmpty else { return .terminateNow }
+                Task {
+                    await model.flushPendingUpdates()
+                    sender.reply(toApplicationShouldTerminate: true)
+                }
+                return .terminateLater
+            }
             let alert = NSAlert()
             alert.messageText =
                 titles.count == 1 ? "Work is still running" : "\(titles.count) runs are still in progress"
