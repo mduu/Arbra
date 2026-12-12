@@ -64,3 +64,11 @@ Decisions made while building without the product owner present. Revisit when co
 - Notes are edited as Markdown styled in place; Sylvra code is copied and adapted; UI in English only.
 - Work content may go into the personal iCloud; local contexts are not a priority.
 - Development uses a configurable data folder until the iCloud container is set up with Xcode's automatic signing.
+
+## Decisions by the product owner (2026-12-12, second interview)
+
+- **Order:** first usable every day — trust fix, background helper, release build and self-update; then the styled Markdown editor, the review of knowledge proposals, Remote Control and the detachable terminal; then the iOS app.
+- **iOS target and helper build phases:** added by the agent in `project.pbxproj` (checked with a build), not by hand in Xcode.
+- **Claude's trust dialog:** Mina marks its own worktrees as trusted in Claude Code's configuration (`~/.claude.json`): only those paths, only that key, written atomically with a backup.
+- **Remote Control:** can be set on every level with fallback — Settings (default off) → group → list → task — and overridden when starting a session.
+
