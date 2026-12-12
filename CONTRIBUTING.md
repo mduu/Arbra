@@ -1,11 +1,11 @@
-# Contributing to Arbra
+# Contributing to Mina
 
-Arbra is a personal tool, built in the open. This document explains how contributions work.
+Mina is a personal tool, built in the open. This document explains how contributions work.
 
 ## Who can contribute
 
 - **Issues are welcome from everyone**: bug reports, ideas and feedback help a lot. Please search existing issues first.
-- **Pull requests are limited to collaborators.** If you would like to contribute code, open an issue first and describe what you want to change. Arbra is tailored to one person's way of working, so not every good idea fits.
+- **Pull requests are limited to collaborators.** If you would like to contribute code, open an issue first and describe what you want to change. Mina is tailored to one person's way of working, so not every good idea fits.
 
 ## Before you start
 
@@ -36,11 +36,11 @@ There is no code yet. Once there is, run `scripts/format.sh`, `scripts/lint.sh` 
 
 ## AI-assisted contributions
 
-Using AI coding agents is welcome — Arbra is built for that era. You are responsible for every line you submit: review the generated code, make sure it follows `AGENTS.md`, and that tests pass.
+Using AI coding agents is welcome — Mina is built for that era. You are responsible for every line you submit: review the generated code, make sure it follows `AGENTS.md`, and that tests pass.
 
 ## Reporting security issues
 
-Please do **not** open a public issue for security vulnerabilities. Use GitHub's [private vulnerability reporting](https://github.com/mduu/arbra/security/advisories/new) instead.
+Please do **not** open a public issue for security vulnerabilities. Use GitHub's [private vulnerability reporting](https://github.com/mduu/mina/security/advisories/new) instead.
 
 ## License
 

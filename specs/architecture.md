@@ -1,29 +1,29 @@
-# Arbra — Architecture
+# Mina — Architecture
 
 Status: **draft / target architecture**. There is no code yet; this document describes the intended design and is updated as decisions are made. Product scope: [`projectidea.md`](projectidea.md); how sessions and automation runs are hosted: [`session_host.md`](session_host.md).
 
 ## 1. Overview
 
-Arbra is a native macOS app (Swift, SwiftUI, AppKit where needed) with an iOS app as a remote client. There is **no Arbra backend**: the personal iCloud container is the only shared storage, and agents run only on Macs.
+Mina is a native macOS app (Swift, SwiftUI, AppKit where needed) with an iOS app as a remote client. There is **no Mina backend**: the personal iCloud container is the only shared storage, and agents run only on Macs.
 
 ```mermaid
 flowchart TB
     subgraph Mac["Mac (host)"]
-        subgraph App["Arbra.app"]
+        subgraph App["Mina.app"]
             UI["Screens and views"] --> Slices["Feature slices"]
-            Slices --> Store["ArbraStore (the one core)"]
+            Slices --> Store["MinaStore (the one core)"]
             MCP["MCP server (shared, loopback)"] --> Store
         end
         Helper["Background helper (automation runs)"] --> Store
-        CLI["arbra CLI (+ arbra mcp over stdio)"] --> Store
+        CLI["mina CLI (+ mina mcp over stdio)"] --> Store
         Sessions["Claude Code sessions (PTY)"] -- "MCP over HTTP, token per session" --> MCP
-        Sessions -- "hooks: arbra hook" --> CLI
+        Sessions -- "hooks: mina hook" --> CLI
         Runs["Headless runs (claude -p)"] -- "MCP" --> Helper
         Worktrees[("Worktrees and clones (local only)")]
         Sessions --- Worktrees
     end
     Store <--> Container[("iCloud container: Markdown")]
-    iOS["Arbra for iOS"] <--> Container
+    iOS["Mina for iOS"] <--> Container
 ```
 
 All data stays on the user's devices and in their personal iCloud, except what an agent sends to its provider when a session or automation runs.
@@ -37,7 +37,7 @@ All data stays on the user's devices and in their personal iCloud, except what a
 | Minimum OS | Latest major macOS and iOS releases |
 | State | Observation (`@Observable`), no Combine in new code |
 | Concurrency | `async/await`, actors for shared mutable state |
-| Project layout | Xcode project with the app targets (composition roots) + local Swift package `ArbraKit` with one target per slice |
+| Project layout | Xcode project with the app targets (composition roots) + local Swift package `MinaKit` with one target per slice |
 | Tests | Swift Testing (`import Testing`); XCTest only for UI tests |
 | Lint / format | SwiftLint (rules) + `swift format` (formatting), see §12 |
 | Dependencies | Minimal. Accepted: SwiftTerm (terminal), MCP Swift SDK (MCP server), Yams (YAML frontmatter). Everything else needs a reason. |
@@ -47,15 +47,15 @@ All data stays on the user's devices and in their personal iCloud, except what a
 Code is organized **by topic (feature)**, as in Sylvra: inspired by vertical slice architecture, not a strict 1:1 implementation.
 
 ```
-arbra/
-├── Arbra.xcodeproj
+mina/
+├── Mina.xcodeproj
 ├── App/                        # macOS app target: @main, scenes, menu bar extra, composition root, routing
 ├── AppIOS/                     # iOS app target (later)
-├── Packages/ArbraKit/
+├── Packages/MinaKit/
 │   ├── Package.swift
 │   ├── Sources/
-│   │   ├── ArbraCore/          # Domain models + protocols shared across slices (no UI, no I/O)
-│   │   ├── ArbraStore/         # THE core: file formats (parse/write), in-memory index, file watching,
+│   │   ├── MinaCore/          # Domain models + protocols shared across slices (no UI, no I/O)
+│   │   ├── MinaStore/         # THE core: file formats (parse/write), in-memory index, file watching,
 │   │   │                       # write paths and the one-writer rules. Used by app, helper, CLI and MCP.
 │   │   ├── Platform/           # Infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container
 │   │   │                       # access, Logging, Notifications, Calendar (EventKit)
@@ -72,8 +72,8 @@ arbra/
 │   │   ├── FeatureActivity/    # Running work, menu bar list, notifications, command log
 │   │   ├── FeatureSettings/
 │   │   ├── FeatureUpdates/     # Self-update from GitHub Releases (as in Sylvra)
-│   │   ├── ArbraHelper/        # Background helper executable (thin main)
-│   │   └── ArbraCLI/           # `arbra` executable (thin main): CLI, `arbra mcp`, `arbra hook`
+│   │   ├── MinaHelper/        # Background helper executable (thin main)
+│   │   └── MinaCLI/           # `mina` executable (thin main): CLI, `mina mcp`, `mina hook`
 │   └── Tests/                  # One test target per slice and shared module
 ├── scripts/                    # lint, format, test, release
 ├── .github/workflows/          # PR validation (§12)
@@ -95,14 +95,14 @@ FeatureTasks/
 
 ### 3.2 Dependency rules
 
-- Slices **do not import each other**. Composition happens in the app targets or via protocols in `ArbraCore`.
-- `ArbraCore` depends on nothing. `Platform` and `DesignSystem` depend only on `ArbraCore`. `ArbraStore` depends on `ArbraCore` and `Platform`.
-- `AgentAccess` depends on `ArbraStore`; `ArbraHelper` and `ArbraCLI` depend on `AgentAccess` and `ArbraStore`, never on UI modules.
+- Slices **do not import each other**. Composition happens in the app targets or via protocols in `MinaCore`.
+- `MinaCore` depends on nothing. `Platform` and `DesignSystem` depend only on `MinaCore`. `MinaStore` depends on `MinaCore` and `Platform`.
+- `AgentAccess` depends on `MinaStore`; `MinaHelper` and `MinaCLI` depend on `AgentAccess` and `MinaStore`, never on UI modules.
 - The Swift package enforces these rules at compile time; there is no separate architecture test.
 
 ### 3.3 One core
 
-Lesson from comparable apps: two implementations of the same file logic (for example a classic and a "fast" one) drift apart and leak into every caller. Arbra has **exactly one** implementation of reading, parsing, indexing and writing its files: `ArbraStore`. The app, the background helper, the CLI and the MCP server all use it. No other module opens the container's files.
+Lesson from comparable apps: two implementations of the same file logic (for example a classic and a "fast" one) drift apart and leak into every caller. Mina has **exactly one** implementation of reading, parsing, indexing and writing its files: `MinaStore`. The app, the background helper, the CLI and the MCP server all use it. No other module opens the container's files.
 
 ### 3.4 View layer
 
@@ -115,7 +115,7 @@ Lesson from comparable apps: two implementations of the same file logic (for exa
 
 Every presentational view has a SwiftUI preview with fixture data.
 
-## 4. Files, index and sync (`ArbraStore`)
+## 4. Files, index and sync (`MinaStore`)
 
 - **Plain Markdown is the source of truth** (formats: [`file_formats.md`](file_formats.md)). Everything else — the in-memory index, a launch snapshot — is derived and can be rebuilt from the files at any time.
 - **Index in memory**: built at launch from the files (from a snapshot in Application Support if present, verified against modification dates), then kept current from file events. The UI reads only the index; nothing blocks the main thread.
@@ -124,13 +124,13 @@ Every presentational view has a SwiftUI preview with fixture data.
 - **One file per task**; a list is a folder with a small file of its own settings. Files stay small without limits on lists; knowledge pages have a size limit, and the store warns before a page grows past it.
 - **Local areas**: a context can be *local to a host*. Its lists, tasks and notes then live in that host's Application Support instead of the container, and the host mirrors only each task's title and status into the container for the iOS app.
 - **Stable IDs** per task, context, topic, automation and host; links between files use IDs, not titles or paths.
-- **Host-local state** stays in `~/Library/Application Support/Arbra/` and never in iCloud: worktree registry, session registry and hook event logs, run logs, launch snapshot.
+- **Host-local state** stays in `~/Library/Application Support/Mina/` and never in iCloud: worktree registry, session registry and hook event logs, run logs, launch snapshot.
 
 ## 5. Agents and sessions
 
 ### 5.1 Agent providers
 
-Arbra drives **locally installed agent CLIs** as child processes and never handles AI credentials.
+Mina drives **locally installed agent CLIs** as child processes and never handles AI credentials.
 
 ```swift
 protocol AgentProvider: Sendable {
@@ -143,21 +143,21 @@ protocol AgentProvider: Sendable {
 ```
 
 - V1: `ClaudeCodeProvider`. Capabilities are detected at runtime (`--version`, `--help`) instead of hardcoded flags.
-- A session gets: the worktree of its context's working repository, read access to further repositories (`--add-dir`), a session name from its task (`--name`), the Arbra MCP server plus only the MCP servers its context names, the hooks (§5.2) and optionally Remote Control.
-- Claude is started by its resolved path, with an environment cleaned of variables from a Claude Code or tmux session Arbra itself was started from.
+- A session gets: the worktree of its context's working repository, read access to further repositories (`--add-dir`), a session name from its task (`--name`), the Mina MCP server plus only the MCP servers its context names, the hooks (§5.2) and optionally Remote Control.
+- Claude is started by its resolved path, with an environment cleaned of variables from a Claude Code or tmux session Mina itself was started from.
 
 ### 5.2 Status: hooks and `SessionObserver`
 
-- Arbra passes a settings file with hooks that call `arbra hook <event>`; it appends the event as one JSON line to the session's event log in Application Support. This works whether or not the app runs.
+- Mina passes a settings file with hooks that call `mina hook <event>`; it appends the event as one JSON line to the session's event log in Application Support. This works whether or not the app runs.
 - One `SessionObserver` actor reads the logs' ends and derives the status (running, needs you, idle, done, failed). No other component interprets hook events. Edge cases to handle from the start: subagent events, restarted processes, lines cut off by a crash.
 - The terminal bell is a second signal for *needs you* when hooks are missing.
 
 ### 5.3 Worktrees (as in Sylvra)
 
-- One worktree per task that changes code: `~/Library/Application Support/Arbra/worktrees/<owner>/<repo>/<task-id>`, on a branch `arbra/<task-slug>`.
+- One worktree per task that changes code: `~/Library/Application Support/Mina/worktrees/<owner>/<repo>/<task-id>`, on a branch `mina/<task-slug>`.
 - **Owning clone**: the user's own clone if a locator finds one (configured folders such as `~/Dev`, a few levels deep, whose `origin` is the repository); otherwise a blobless cache clone in Application Support.
 - **Registry** (`worktrees.json`): path, task, clone, created, last used. Unknown worktrees on disk are adopted; entries without a folder are dropped.
-- **Cleanup**: when the task is done and its pull request merged or closed, or after a period unused. Never automatically: worktrees with uncommitted changes or unpushed commits, or with a running session. Only paths inside Arbra's storage folder are ever deleted.
+- **Cleanup**: when the task is done and its pull request merged or closed, or after a period unused. Never automatically: worktrees with uncommitted changes or unpushed commits, or with a running session. Only paths inside Mina's storage folder are ever deleted.
 - Git calls from the app and from agents can collide on the index lock: background git calls use `--no-optional-locks`, and every git call has a timeout.
 
 ### 5.4 Terminal
@@ -166,8 +166,8 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 
 ## 6. Agent access: MCP server and CLI (`AgentAccess`)
 
-- **One command table** for the CLI and the MCP server; each command is implemented once, on top of `ArbraStore`.
-- **One MCP server per process**, not per session: the app serves interactive sessions, the helper serves its runs. Transport: streamable HTTP on the loopback interface; `arbra mcp` over stdio for sessions started outside Arbra.
+- **One command table** for the CLI and the MCP server; each command is implemented once, on top of `MinaStore`.
+- **One MCP server per process**, not per session: the app serves interactive sessions, the helper serves its runs. Transport: streamable HTTP on the loopback interface; `mina mcp` over stdio for sessions started outside Mina.
 - **Scoping**: a token per session, in its MCP configuration, decides which task and context it can read and write. Writes follow the store's rules: proposed steps, notes and links go into the host's status file of the session's task, knowledge only as proposals, new tasks as new files ([`file_formats.md`](file_formats.md) §1).
 - **Idempotent `task_add`**: with a `source` key (for example `teams:<team>/<channel>/<message>`), adding a task whose source already exists returns the existing one; checked by the store against its index, not by the model.
 - **Automation state**: `automation_state_get` / `automation_state_set` read and write a small key-value state of the running automation (for example a cursor), stored by its host ([`file_formats.md`](file_formats.md) §9); the state is also passed into the run's prompt.
@@ -175,7 +175,7 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 
 ## 7. Automations and the background helper
 
-- `ArbraHelper` is a small executable inside `Arbra.app`, registered as a launch agent with `SMAppService` (visible and switchable in *Login Items*).
+- `MinaHelper` is a small executable inside `Mina.app`, registered as a launch agent with `SMAppService` (visible and switchable in *Login Items*).
 - launchd starts it on schedule and on wake; it runs due automations headless (`claude -p --output-format stream-json`), writes state, log and result into the run's files, posts a notification when the app is closed, and exits.
 - Details: [`session_host.md`](session_host.md) §3.
 
@@ -189,7 +189,7 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 
 - Every long-running operation (session, automation run, clone, worktree preparation, index rebuild) is a **job** registered with an `ActivityCenter` (`@Observable`): progress, cancellation, result.
 - A **menu bar extra** lists running sessions and runs with *Stop* and *Stop all* ([`session_host.md`](session_host.md) §2.1).
-- A **command log** lists every process Arbra started (git, agent CLIs, helper runs) and every MCP call, newest first, filterable, failures in red. In memory only; tokens never appear, file contents only as their size.
+- A **command log** lists every process Mina started (git, agent CLIs, helper runs) and every MCP call, newest first, filterable, failures in red. In memory only; tokens never appear, file contents only as their size.
 - Notifications (UserNotifications) when a job finishes while the app is not active, configurable per job type; posted through the scheduler of §15.
 
 ## 10. Persistence
@@ -199,8 +199,8 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 | Tasks, lists, contexts, knowledge, automations, host files, run status | iCloud container, Markdown |
 | Theme | iCloud container (the iOS app follows it) |
 | Settings of this Mac | `UserDefaults` |
-| Index snapshot, worktree and session registries, hook logs, run logs | `~/Library/Application Support/Arbra/` |
-| Worktrees, cache clones | `~/Library/Application Support/Arbra/` (configurable) |
+| Index snapshot, worktree and session registries, hook logs, run logs | `~/Library/Application Support/Mina/` |
+| Worktrees, cache clones | `~/Library/Application Support/Mina/` (configurable) |
 | Secrets | Keychain |
 
 ## 11. Security and privacy
@@ -221,11 +221,11 @@ Taken over from Sylvra:
 
 ## 13. Release and distribution
 
-- **Identifiers**: bundle ID `com.marcduerst.arbra` (macOS and iOS), iCloud container `iCloud.com.marcduerst.arbra`, the same scheme as Sylvra.
+- **Identifiers**: bundle ID `com.marcduerst.mina` (macOS and iOS), iCloud container `iCloud.com.marcduerst.mina`, the same scheme as Sylvra.
 
-- **macOS**: Developer ID signed and notarized DMG, built locally (`scripts/release.sh`), published as a GitHub Release (`scripts/publish.sh`); the app updates itself from GitHub Releases (`FeatureUpdates`, as in Sylvra, no Sparkle). Not sandboxed: Arbra starts git, agent CLIs and shells. No Mac App Store.
+- **macOS**: Developer ID signed and notarized DMG, built locally (`scripts/release.sh`), published as a GitHub Release (`scripts/publish.sh`); the app updates itself from GitHub Releases (`FeatureUpdates`, as in Sylvra, no Sparkle). Not sandboxed: Mina starts git, agent CLIs and shells. No Mac App Store.
 - **iOS**: TestFlight and App Store; the iOS app is sandboxed and only reads and writes the container.
-- **To verify early (M0)**: a Developer ID build outside the Mac App Store can use an iCloud container shared with the iOS app. It needs the iCloud capability on the App ID and a Developer ID provisioning profile embedded in the app (Sylvra needs neither, so its release script has no step for it). Fallback if it fails: a plain folder in iCloud Drive (`iCloud Drive/Arbra`), which the Mac reads directly and the iOS app opens once through the document picker.
+- **To verify early (M0)**: a Developer ID build outside the Mac App Store can use an iCloud container shared with the iOS app. It needs the iCloud capability on the App ID and a Developer ID provisioning profile embedded in the app (Sylvra needs neither, so its release script has no step for it). Fallback if it fails: a plain folder in iCloud Drive (`iCloud Drive/Mina`), which the Mac reads directly and the iOS app opens once through the document picker.
 
 ## 14. Performance targets
 
@@ -237,10 +237,10 @@ Taken over from Sylvra:
 
 ## 15. Reminders, notifications and calendar (`FeaturePlanning`)
 
-- **Notifications are scheduled, not polled.** From the index, the app schedules local notifications (`UNCalendarNotificationTrigger`) for reminders, start times, due heads-ups and meetings with a note; the system delivers them also when Arbra is not running. They are rescheduled whenever the index changes (a file arrives, the user edits a task) and at launch.
-- At most **64 pending requests** per app (a system limit): Arbra schedules the nearest ones and tops up as they fire.
-- Scheduled by the **main app's bundle**, so the user sees one app in *Notifications* settings. Run notifications from `ArbraHelper` go through the same bundle identity or are posted by the app on its next launch (to verify in M7: a helper with its own bundle shows as a second app).
-- **Claude usage**: the Claude adapter of `AgentProvider` reads the `rate_limit_event` lines of every stream-json run (`five_hour`, `seven_day`, model-specific weekly windows) into an `AgentUsage` value (`ArbraCore`); an `@Observable` usage model merges them (a window missing from a newer report is kept until it resets). No polling: a tiny probe (`claude -p`, smallest model, one turn, no session persistence, in an isolated folder) runs only when the rings appear or the popover opens and the values are older than a few minutes. No credentials are read. Taken over from Sylvra's `FeatureAIReview` (`ClaudeUsage`, `ClaudeUsageModel`, `UsageRingsView`); the rings go into `DesignSystem` or `FeatureActivity`. The same data tells the scheduler that the limit is reached ([`session_host.md`](session_host.md) §3.1).
+- **Notifications are scheduled, not polled.** From the index, the app schedules local notifications (`UNCalendarNotificationTrigger`) for reminders, start times, due heads-ups and meetings with a note; the system delivers them also when Mina is not running. They are rescheduled whenever the index changes (a file arrives, the user edits a task) and at launch.
+- At most **64 pending requests** per app (a system limit): Mina schedules the nearest ones and tops up as they fire.
+- Scheduled by the **main app's bundle**, so the user sees one app in *Notifications* settings. Run notifications from `MinaHelper` go through the same bundle identity or are posted by the app on its next launch (to verify in M7: a helper with its own bundle shows as a second app).
+- **Claude usage**: the Claude adapter of `AgentProvider` reads the `rate_limit_event` lines of every stream-json run (`five_hour`, `seven_day`, model-specific weekly windows) into an `AgentUsage` value (`MinaCore`); an `@Observable` usage model merges them (a window missing from a newer report is kept until it resets). No polling: a tiny probe (`claude -p`, smallest model, one turn, no session persistence, in an isolated folder) runs only when the rings appear or the popover opens and the values are older than a few minutes. No credentials are read. Taken over from Sylvra's `FeatureAIReview` (`ClaudeUsage`, `ClaudeUsageModel`, `UsageRingsView`); the rings go into `DesignSystem` or `FeatureActivity`. The same data tells the scheduler that the limit is reached ([`session_host.md`](session_host.md) §3.1).
 - Event notifications (a session needs the user, finished or failed; an automation run finished or failed) are posted when the event happens, by the process that observes it. Each kind can be switched off.
 - Actions *Done*, *Snooze*, *Open*, *Reply*: *Done* and *Snooze* write the task file in the background (the app is launched without a window if needed). Other devices withdraw pending and delivered notifications of a task once its change syncs. Each device can switch notifications off for itself.
 - iOS: the same scheduler on launch, foreground and background refresh; best effort, because iCloud cannot wake the app when a file changes. The Mac is the dependable side.
@@ -253,6 +253,6 @@ Taken over from Sylvra:
 ## 16. Open questions
 
 - **Markdown editor** for notes and knowledge: plain text with styling (TextKit 2) versus rich editing in SwiftUI; no WYSIWYG at the start.
-- Does the MCP Swift SDK ship a server-side HTTP transport, or does Arbra add a small one with the Network framework?
+- Does the MCP Swift SDK ship a server-side HTTP transport, or does Mina add a small one with the Network framework?
 - **Time Sensitive** notifications (to break through a Focus for due heads-ups): is the entitlement available for Developer ID builds? To check in the developer portal.
 - Sharing code with Sylvra (updates, terminal setup, design system structure) as a common package, or copying it.

@@ -1,19 +1,19 @@
-# Arbra — Project Idea
+# Mina — Project Idea
 
-> *Arbra* — from Latin *arbor*, the tree. Tasks and knowledge grow like a tree, with branches, twigs and subtasks. The sibling of [Sylvra](https://github.com/mduu/sylvra) (from *silva*, the forest): Sylvra is the leaf, Arbra the tree.
+> *Mina* — a short, warm name for a personal assistant: an old German short form of Wilhelmina (*the protector*), and in Japanese 皆 (*mina*) means *all, everyone* — everything in one place. It sounds the same in German and English. A sibling of [Sylvra](https://github.com/mduu/sylvra) and Lima, from the same workshop.
 > **Mood:** one calm place where work grows and nothing gets lost.
 
 ## 1. Vision
 
-Arbra is a native macOS app for **tasks with structure**, **knowledge that agents can use**, **automations that run by themselves** and **Claude Code sessions that stay linked to their task**. An iOS app follows as a remote client.
+Mina is a native macOS app for **tasks with structure**, **knowledge that agents can use**, **automations that run by themselves** and **Claude Code sessions that stay linked to their task**. An iOS app follows as a remote client.
 
-Taken together, Arbra is a **digital personal assistant**, for anyone who organises their work, with a focus on the software industry, where much work is technical, software gets written and many tools and agents are at hand: it knows what is due, what should start today and which meetings are coming; it reminds me at the right time, briefs me on the day and the week, and does part of the work with agents that know my tools and my context.
+Taken together, Mina is a **digital personal assistant**, for anyone who organises their work, with a focus on the software industry, where much work is technical, software gets written and many tools and agents are at hand: it knows what is due, what should start today and which meetings are coming; it reminds me at the right time, briefs me on the day and the week, and does part of the work with agents that know my tools and my context.
 
-With coding agents, a growing share of the work is done by sessions that run in parallel, wait for an answer, finish while nobody looks, or get lost in a list of chats. Arbra puts that work back where it belongs: next to the task it serves. A task knows its session, its worktree and its pull request; the sessions that need me come first; recurring work runs on a schedule and waits for review; and agents fetch the knowledge they need instead of being fed everything.
+With coding agents, a growing share of the work is done by sessions that run in parallel, wait for an answer, finish while nobody looks, or get lost in a list of chats. Mina puts that work back where it belongs: next to the task it serves. A task knows its session, its worktree and its pull request; the sessions that need me come first; recurring work runs on a schedule and waits for review; and agents fetch the knowledge they need instead of being fed everything.
 
 Everything is **plain Markdown** in the personal iCloud container — readable and editable by me, my editor and my agents, available on every device, without a server.
 
-Arbra should be a tool one **enjoys** opening every day: as quick as Apple Reminders for capturing, as calm and beautiful as Sylvra for working.
+Mina should be a tool one **enjoys** opening every day: as quick as Apple Reminders for capturing, as calm and beautiful as Sylvra for working.
 
 ## 2. Problem
 
@@ -36,18 +36,18 @@ The primary user is **me**: a senior engineer in the software industry who
 - wants recurring work done by agents, with the result waiting for review,
 - cares about a calm, keyboard-friendly, beautiful tool.
 
-Arbra is **tailored to one person's way of working**, not a general-purpose tool. Features for teams or other users come later, if at all.
+Mina is **tailored to one person's way of working**, not a general-purpose tool. Features for teams or other users come later, if at all.
 
 ## 4. Product principles
 
 1. **Plain files.** Markdown is the single source of truth. No hidden database the files depend on.
-2. **Tasks first.** Arbra is a task app with structure; sessions, automations and knowledge hang off lists and tasks.
+2. **Tasks first.** Mina is a task app with structure; sessions, automations and knowledge hang off lists and tasks.
 3. **One window, no modes.** Sidebar, list, detail. A new area is a sidebar entry, never a mode.
-4. **Understandable without a manual, explorable.** One learns Arbra by looking around and trying: few concepts, reused everywhere; every action visible; empty views that say what belongs there; nothing breaks when trying. Someone who has never seen Arbra finds the waiting session and captures a task within 30 seconds.
-5. **Fast and light.** The UI reads from an in-memory index; nothing blocks the main thread; no noticeable loading. Arbra itself costs little memory, CPU and battery on every device — one of the main reasons for a native app.
+4. **Understandable without a manual, explorable.** One learns Mina by looking around and trying: few concepts, reused everywhere; every action visible; empty views that say what belongs there; nothing breaks when trying. Someone who has never seen Mina finds the waiting session and captures a task within 30 seconds.
+5. **Fast and light.** The UI reads from an in-memory index; nothing blocks the main thread; no noticeable loading. Mina itself costs little memory, CPU and battery on every device — one of the main reasons for a native app.
 6. **Agents propose, I decide.** What an agent writes into knowledge is a proposal; an automation's result waits for review; I tick tasks off.
 7. **Only Macs run agents, and only what is assigned to them.** A host runs a task only if it is marked to run and its context names that host and allows running.
-8. **Don't touch my working copy unasked.** Sessions work in Arbra-managed worktrees, which never go into iCloud.
+8. **Don't touch my working copy unasked.** Sessions work in Mina-managed worktrees, which never go into iCloud.
 9. **Calm and beautiful.** Native SwiftUI, restrained colour, short animations that explain. AI content is always marked.
 10. **Nothing runs unseen.** Every running session and automation is visible at a glance, also with the window closed, and can be stopped with one click.
 11. **Small on purpose.** No plugins, marketplace or workflow engine at the start. A feature earns its place by daily use.
@@ -65,46 +65,46 @@ Arbra is **tailored to one person's way of working**, not a general-purpose tool
 ### 5.2 Context
 Everything a session should know, work on and run on is the **context** of its list or task. Starting a task gives its session the whole context, without copying anything into a prompt by hand.
 
-- A context is **defined once, by name** (for example *Team*, *Arbra*, *Household*), and applied to lists and tasks. Changing it changes every list and task that uses it.
+- A context is **defined once, by name** (for example *Team*, *Mina*, *Household*), and applied to lists and tasks. Changing it changes every list and task that uses it.
 - A context holds **references** and a **host**:
   - **Repositories**: a GitHub repository (remote URL) or a local repository on disk. Each host maps a GitHub repository to its own clone, or clones it on demand; a local repository exists only on the host it lives on.
   - **Knowledge topics** from the central knowledge (§5.5).
   - **Notes**: text written for this context, in Markdown.
-  - **Documents**: files picked with the file picker (specs, PDFs, exports). Arbra only **references** them; they stay where they are, on that Mac.
+  - **Documents**: files picked with the file picker (specs, PDFs, exports). Mina only **references** them; they stay where they are, on that Mac.
   - **Host**: the Mac its sessions and automations run on (§5.6), whether tasks may run there at all, and which tools they may use. A task still runs only when it is explicitly **marked to run**.
 - A context can be **local to its host** (for example work content on the work Mac): its lists, tasks and notes stay on that Mac and are not synced; the iPhone sees only their titles and status.
-- A **personal context** (for example *Me*) is set once in Arbra's settings and applies to every list and task: who I am, my role, my tools and accesses (CLIs, MCP servers, dashboards), the tone I write in. It is the personal part of every session's system prompt. A list or task can remove it like any inherited context.
+- A **personal context** (for example *Me*) is set once in Mina's settings and applies to every list and task: who I am, my role, my tools and accesses (CLIs, MCP servers, dashboards), the tone I write in. It is the personal part of every session's system prompt. A list or task can remove it like any inherited context.
 - **Contexts on every level**, inherited downwards: personal context (settings) → **group** → **list** → **task**. Each level can add contexts (a task also single references) and remove inherited ones, and shows what it inherits and from where. A group's contexts give it most of a workspace: the group *Work* brings the work tools, tone and host to all its lists, *Private* the private ones.
-- The **host** follows the same order: the lowest level that names one wins. If two contexts on the same level name different hosts, Arbra shows the conflict and asks which one applies.
+- The **host** follows the same order: the lowest level that names one wins. If two contexts on the same level name different hosts, Mina shows the conflict and asks which one applies.
 - One repository is the **working repository**: the session runs in a worktree of it. Further repositories are available to read (or get worktrees of their own, if the task changes them).
-- A session sees an **index** of its context (repositories, topics with their page index, notes, documents) and reads what it needs through the Arbra MCP server (§5.8), instead of loading everything up front.
+- A session sees an **index** of its context (repositories, topics with their page index, notes, documents) and reads what it needs through the Mina MCP server (§5.8), instead of loading everything up front.
 - References that live only on one Mac (a local repository, a document on disk) are marked with that host. The iOS app shows them by name but cannot open them.
 
 ### 5.3 Sessions
-- A Claude Code session is started from a task, with its context (§5.2), in an Arbra-managed **git worktree** of the working repository.
+- A Claude Code session is started from a task, with its context (§5.2), in a Mina-managed **git worktree** of the working repository.
 - **Every session has a task.** One concept, no exceptions: a quick session started without a task creates one in the *Inbox* (title from the first prompt, editable), which can be moved to a list later.
 - The task shows its sessions, worktree and pull request; a session shows its task.
-- **Session status** — running, needs you, idle, done — comes from Claude Code hooks that Arbra passes to the session, observed by one component.
+- **Session status** — running, needs you, idle, done — comes from Claude Code hooks that Mina passes to the session, observed by one component.
 - *Needs you* is the first sidebar entry, with a count.
 - The terminal lives in the task's detail and can be detached into its own window.
-- **Remote Control**: Arbra can start a session with Claude Code's Remote Control, named after its task. It then also shows up in claude.ai/code and the Claude apps, where it can be followed and answered.
-- **Continue in an external terminal** (for example Ghostty): Arbra opens the terminal in the session's worktree and resumes the session there (`claude --resume <id>`, with the same hooks). The session then ends in Arbra; Arbra keeps showing its status. *Optional:* a live view in Arbra and the external terminal at the same time, if the session host allows it ([`session_host.md`](session_host.md)).
+- **Remote Control**: Mina can start a session with Claude Code's Remote Control, named after its task. It then also shows up in claude.ai/code and the Claude apps, where it can be followed and answered.
+- **Continue in an external terminal** (for example Ghostty): Mina opens the terminal in the session's worktree and resumes the session there (`claude --resume <id>`, with the same hooks). The session then ends in Mina; Mina keeps showing its status. *Optional:* a live view in Mina and the external terminal at the same time, if the session host allows it ([`session_host.md`](session_host.md)).
 - **Claude usage at a glance**, as in Sylvra: concentric rings at the bottom of the sidebar show how much of the plan's limits is left — the 5-hour window (Pro and Max plans) and the weekly limits; a window the plan does not have is not shown. A click opens the details: each limit with its reset time, a warning when one runs low.
-- **Transparent**: a menu bar item lists every running session and automation run with its task and runtime, and stops each one, or all, with one click. Quitting Arbra lists what still runs and asks what to do with it.
+- **Transparent**: a menu bar item lists every running session and automation run with its task and runtime, and stops each one, or all, with one click. Quitting Mina lists what still runs and asks what to do with it.
 
 ### 5.4 Automations
 An automation is **a trigger that runs a task**: when the trigger fires, the task is run by an agent on its host, and the result waits for review.
 
 - **Triggers**: in V1 a **schedule** (for example every weekday at 8:00). Other triggers can follow later (§6) without changing the model.
 - The task brings everything else: prompt, context, allowed tools, time or cost limit, and where the result goes.
-- A small **background helper** inside `Arbra.app`, started by launchd, runs automations also when the app is not running; missed runs catch up on wake. macOS lists it under *Login Items*, where it can be switched off.
+- A small **background helper** inside `Mina.app`, started by launchd, runs automations also when the app is not running; missed runs catch up on wake. macOS lists it under *Login Items*, where it can be switched off.
 - Runs are **headless** (`claude -p`), without a terminal; the tools come from the context and the task's MCP servers. The result lands as a file and an *Inbox* entry for review, from which tasks can be created with a click.
-- **Visible in Arbra**: the *Automations* sidebar entry lists every automation with its trigger, last and next run and last result. An automation's detail lists its runs with state, duration, result and full log, and can start or stop a run by hand. A running run shows in the menu bar like a session.
-- **Continue as a session**: a run is a normal Claude Code session; it can be resumed interactively in Arbra to ask follow-up questions.
-- With the app closed, the helper sends a notification when a run finishes or fails; Arbra shows every run when it opens again, and the iOS app shows their state.
+- **Visible in Mina**: the *Automations* sidebar entry lists every automation with its trigger, last and next run and last result. An automation's detail lists its runs with state, duration, result and full log, and can start or stop a run by hand. A running run shows in the menu bar like a session.
+- **Continue as a session**: a run is a normal Claude Code session; it can be resumed interactively in Mina to ask follow-up questions.
+- With the app closed, the helper sends a notification when a run finishes or fails; Mina shows every run when it opens again, and the iOS app shows their state.
 - Two failures in a row create an *Inbox* entry and a notification.
 - Example: every 30 minutes during work hours, check the *Alerts* channel in Microsoft Teams for new messages; for each new alert, create a task and analyse the root cause with the monitoring tools and the repositories of the context; the findings wait in the task for review.
-- **Chat and other services through MCP**: Arbra has no Teams, Graph or other service code of its own. An automation reaches Teams (or any other service) through an MCP server in its context — for example Anthropic's Microsoft 365 connector or a local Microsoft 365 MCP server, whichever the tenant allows — and creates tasks through Arbra's MCP server. Arbra makes this reliable without the model having to remember anything:
+- **Chat and other services through MCP**: Mina has no Teams, Graph or other service code of its own. An automation reaches Teams (or any other service) through an MCP server in its context — for example Anthropic's Microsoft 365 connector or a local Microsoft 365 MCP server, whichever the tenant allows — and creates tasks through Mina's MCP server. Mina makes this reliable without the model having to remember anything:
   - **No duplicates**: a task created from an outside item carries its **source** (for example the Teams message's link and key); adding a task with a source that already exists returns the existing task.
   - **Where it left off**: each automation has a small **state** (for example the time of the last message seen), kept by its host and handed to the next run.
   - A task links back to its message (the message's web link opens Teams).
@@ -112,39 +112,39 @@ An automation is **a trigger that runs a task**: when the trigger fires, the tas
 ### 5.5 Knowledge
 - Knowledge is kept **centrally, by topic** — a domain my team owns, a system, a project — not inside a list. A topic is a folder of small Markdown pages (domains, systems, glossary, contacts) plus a **memory** of decisions and insights from sessions, with date and source.
 - A topic is added to the **context** of lists and tasks (§5.2); the same topic can serve many lists.
-- Arbra generates a one-line-per-page index; a session sees the index of the topics in its context and reads only the page it needs. It can still search all knowledge.
-- Sessions access knowledge through the Arbra MCP server (§5.8).
+- Mina generates a one-line-per-page index; a session sees the index of the topics in its context and reads only the page it needs. It can still search all knowledge.
+- Sessions access knowledge through the Mina MCP server (§5.8).
 - What an agent writes is a **proposal** until I accept it. Pages stay small (for example under 20 KB).
 
 ### 5.6 Hosts
-- Every Mac running Arbra is a host with its own file: name, available agents, repositories, tools, maximum parallel sessions, last seen.
+- Every Mac running Mina is a host with its own file: name, available agents, repositories, tools, maximum parallel sessions, last seen.
 - The host comes from the context of the list or task (§5.2).
 - A Mac picks up only tasks assigned to it — no race between Macs.
 - A *Hosts* view shows which host is online and what runs where.
 
 ### 5.7 Sync and the iOS app
-- The personal **iCloud container** is the only shared storage; no Arbra server.
+- The personal **iCloud container** is the only shared storage; no Mina server.
 - **One writer per file**: I and the iOS app write tasks and lists; a Mac writes the status of its runs only into its own files.
 - The **iOS app** (V1) captures and edits tasks, lists and knowledge and shows the status of runs. It never runs an agent.
 
 ### 5.8 Agent access: MCP server and CLI
-Agents reach back into Arbra through an **MCP server**, planned from the start. It is how a session reads its context on demand, and how agents write into Arbra without breaking its rules (one writer per file, knowledge only as a proposal).
+Agents reach back into Mina through an **MCP server**, planned from the start. It is how a session reads its context on demand, and how agents write into Mina without breaking its rules (one writer per file, knowledge only as a proposal).
 
 - **Small tool set** in V1: read the context index and its items, search knowledge, propose steps and notes for the session's task, link a pull request, add a new task, propose knowledge, ask the user a question (it shows up in *Needs you*; for automations without a terminal the only clean way to ask).
 - **One server for all sessions**, inside the process that started them: the app for interactive sessions, the background helper for automation runs. Sessions connect over HTTP on the loopback interface. No MCP process per session.
 - **Scoped per session**: each session gets its own token, passed in its MCP configuration. The token decides which task and context the session can read and write; without a token, nothing.
-- **CLI**: the same commands as a small `arbra` executable, sharing one command table with the MCP server. It also offers `arbra mcp` over stdio for sessions started outside Arbra (for example in an external terminal while the app is closed).
-- **Only the MCP servers a session needs**: Arbra starts its sessions with the MCP servers their context names, not every server of the user's global configuration. MCP servers are the largest share of memory per session.
-- Agents do not control Arbra's user interface.
+- **CLI**: the same commands as a small `mina` executable, sharing one command table with the MCP server. It also offers `mina mcp` over stdio for sessions started outside Mina (for example in an external terminal while the app is closed).
+- **Only the MCP servers a session needs**: Mina starts its sessions with the MCP servers their context names, not every server of the user's global configuration. MCP servers are the largest share of memory per session.
+- Agents do not control Mina's user interface.
 
 ### 5.9 Dates, reminders and planning
-Arbra plans the day with me: what starts, what is due, which meetings take my time, and what fits.
+Mina plans the day with me: what starts, what is due, which meetings take my time, and what fits.
 
 - **Two dates, as in Things**: a **start** date (*when do I want to see it*) and a **due** date (*when must it be done*), each with an optional time. A task with a start in the future leaves *Today* and its list's default view and waits in *Scheduled*; a list can show such tasks dimmed with *Show later*.
-- **Reminders** (*remind me on…*): a point in time at which Arbra notifies me about a task, independent of its start and due. None, one or several per task, each at a fixed time (*Tuesday 14:00*) or relative to the start or due date (*one day before due*). Example: due Friday, remind Wednesday 9:00 to ask for the review.
+- **Reminders** (*remind me on…*): a point in time at which Mina notifies me about a task, independent of its start and due. None, one or several per task, each at a fixed time (*Tuesday 14:00*) or relative to the start or due date (*one day before due*). Example: due Friday, remind Wednesday 9:00 to ask for the review.
 - **Recurring tasks**: every day, week, month or year, optionally on given weekdays and until a date; repeating from the due date (*every Monday*) or from completion (*two weeks after I last did it*). Ticking one off moves it to its next date and unticks its steps.
 - **Effort estimate**: how long a task takes, done together by me and Claude (for example `2h`). Agents can propose an estimate; I accept it.
-- **Calendar**: Arbra reads the meetings of the calendars on the Mac (Apple Calendar: iCloud, Exchange/Microsoft 365, Google, subscribed calendars) and shows them next to the tasks. Read-only in V1.
+- **Calendar**: Mina reads the meetings of the calendars on the Mac (Apple Calendar: iCloud, Exchange/Microsoft 365, Google, subscribed calendars) and shows them next to the tasks. Read-only in V1.
   - **My calendars**: in the settings I pick which calendars are mine; calendars of other people (shared or delegated) and subscriptions such as holidays are not, unless I pick them (a subscribed work calendar published from Outlook can be one of mine). Only meetings of my calendars count, and only those I have not declined, where the calendar says so.
   - Each of my calendars belongs to a **group** (for example *Work*, *Private*). The same groups order my lists, so one filter — *Work*, *Private*, *All* — applies to tasks and meetings alike in *Today*, *Scheduled* and the briefing.
 - **Meeting notes**: notes and talking points I prepare for a meeting, sometimes days ahead and added to again and again.
@@ -153,7 +153,7 @@ Arbra plans the day with me: what starts, what is due, which meetings take my ti
   - **At hand during the meeting**: the menu bar shows the current and next meeting; one click or a global shortcut opens its note in a small floating window, which stays above other windows (also above a video call) until closed. Optionally the note opens by itself when the meeting starts.
   - **Minutes**: ticking off a meeting note after the meeting keeps it as that meeting's minutes, as it was. Minutes are kept (not deleted with done tasks) and listed with the meeting.
   - **Recurring meetings** (for example a weekly one-on-one): the note follows the series. After a meeting, ticking it off keeps the minutes of that occurrence and carries the open points to the next one; the note window shows the minutes of earlier occurrences.
-- **Notifications** on the Mac (and later the iPhone), also with Arbra closed, each kind switchable in the settings:
+- **Notifications** on the Mac (and later the iPhone), also with Mina closed, each kind switchable in the settings:
   - a task's reminder; *time to start* when a start time is reached; a heads-up the day before a due date;
   - a meeting with a note is about to start;
   - a session needs me (a question or approval), a session finished, a session failed;
@@ -166,11 +166,11 @@ Arbra plans the day with me: what starts, what is due, which meetings take my ti
 
 ## 6. Later (V2 and beyond)
 
-- **Answer sessions from the iPhone**: follow a session, answer questions, approve, stop. Claude Code's Remote Control already covers much of this in the Claude app; Arbra's own iOS app adds it only where it brings more (for example the link to the task). Commands are new files in the container, never edits.
+- **Answer sessions from the iPhone**: follow a session, answer questions, approve, stop. Claude Code's Remote Control already covers much of this in the Claude app; Mina's own iOS app adds it only where it brings more (for example the link to the task). Commands are new files in the container, never edits.
 - **Apple Watch**: *Needs you* as notification and complication; capture a task by dictation.
 - **Live status channel** over CloudKit (Apple's private database with push), if iCloud file sync is too slow for following sessions.
 - **Deeper Teams integration**: mentions and chats as *Inbox* tasks, answering from a task. Needs Graph permissions that usually need the tenant admin's consent.
-- **More triggers** for automations: for example a task moved into a list, a new file in a folder (also a fallback for Teams: a Power Automate flow writes each new channel message as a file into a synced OneDrive folder, without polling), the Mac waking up, or a change on GitHub found by polling. Triggers stay local; Arbra has no server to receive webhooks.
+- **More triggers** for automations: for example a task moved into a list, a new file in a folder (also a fallback for Teams: a Power Automate flow writes each new channel message as a file into a synced OneDrive folder, without polling), the Mac waking up, or a change on GitHub found by polling. Triggers stay local; Mina has no server to receive webhooks.
 - **Multi-step workflows** (wait for a deploy, ask a question, create child tasks) — only when single-task automations are no longer enough.
 - **Other agents** (for example Gemini CLI or Codex) behind the same agent provider protocol.
 - **Calendar week view**: meetings and tasks with a start time as blocks, other tasks as chips on their day; dragging a task onto a day sets its start.
@@ -182,29 +182,29 @@ Arbra plans the day with me: what starts, what is due, which meetings take my ti
 ## 7. Non-goals
 
 - No server, no account system, no telemetry.
-- No team or multi-user features; Arbra is one person's tool.
+- No team or multi-user features; Mina is one person's tool.
 - No plugin system, marketplace or workflow engine at the start.
-- No IDE and no Git client: code is written by agents in worktrees and read in the IDE; Arbra links to pull requests, it does not review them (that is Sylvra's job).
+- No IDE and no Git client: code is written by agents in worktrees and read in the IDE; Mina links to pull requests, it does not review them (that is Sylvra's job).
 - No agent execution on iPhone, iPad or Watch.
 - No code, worktrees or build output in iCloud.
 - No Windows, Linux or Android versions; no web app.
-- No replacement for Apple Reminders as a system service: Arbra has its own app and files.
+- No replacement for Apple Reminders as a system service: Mina has its own app and files.
 
 ## 8. Success criteria
 
 - Capturing a task: **under 5 seconds** from anywhere, on the Mac and the iPhone.
 - Finding the session that waits for me: **one glance** at the sidebar.
 - The note of the meeting that is starting: **one click** in the menu bar, or none if it opens by itself.
-- No lost session: every session Arbra starts is linked to its task, worktree and (if any) pull request.
+- No lost session: every session Mina starts is linked to its task, worktree and (if any) pull request.
 - An automation runs unattended and its result is waiting for review the next morning.
 - The UI responds instantly with hundreds of tasks and dozens of knowledge pages.
-- Arbra's own share stays small: idle in the menu bar it uses well under 100 MB and no measurable CPU; the MCP server adds no process per session.
-- Someone who has never seen Arbra finds the waiting session and captures a task within **30 seconds**.
+- Mina's own share stays small: idle in the menu bar it uses well under 100 MB and no measurable CPU; the MCP server adds no process per session.
+- Someone who has never seen Mina finds the waiting session and captures a task within **30 seconds**.
 
 ## 9. Assumptions and constraints
 
 - macOS first, latest major version as the minimum target; the iOS app follows.
-- Claude Code is installed and authenticated on every host; Arbra never handles AI provider credentials.
+- Claude Code is installed and authenticated on every host; Mina never handles AI provider credentials.
 - The personal iCloud Drive is available on every device. Sync takes seconds to minutes, without guarantee — enough for capture and status.
 - A host must be awake to run its tasks; a Mac that is always on (for example a Mac mini) makes this reliable.
 - When the Claude usage limit is reached, only agent work pauses; everything else keeps working ([`session_host.md`](session_host.md) §3.1).

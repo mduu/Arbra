@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="specs/design/app-icon-reference.png" alt="Arbra app icon" width="160">
+  <img src="specs/design/app-icon-reference.png" alt="App icon reference (from the earlier name, to be redesigned)" width="160">
 </p>
 
-<h1 align="center">Arbra</h1>
+<h1 align="center">Mina</h1>
 
 <p align="center"><em>Tasks, knowledge and agent sessions, grown into one calm place.</em></p>
 
-Arbra is a native macOS app for **tasks with structure**, **knowledge that agents can use** and **Claude Code sessions that don't get lost**. It is my personal tool, built around how I work, and the sibling of [Sylvra](https://github.com/mduu/sylvra), my review app.
+Mina is a native macOS app for **tasks with structure**, **knowledge that agents can use** and **Claude Code sessions that don't get lost**. It is my personal tool, built around how I work, and the sibling of [Sylvra](https://github.com/mduu/sylvra), my review app.
 
-**Why "Arbra"?** From Latin *arbor*, the tree. Tasks and knowledge grow like a tree, with branches, twigs and subtasks. Sylvra (from *silva*, the forest) and Arbra come from the same workshop.
+**Why "Mina"?** A short, warm name for a personal assistant: an old German short form of Wilhelmina (*the protector*), and in Japanese 皆 (*mina*) means *all, everyone* — everything in one place. Sylvra and Mina come from the same workshop.
 
 ## What it will focus on
 
@@ -19,14 +19,14 @@ Arbra is a native macOS app for **tasks with structure**, **knowledge that agent
 - **Knowledge** — notes and memory on topics (for example a team's domains) that sessions fetch when they need them.
 - **Sessions** — Claude Code sessions linked to their task, worktree and pull request; the ones that need you come first.
 - **Hosts** — each Mac runs the tasks assigned to it, for example a work and a private MacBook.
-- **Agent access** — an MCP server and an `arbra` command line tool, so agents read their context on demand and write back as proposals.
+- **Agent access** — an MCP server and an `mina` command line tool, so agents read their context on demand and write back as proposals.
 - **Everywhere, without a server** — plain Markdown files in the personal iCloud container; an iOS app captures tasks and shows their status, and later lets you follow and answer sessions.
 
 ## Principles
 
 - **Plain files.** Everything is Markdown you, your editor and your agents can read and edit.
 - **One window, no modes.** Sidebar, list, detail.
-- **Explorable.** Few concepts, every action visible, safe to try: you learn Arbra by looking around, without a manual.
+- **Explorable.** Few concepts, every action visible, safe to try: you learn Mina by looking around, without a manual.
 - **Fast and light.** Native, instant, and easy on memory and battery.
 - **Nothing runs unseen.** Every running session and automation is visible in the menu bar and can be stopped with one click.
 - **Beautiful.** Six themes in light and dark, AI content always marked.

@@ -1,23 +1,23 @@
-# Arbra — File formats
+# Mina — File formats
 
-Every file Arbra keeps in the iCloud container, with an example. Product rules behind it: plain Markdown is the single source of truth, one writer per file, code never goes into iCloud ([`projectidea.md`](projectidea.md), [`architecture.md`](architecture.md) §4).
+Every file Mina keeps in the iCloud container, with an example. Product rules behind it: plain Markdown is the single source of truth, one writer per file, code never goes into iCloud ([`projectidea.md`](projectidea.md), [`architecture.md`](architecture.md) §4).
 
 ## 1. Principles
 
-- **Markdown with YAML frontmatter**, UTF-8, LF line endings: the common format for metadata in Markdown, understood by editors, GitHub and agents. The frontmatter holds what Arbra needs to find and sort; the body holds what people write.
+- **Markdown with YAML frontmatter**, UTF-8, LF line endings: the common format for metadata in Markdown, understood by editors, GitHub and agents. The frontmatter holds what Mina needs to find and sort; the body holds what people write.
 - **Parsed with a library** ([Yams](https://github.com/jpsim/Yams)), never with an own YAML parser.
 - **Stable IDs**: every task, list, context, topic, automation and host has an `id` of 8 lowercase characters (Crockford base32, for example `7k3m9pqa`). Links between files use IDs, never titles or paths.
 - **File names are set once** at creation, from the title plus the ID (`clean-up-feed-tracking-7k3m9pqa.md`), and never renamed afterwards: renaming in iCloud risks conflicts. The `title` in the frontmatter is authoritative.
 - **One writer per file**: tasks, lists, contexts, knowledge and automations are written by the user (in the Mac or iOS app, or any editor). Everything a host writes lives under `hosts/<host-id>/`. Any device may create a new file.
 - **Agents propose**: what an agent adds to a task (notes, steps, links) or to knowledge lands in its host's files and shows in the task with the AI accent until the user accepts it into the task's own file.
-- **Round-trip safe**: Arbra keeps unknown frontmatter keys and their order, and never changes the body unless the user edits it. It writes the frontmatter in one canonical form: comments inside the frontmatter are not kept. Files edited by hand or by other tools stay valid.
+- **Round-trip safe**: Mina keeps unknown frontmatter keys and their order, and never changes the body unless the user edits it. It writes the frontmatter in one canonical form: comments inside the frontmatter are not kept. Files edited by hand or by other tools stay valid.
 - **Nothing generated in the container**: indexes (for example the knowledge index) are built in memory and served through the app, the CLI and the MCP server.
 
 ## 2. Layout
 
 ```
-<container>/Documents/          (~/.arbra points here)
-├── arbra.md                    Format version, theme
+<container>/Documents/          (~/.mina points here)
+├── mina.md                    Format version, theme
 ├── inbox/                      Built-in list without settings
 │   └── <task>.md
 ├── groups/<group>.md           A group of lists, with its contexts
@@ -40,9 +40,9 @@ Every file Arbra keeps in the iCloud container, with an example. Product rules b
     └── proposals/<id>.md       Knowledge proposed by agents
 ```
 
-**Local contexts** (`local: true`) keep their files out of iCloud: the host stores them in `~/Library/Application Support/Arbra/local/` with the same layout (`lists/`, `contexts/`, `knowledge/`). `ArbraStore` indexes both roots as one. For the iOS app, the host's status files of these tasks carry the task's `title`.
+**Local contexts** (`local: true`) keep their files out of iCloud: the host stores them in `~/Library/Application Support/Mina/local/` with the same layout (`lists/`, `contexts/`, `knowledge/`). `MinaStore` indexes both roots as one. For the iOS app, the host's status files of these tasks carry the task's `title`.
 
-## 3. `arbra.md`
+## 3. `mina.md`
 
 ```markdown
 ---
@@ -98,7 +98,7 @@ Remove the old feed tracking events. Check first who still reads them.
 | `run` | `true`: the task may be picked up and run by the host of its context (if that context allows running). The user sets it; a host never does. |
 | `done` | Time it was ticked off. Absent: open. |
 | `repeat` | Makes the task recurring (§4.1). |
-| `source` | Where the task came from, if from outside: `key` (unique, for example `teams:<team>/<channel>/<message>`) and `url` (opens the item, for example the Teams message). Arbra never creates a second task with the same `key`. |
+| `source` | Where the task came from, if from outside: `key` (unique, for example `teams:<team>/<channel>/<message>`) and `url` (opens the item, for example the Teams message). Mina never creates a second task with the same `key`. |
 | `meeting` | Links the task to a meeting: it is that meeting's note (§4.2). |
 
 **Body**: the notes. Top-level checkbox items (`- [ ]`, `- [x]`) are the task's **steps**. When a task runs, its title, notes and steps are the prompt.
@@ -127,11 +127,11 @@ meeting:
 ```
 
 - `due` is set to the meeting's start; `start` is open (notes are often begun days ahead).
-- The event is found by its external identifier (`calendarItemExternalIdentifier`), the one EventKit keeps across devices; occurrences of a series share it, so `at` tells them apart. If the identifier is not found (some accounts change it), Arbra matches by `title` and `at` and asks when in doubt.
+- The event is found by its external identifier (`calendarItemExternalIdentifier`), the one EventKit keeps across devices; occurrences of a series share it, so `at` tells them apart. If the identifier is not found (some accounts change it), Mina matches by `title` and `at` and asks when in doubt.
 - A meeting note is created in the list set for its calendar's group (a setting, for example *Meetings* in the group *Work*), or in the *Inbox*. A list in a local context keeps work notes off iCloud.
 - **One-off meeting**: after the meeting the note shows as *past meeting*, not as overdue, until it is ticked off. Ticked off, it is that meeting's **minutes**.
 - **Series** (`series: true`): ticking it off after a meeting writes the **minutes** of that occurrence as a new, done task file (same `meeting` with that `at`, `series` absent, the whole note as it was), then moves `at` and `due` of the series note to the next occurrence and keeps only its open checklist items.
-- **Minutes are kept**: done tasks with `meeting` are not deleted by the retention of done tasks (§10), only by `minutes-retention-months` in `arbra.md` (default `0`: keep).
+- **Minutes are kept**: done tasks with `meeting` are not deleted by the retention of done tasks (§10), only by `minutes-retention-months` in `mina.md` (default `0`: keep).
 
 ## 5. List settings: `_list.md`
 
@@ -199,7 +199,7 @@ We own the feed and its ranking. Pull requests need one review from the team.
 | `local` | `true`: the context and every list that uses it stay on that host (§2). |
 | `run.allowed` | Tasks of this context may run on its host at all. |
 | `run.tools` | Allowed tools, in Claude Code's permission rule syntax. |
-| `run.mcp` | MCP servers the session gets, by the names the host lists (§10). The Arbra MCP server is always included. |
+| `run.mcp` | MCP servers the session gets, by the names the host lists (§10). The Mina MCP server is always included. |
 | `run.limit-minutes` | Time limit for automation runs. |
 | `repositories` | `github: owner/repo` (each host maps it to its own clone) or `path:` (only on this context's host). `working: true` marks the repository the session's worktree is made from; at most one. |
 | `knowledge` | Topic IDs. |
@@ -266,7 +266,7 @@ enabled: true
 
 The referenced task holds the prompt and the context (with host, tools and limits). Other triggers later add keys under `trigger`.
 
-The **AI briefing** is an automation like any other, created from a template in the settings: its task asks for the briefing and gets the Arbra MCP tools to read *Today*, *Scheduled* and the calendar. Its latest run's result is shown on top of *Today*.
+The **AI briefing** is an automation like any other, created from a template in the settings: its task asks for the briefing and gets the Mina MCP tools to read *Today*, *Scheduled* and the calendar. Its latest run's result is shown on top of *Today*.
 
 ## 9. Host files
 
@@ -332,8 +332,8 @@ The body holds what agents added (AI content): proposed steps, notes. `proposed-
 
 - **Delete** works for every task, open or done: after a confirmation the file is removed for good. ⌘Z undoes it while the app runs.
 - **Clear completed** per list, as in Reminders: deletes all done tasks of the list after a confirmation that names their number.
-- **Retention**: done tasks are deleted automatically once they have been done for longer than the retention period (`done-retention-months` in `arbra.md`, set in Arbra's settings, **default 4 months**; `0` turns it off). Done tasks are rarely of interest after a few months; this keeps the container small.
-  - A Mac running Arbra deletes them at launch and once a day. Deleting is idempotent, so two Macs doing it at once do no harm; the iOS app does not delete.
+- **Retention**: done tasks are deleted automatically once they have been done for longer than the retention period (`done-retention-months` in `mina.md`, set in Mina's settings, **default 4 months**; `0` turns it off). Done tasks are rarely of interest after a few months; this keeps the container small.
+  - A Mac running Mina deletes them at launch and once a day. Deleting is idempotent, so two Macs doing it at once do no harm; the iOS app does not delete.
   - Never deleted automatically: a task an automation runs, a task with a running session, and meeting minutes (they have their own `minutes-retention-months`, default `0` = keep; §4.2).
   - Automation runs (`hosts/<id>/runs/`) follow the same period; each host deletes its own.
 - Until then, done tasks stay in their list folder.

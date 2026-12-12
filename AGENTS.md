@@ -4,7 +4,7 @@ Guidelines for AI coding agents (Claude Code, Codex, Copilot, …) working on th
 
 ## Project
 
-**Arbra** is a native macOS app for tasks with structure, knowledge that agents can use, automations that run by themselves, and Claude Code sessions linked to their tasks. An iOS app follows as a remote client. It is the sibling of [Sylvra](https://github.com/mduu/sylvra) and follows its conventions. Read these before making non-trivial changes:
+**Mina** is a native macOS app for tasks with structure, knowledge that agents can use, automations that run by themselves, and Claude Code sessions linked to their tasks. An iOS app follows as a remote client. It is the sibling of [Sylvra](https://github.com/mduu/sylvra) and follows its conventions. Read these before making non-trivial changes:
 
 - `specs/projectidea.md` — vision, core features, non-goals and open questions
 - `specs/architecture.md` — modules and dependency rules, the one core, agents and sessions, MCP, CI and release
@@ -27,7 +27,7 @@ The project is in its concept stage; building starts with milestone M0. If a cha
 - Observation (`@Observable`), `async/await`, actors. No Combine in new code.
 - Swift Testing (`import Testing`) for unit tests.
 - Minimal third-party dependencies. Do not add a dependency without stating why in the PR description. Accepted so far: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal (as in Sylvra) the official [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) for the MCP server and [Yams](https://github.com/jpsim/Yams) for YAML frontmatter.
-- Light on resources: Arbra's own memory, CPU and energy use are a feature. No polling where an event exists; no process per session that a shared one can replace.
+- Light on resources: Mina's own memory, CPU and energy use are a feature. No polling where an event exists; no process per session that a shared one can replace.
 - Platforms: macOS first; iOS/iPadOS later as a remote client over the iCloud container (it never runs agents).
 
 ## Code organization: feature slices
@@ -36,9 +36,9 @@ Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a
 
 ```
 App/                          macOS app target: @main, scenes, menu bar extra, composition root, routing
-Packages/ArbraKit/Sources/
-  ArbraCore/                  Shared domain models and protocols (no UI, no I/O)
-  ArbraStore/                 The one core: file formats, in-memory index, file watching, write paths
+Packages/MinaKit/Sources/
+  MinaCore/                  Shared domain models and protocols (no UI, no I/O)
+  MinaStore/                 The one core: file formats, in-memory index, file watching, write paths
   Platform/                   Shared infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container access,
                               notifications, calendar (EventKit) …
   DesignSystem/               Themes and colour tokens, typography, animations, AI and user accents, shared components
@@ -46,16 +46,16 @@ Packages/ArbraKit/Sources/
   Feature<Name>/              One slice per topic: Tasks, Lists, Planning, Context, Knowledge, Sessions, Automations,
                               Hosts, Activity, Settings, Updates
     Screens/ Views/ ViewModels/ Domain/ Services/ Adapters/
-  ArbraHelper/                Background helper for automation runs (thin main)
-  ArbraCLI/                   The `arbra` command line tool: CLI, `arbra mcp`, `arbra hook` (thin main)
+  MinaHelper/                Background helper for automation runs (thin main)
+  MinaCLI/                   The `mina` command line tool: CLI, `mina mcp`, `mina hook` (thin main)
 ```
 
 Rules:
-- Feature slices **never import each other**. Compose them in the `App` target or via protocols in `ArbraCore`.
+- Feature slices **never import each other**. Compose them in the `App` target or via protocols in `MinaCore`.
 - Put code into a shared module only if at least two slices really need it. When in doubt, keep it in the slice.
-- `ArbraCore` depends on nothing; `Platform` and `DesignSystem` depend only on `ArbraCore`; `ArbraStore` on `ArbraCore` and `Platform`.
-- **One core:** only `ArbraStore` reads, parses, indexes and writes the container's files. The app, the helper, the CLI and the MCP server all go through it; never a second implementation.
-- `ArbraHelper` and `ArbraCLI` never depend on UI modules.
+- `MinaCore` depends on nothing; `Platform` and `DesignSystem` depend only on `MinaCore`; `MinaStore` on `MinaCore` and `Platform`.
+- **One core:** only `MinaStore` reads, parses, indexes and writes the container's files. The app, the helper, the CLI and the MCP server all go through it; never a second implementation.
+- `MinaHelper` and `MinaCLI` never depend on UI modules.
 
 ## SwiftUI conventions
 
@@ -82,8 +82,8 @@ scripts/lint.sh        # SwiftLint + swift format lint
 scripts/format.sh      # swift format (in place)
 ```
 
-- All feature code and its tests live in the `ArbraKit` package; the app target (`App/`) only composes slices.
-- New slice = new target in `Packages/ArbraKit/Package.swift` (+ test target), never a folder in `App/`.
+- All feature code and its tests live in the `MinaKit` package; the app target (`App/`) only composes slices.
+- New slice = new target in `Packages/MinaKit/Package.swift` (+ test target), never a folder in `App/`.
 - The Xcode project uses synchronized folders: new files in `App/` are picked up automatically — never edit `project.pbxproj` by hand for that.
 
 Run lint and the relevant tests before reporting a task as done. If you cannot run them, say so.
@@ -105,7 +105,7 @@ Run lint and the relevant tests before reporting a task as done. If you cannot r
 3. **Only Macs run agents.** The iOS app captures, shows and (later) answers; it never starts an agent itself.
 4. **A host runs only what is assigned to it.** A Mac picks up a task only if it is explicitly marked to run and its context names that host and allows running.
 5. **Code never goes into iCloud.** Worktrees and build output stay local on the host.
-6. **Don't touch the user's working copy unasked.** Sessions work in Arbra-managed worktrees.
+6. **Don't touch the user's working copy unasked.** Sessions work in Mina-managed worktrees.
 7. **Agents propose, the user decides.** What an agent writes into knowledge is a proposal until the user accepts it.
 8. **Secrets only in the Keychain.** No tokens in `UserDefaults`, files or logs.
 9. **AI content is always visually marked** with the AI accent; what the user writes carries the user accent.

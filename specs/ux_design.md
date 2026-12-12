@@ -1,6 +1,6 @@
-# Arbra — UX design
+# Mina — UX design
 
-Layout, interaction principles, colour system, themes and app icon. Arbra belongs to the same family as [Sylvra](https://github.com/mduu/sylvra): same craft, same colour system, its own base colours.
+Layout, interaction principles, colour system, themes and app icon. Mina belongs to the same family as [Sylvra](https://github.com/mduu/sylvra): same craft, same colour system, its own base colours.
 
 - Theme tokens (all values, light and dark): [`design/themes.json`](design/themes.json)
 - Interactive preview of all themes: [`design/themes.html`](design/themes.html) (open it in a browser)
@@ -9,8 +9,8 @@ Layout, interaction principles, colour system, themes and app icon. Arbra belong
 ## 1. Principles
 
 - **One window, no modes.** Everything is reachable from one sidebar. A new area is a sidebar entry, never a mode of its own.
-- **Understandable without a manual.** Someone who has never seen Arbra finds the session that waits for them and captures a task within 30 seconds.
-- **Explorable.** One learns Arbra by looking around and trying, and understands its concepts without explanations:
+- **Understandable without a manual.** Someone who has never seen Mina finds the session that waits for them and captures a task within 30 seconds.
+- **Explorable.** One learns Mina by looking around and trying, and understands its concepts without explanations:
   - **Few concepts, reused.** Task, list, group, context, knowledge, automation. Everything else is a task with something attached (a session, a meeting, a recurrence) and behaves like a task.
   - **Visible, not hidden.** Every action is a visible control or menu item first; gestures, shortcuts and context menus only repeat it. Every icon has a tooltip. What a thing inherits shows where it comes from (*from list Team*, *from context Me*).
   - **Empty states teach.** An empty view says in one sentence what belongs there and offers the one action to start (*No automations yet — an automation runs a task when its trigger fires. New automation…*).
@@ -19,7 +19,7 @@ Layout, interaction principles, colour system, themes and app icon. Arbra belong
   - **Plain words.** Everyday terms, the same word for the same thing everywhere (in the UI, the files, the CLI and the specs).
 - **One place per thing.** No second entry point to the same content; the command palette leads everywhere.
 - **Fast.** The UI reads from an in-memory index; files are followed in the background; nothing blocks the main thread.
-- **Calm and beautiful.** Restrained colour, generous spacing, short animations that help understanding. Work with Arbra should be a pleasure.
+- **Calm and beautiful.** Restrained colour, generous spacing, short animations that help understanding. Work with Mina should be a pleasure.
 - **Keyboard first.** Every frequent action has a shortcut.
 
 ## 2. Layout
@@ -38,7 +38,7 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
 - **Quick capture:** a global shortcut and a menu bar item, like Reminders' quick entry.
 - **Command palette** (⌘K): finds tasks, lists, sessions, contexts and knowledge.
 - **Menu bar item:** quick capture, the current and next meeting (a click opens its note), *Needs you*, and every running session and automation run with *Stop* and *Stop all*; it stays when the window is closed (see [`session_host.md`](session_host.md) §2.1).
-- **Command log** (a window from the *Window* menu): every process Arbra started and every MCP call, newest first, filterable, failures in red; tokens never shown, file contents only as their size. For transparency and debugging, as in Sylvra.
+- **Command log** (a window from the *Window* menu): every process Mina started and every MCP call, newest first, filterable, failures in red; tokens never shown, file contents only as their size. For transparency and debugging, as in Sylvra.
 
 ### 2.1 Today and Scheduled
 
@@ -56,7 +56,7 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
 
 ### 2.2 Terminal
 
-Made for Claude Code, as in Sylvra: 10,000 lines of scrollback; ⇧⏎ is a new line (kitty keyboard protocol); both ⌥ keys type the layout's characters (`~ @ [ ] { } |` on Swiss and German keyboards) while ⌥ with arrows, Backspace and Enter acts as Meta, with *Use left Option key as Meta* in the settings; ⌘F searches the terminal; plain URLs are clickable; pasting or dropping an image types its file path. A session that ended when Arbra quit shows *This session ended when Arbra quit* with *Resume* and *Close*. *Continue in…* hands the session to the external terminal (Terminal, iTerm2, Ghostty, Warp or any app by bundle identifier).
+Made for Claude Code, as in Sylvra: 10,000 lines of scrollback; ⇧⏎ is a new line (kitty keyboard protocol); both ⌥ keys type the layout's characters (`~ @ [ ] { } |` on Swiss and German keyboards) while ⌥ with arrows, Backspace and Enter acts as Meta, with *Use left Option key as Meta* in the settings; ⌘F searches the terminal; plain URLs are clickable; pasting or dropping an image types its file path. A session that ended when Mina quit shows *This session ended when Mina quit* with *Resume* and *Close*. *Continue in…* hands the session to the external terminal (Terminal, iTerm2, Ghostty, Warp or any app by bundle identifier).
 
 ### 2.3 Keyboard
 
@@ -118,10 +118,12 @@ Warning and critical are shared by all themes and muted, never neon: warning `#E
 
 ## 4. App icon
 
-![Arbra app icon reference](design/app-icon-reference.png)
+![App icon reference from the earlier name Arbra](design/app-icon-reference.png)
+
+> **To be redesigned for Mina.** The reference below was made for the project's earlier name *Arbra* (Latin *arbor*, tree), hence the tree. The colours, the material (frosted glass and gold, as Sylvra) and the steps to the real icon stay; the motif is open.
 
 - **One icon in Moss**, independent of the active theme. No theme variants, no recoloured Dock icon, no alternate icons on iOS. The system's light, dark, tinted and clear variants come from Icon Composer.
-- **Motif:** a deciduous tree, a linden or young oak: one calm canopy of frosted glass, the trunk and branches in polished gold that continue inside the canopy like the veins of a leaf. The sibling of Sylvra's violet leaf with its golden vein: Sylvra is the leaf, Arbra the tree.
+- **Motif:** a deciduous tree, a linden or young oak: one calm canopy of frosted glass, the trunk and branches in polished gold that continue inside the canopy like the veins of a leaf. It was meant as the sibling of Sylvra's violet leaf with its golden vein.
 - **Colours:** canopy around `#99CBA6`, background `#2C4E3D` → `#05120C` (Moss dark), gold `#E2B44F` → `#F7DC86` → `#FFF1BF` (as Sylvra).
 - **The image is a reference, not the final icon.** It was generated with image models and recoloured to Moss. For the real icon:
   1. Check it at 32 and 16 px: canopy and golden trunk must stay recognisable.

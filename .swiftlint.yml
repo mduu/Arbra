@@ -1,10 +1,10 @@
 # SwiftLint — lint rules. Formatting is handled by `swift format` (.swift-format). Taken over from Sylvra.
 included:
   - App
-  - Packages/ArbraKit/Sources
-  - Packages/ArbraKit/Tests
+  - Packages/MinaKit/Sources
+  - Packages/MinaKit/Tests
 excluded:
-  - Packages/ArbraKit/.build
+  - Packages/MinaKit/.build
 
 disabled_rules:
   - trailing_comma        # swift format decides
