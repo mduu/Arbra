@@ -59,6 +59,7 @@ Decisions made while building without the product owner present. Revisit when co
 - **Helper as a launch agent every minute**, not a resident process and not a calendar plist per automation (the plist sits in the signed bundle and cannot change): an idle pass costs about 20 ms and 19 MB and exits; launchd coalesces missed intervals into one start after wake.
 - **The helper has no bundle and no Info.plist** (signed with the identifier `com.marcduerst.mina.helper`), so macOS attributes it to Mina; it stays silent while Mina runs, and the app notifies for runs it sees finish. Verified: the helper runs and writes results; not yet verified: its notification with Mina closed (the debug build has no notification permission).
 - **The helper is registered only on the normal data root**: an instance started with `--data-root` (screenshots, tests) never points it elsewhere. Setting *Run automations while Mina is closed*, on by default.
+- **Release build** taken over from Sylvra (`scripts/release.sh`, `scripts/dmg/`): Developer ID export, the `mina` CLI in `Contents/Helpers`, the helper and launch agent from the Xcode build, a DMG in Terracotta colours whose icon comes from the built app. Notarization uses `mina-notary` and falls back to Sylvra's profile (same Apple ID and team).
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)
