@@ -65,9 +65,11 @@ struct RootView: View {
             }
             ListSidebarSection(
                 groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts,
-                onListSettings: { settingsTarget = .list($0.id) }, onGroupSettings: { settingsTarget = .group($0.id) },
-                onMove: { model.move($0, to: $1) }, onDeleteList: { listToDelete = $0 },
-                onDeleteGroup: { groupToDelete = $0 })
+                actions: ListSidebarActions(
+                    listSettings: { settingsTarget = .list($0.id) }, groupSettings: { settingsTarget = .group($0.id) },
+                    move: { model.move($0, to: $1) }, placeLists: { model.placeLists($0, inGroup: $1, at: $2) },
+                    placeGroup: { model.placeGroup($0, at: $1) }, deleteList: { listToDelete = $0 },
+                    deleteGroup: { groupToDelete = $0 }))
             Section("More") {
                 SidebarLabel("Knowledge", systemImage: "books.vertical").badge(model.snapshot.proposals.count)
                     .tag(SidebarItem.knowledge)
@@ -82,7 +84,14 @@ struct RootView: View {
         .tint(palette.sbDot1)
         .listItemTint(.fixed(palette.sbDot1))
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
-        .safeAreaInset(edge: .bottom) { sidebarFooter }
+        // The footer has the sidebar's own background: the list scrolls above it, never under it.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Rectangle().fill(palette.sbLine).frame(height: 1)
+                sidebarFooter
+            }
+            .background(palette.sidebar)
+        }
         .alert("New List", isPresented: $showsNewList) {
             TextField("Name", text: $newListTitle)
             Button("Create") {

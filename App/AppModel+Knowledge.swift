@@ -1,6 +1,7 @@
 import AppKit
 import FeatureContext
 import FeatureKnowledge
+import FeatureLists
 import Foundation
 import MinaCore
 import MinaStore
@@ -125,6 +126,40 @@ extension AppModel {
     }
 
     /// Moves a list into a group, or out of every group with `nil`.
+    /// Puts lists at `index` of a group (nil: the lists without group), as dragged in the sidebar.
+    func placeLists(_ ids: [ItemID], inGroup group: ItemID?, at index: Int) {
+        let groupIDs = Set(snapshot.groups.map(\.id))
+        let siblings = snapshot.lists.filter { list in
+            group == nil ? list.group.map { !groupIDs.contains($0) } ?? true : list.group == group
+        }
+        let changes = SidebarOrder.reordered(siblings.map { ($0.id, $0.order) }, moving: ids, to: index)
+        let updates: [TaskList] = snapshot.lists.compactMap { list in
+            var updated = list
+            if ids.contains(list.id) { updated.group = group }
+            if let order = changes[list.id] { updated.order = order }
+            return updated == list ? nil : updated
+        }
+        guard !updates.isEmpty else { return }
+        perform { store in
+            for list in updates { try await store.update(list) }
+        }
+    }
+
+    /// Puts a group at `index` among the others, as dragged in the sidebar or moved up and down in its menu.
+    func placeGroup(_ id: ItemID, at index: Int) {
+        let changes = SidebarOrder.reordered(snapshot.groups.map { ($0.id, $0.order) }, moving: [id], to: index)
+        let updates = snapshot.groups.compactMap { group -> ListGroup? in
+            guard let order = changes[group.id] else { return nil }
+            var updated = group
+            updated.order = order
+            return updated
+        }
+        guard !updates.isEmpty else { return }
+        perform { store in
+            for group in updates { try await store.update(group) }
+        }
+    }
+
     func move(_ list: TaskList, to group: ItemID?) {
         var moved = list
         moved.group = group

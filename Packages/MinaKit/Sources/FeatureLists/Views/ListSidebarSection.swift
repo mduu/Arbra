@@ -9,28 +9,16 @@ public struct ListSidebarSection: View {
     let groups: [ListGroup]
     let lists: [TaskList]
     let counts: [ItemID: Int]
-    let onListSettings: (TaskList) -> Void
-    let onGroupSettings: (ListGroup) -> Void
-    let onMove: (TaskList, ItemID?) -> Void
-    let onDeleteList: (TaskList) -> Void
-    let onDeleteGroup: (ListGroup) -> Void
+    let actions: ListSidebarActions
 
     public init(
         groups: [ListGroup], lists: [TaskList], counts: [ItemID: Int],
-        onListSettings: @escaping (TaskList) -> Void = { _ in },
-        onGroupSettings: @escaping (ListGroup) -> Void = { _ in },
-        onMove: @escaping (TaskList, ItemID?) -> Void = { _, _ in },
-        onDeleteList: @escaping (TaskList) -> Void = { _ in },
-        onDeleteGroup: @escaping (ListGroup) -> Void = { _ in }
+        actions: ListSidebarActions = ListSidebarActions()
     ) {
-        self.onDeleteList = onDeleteList
-        self.onDeleteGroup = onDeleteGroup
         self.groups = groups
         self.lists = lists
         self.counts = counts
-        self.onListSettings = onListSettings
-        self.onGroupSettings = onGroupSettings
-        self.onMove = onMove
+        self.actions = actions
     }
 
     @Environment(\.minaPalette) private var palette
@@ -41,61 +29,142 @@ public struct ListSidebarSection: View {
             Section {
                 if ungrouped.isEmpty {
                     Text("Drop a list here to take it out of its group").foregroundStyle(palette.sbText2).font(.callout)
-                        .dropDestination(for: String.self) { ids, _ in move(ids, to: nil) }
+                        .dropDestination(for: String.self) { items, _ in placeLists(items, in: nil, at: 0) }
                 }
-                ForEach(ungrouped) { row($0, group: nil) }
+                ForEach(ungrouped) { row($0) }
+                    .dropDestination(for: String.self) { items, index in _ = placeLists(items, in: nil, at: index) }
             } header: {
-                Text("Lists").dropDestination(for: String.self) { ids, _ in move(ids, to: nil) }
+                Text("Lists").dropDestination(for: String.self) { items, _ in
+                    placeLists(items, in: nil, at: ungrouped.count)
+                }
             }
         }
-        ForEach(groups) { group in
+        ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
             Section {
                 let members = lists.filter { $0.group == group.id }
                 if members.isEmpty {
                     Text("Drag a list here").foregroundStyle(palette.sbText2).font(.callout)
-                        .dropDestination(for: String.self) { ids, _ in move(ids, to: group.id) }
+                        .dropDestination(for: String.self) { items, _ in placeLists(items, in: group.id, at: 0) }
                 }
-                ForEach(members) { row($0, group: group.id) }
-            } header: {
-                Text(group.title)
-                    .dropDestination(for: String.self) { ids, _ in move(ids, to: group.id) }
-                    .contextMenu {
-                        Button("Group Settings…") { onGroupSettings(group) }
-                        Divider()
-                        Button("Delete Group…", role: .destructive) { onDeleteGroup(group) }
+                ForEach(members) { row($0) }
+                    .dropDestination(for: String.self) { items, index in _ = placeLists(items, in: group.id, at: index)
                     }
+            } header: {
+                groupHeader(group, index: index, memberCount: members(of: group).count)
             }
         }
     }
 
-    private func row(_ list: TaskList, group: ItemID?) -> some View {
+    /// A group's title: drag it onto another group's title to reorder groups; drop a list on it to add the list at the
+    /// end of the group.
+    private func groupHeader(_ group: ListGroup, index: Int, memberCount: Int) -> some View {
+        Text(group.title)
+            .draggable(SidebarDrag.group(group.id).payload)
+            .dropDestination(for: String.self) { items, _ in
+                if let moved = items.compactMap(SidebarDrag.init).compactMap(\.groupID).first {
+                    let from = groups.firstIndex { $0.id == moved } ?? index
+                    actions.placeGroup(moved, from < index ? index - 1 : index)
+                    return true
+                }
+                return placeLists(items, in: group.id, at: memberCount)
+            }
+            .contextMenu {
+                Button("Group Settings…") { actions.groupSettings(group) }
+                Button("Move Up") { actions.placeGroup(group.id, index - 1) }.disabled(index == 0)
+                Button("Move Down") { actions.placeGroup(group.id, index + 1) }.disabled(index == groups.count - 1)
+                Divider()
+                Button("Delete Group…", role: .destructive) { actions.deleteGroup(group) }
+            }
+            .help("Drag to reorder groups; drop a list here to move it into \(group.title)")
+    }
+
+    private func row(_ list: TaskList) -> some View {
         SidebarLabel(list.title, systemImage: "list.bullet")
             .badge(counts[list.id] ?? 0)
             .tag(SidebarItem.list(list.id))
-            .draggable(list.id.rawValue)
-            .dropDestination(for: String.self) { ids, _ in move(ids, to: group) }
+            .draggable(SidebarDrag.list(list.id).payload)
             .contextMenu {
-                Button("List Settings…") { onListSettings(list) }
+                Button("List Settings…") { actions.listSettings(list) }
                 if !groups.isEmpty {
                     Menu("Move to Group") {
                         ForEach(groups) { target in
-                            Button(target.title) { onMove(list, target.id) }.disabled(list.group == target.id)
+                            Button(target.title) { actions.move(list, target.id) }.disabled(list.group == target.id)
                         }
                         Divider()
-                        Button("No Group") { onMove(list, nil) }.disabled(list.group == nil)
+                        Button("No Group") { actions.move(list, nil) }.disabled(list.group == nil)
                     }
                 }
                 Divider()
-                Button("Delete List…", role: .destructive) { onDeleteList(list) }
+                Button("Delete List…", role: .destructive) { actions.deleteList(list) }
             }
     }
 
-    /// Moves the dragged lists (their ids) into `group`; true when one of them moved.
-    private func move(_ ids: [String], to group: ItemID?) -> Bool {
-        let moving = ids.compactMap { id in lists.first { $0.id.rawValue == id } }.filter { $0.group != group }
-        for list in moving { onMove(list, group) }
-        return !moving.isEmpty
+    private func members(of group: ListGroup) -> [TaskList] { lists.filter { $0.group == group.id } }
+
+    /// Puts the dragged lists at `index` of `group` (nil: the lists without group); true when something was dropped.
+    private func placeLists(_ items: [String], in group: ItemID?, at index: Int) -> Bool {
+        let ids = items.compactMap(SidebarDrag.init).compactMap(\.listID).filter { id in lists.contains { $0.id == id }
+        }
+        guard !ids.isEmpty else { return false }
+        actions.placeLists(ids, group, index)
+        return true
     }
+}
+
+/// What the sidebar's lists and groups do, from the app.
+public struct ListSidebarActions {
+    public var listSettings: (TaskList) -> Void
+    public var groupSettings: (ListGroup) -> Void
+    /// Moves a list into a group (nil: no group), at its end.
+    public var move: (TaskList, ItemID?) -> Void
+    /// Puts lists at an index of a group (nil: no group); the index counts the group's lists without the moving ones.
+    public var placeLists: ([ItemID], ItemID?, Int) -> Void
+    /// Puts a group at an index among the groups without it.
+    public var placeGroup: (ItemID, Int) -> Void
+    public var deleteList: (TaskList) -> Void
+    public var deleteGroup: (ListGroup) -> Void
+
+    public init(
+        listSettings: @escaping (TaskList) -> Void = { _ in }, groupSettings: @escaping (ListGroup) -> Void = { _ in },
+        move: @escaping (TaskList, ItemID?) -> Void = { _, _ in },
+        placeLists: @escaping ([ItemID], ItemID?, Int) -> Void = { _, _, _ in },
+        placeGroup: @escaping (ItemID, Int) -> Void = { _, _ in }, deleteList: @escaping (TaskList) -> Void = { _ in },
+        deleteGroup: @escaping (ListGroup) -> Void = { _ in }
+    ) {
+        self.listSettings = listSettings
+        self.groupSettings = groupSettings
+        self.move = move
+        self.placeLists = placeLists
+        self.placeGroup = placeGroup
+        self.deleteList = deleteList
+        self.deleteGroup = deleteGroup
+    }
+}
+
+/// The payload of a sidebar drag: a list or a group, as a plain string.
+enum SidebarDrag: Equatable {
+    case list(ItemID)
+    case group(ItemID)
+
+    init?(_ payload: String) {
+        let parts = payload.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let id = ItemID(parts[1]) else { return nil }
+        switch parts[0] {
+        case "list": self = .list(id)
+        case "group": self = .group(id)
+        default: return nil
+        }
+    }
+
+    var payload: String {
+        switch self {
+        case .list(let id): "list:\(id.rawValue)"
+        case .group(let id): "group:\(id.rawValue)"
+        }
+    }
+
+    var listID: ItemID? { if case .list(let id) = self { id } else { nil } }
+    var groupID: ItemID? { if case .group(let id) = self { id } else { nil } }
 }
 
 /// What the sidebar can select.
