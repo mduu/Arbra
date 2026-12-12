@@ -73,14 +73,15 @@ Theme and appearance (Auto, Light, Dark) are two independent settings. The iOS a
 
 | Theme | Character | Primary (light / dark) | Sidebar (light / dark) | Accent (light / dark) | User accent (light / dark) |
 |---|---|---|---|---|---|
-| Moss | Forest green with amber | `#0B6B3C` / `#8FD3A8` | `#12482F` / `#0B1510` | `#C98A1E` / `#F2C46D` | `#0B6B3C` → `#3FB57A` / `#8FD3A8` → `#3FB57A` |
-| Bark | Red-brown with leaf green | `#8E4222` / `#E8A27C` | `#5A2614` / `#150E0C` | `#44781C` / `#A8D672` | `#8E4222` → `#E8A27C` / `#E8A27C` → `#F2C46D` |
-| Wine | Warm red with vine-leaf green | `#9E2A2B` / `#EE8A82` | `#5C1517` / `#160A0B` | `#44781C` / `#A8D672` | `#9E2A2B` → `#EE8A82` / `#EE8A82` → `#F29AB8` |
-| Royal Blue | Strong blue with gold | `#1740C8` / `#8FB0FF` | `#14307F` / `#090F20` | `#E0A21F` / `#F2C46D` | `#1740C8` → `#5C88FF` / `#8FB0FF` → `#5C88FF` |
-| Turquoise | Blue-green with coral | `#00615D` / `#5FD6D0` | `#04504C` / `#061415` | `#F0754A` / `#F59E7A` | `#00615D` → `#1FC8BC` / `#5FD6D0` → `#1FC8BC` |
-| Graphite | Black, white and grey with signal yellow | `#0F1216` / `#EDEDED` | `#1C2026` / `#0A0A0A` | `#F5C400` / `#FFD60A` | `#0F1216` → `#8A929C` / `#EDEDED` → `#8A929C` |
+| Terracotta | Burnt terracotta on ink, ochre gold accent | `#A63E1C` / `#F08A5D` | `#141B2E` / `#0B0E17` | `#D99A1C` / `#F2B84B` | `#A63E1C` → `#E07A4F` / `#F08A5D` → `#F2B84B` |
+| Amber | Amber on night blue, coral accent | `#985000` / `#FFB02E` | `#16245A` / `#080E26` | `#D23A2A` / `#FF7A5C` | `#985000` → `#F0A020` / `#FFB02E` → `#FF7A5C` |
+| Gold | Metallic gold on near-black and ivory, deep red accent | `#7A5810` / `#E7BE5C` | `#1A160E` / `#0E0C07` | `#A8341F` / `#E8704F` | `#7A5810` → `#D9A441` / `#E2B44F` → `#F7DC86` |
 
-**Moss** is the default theme: it matches the app icon (always Moss) and the name.
+**Terracotta** is the default theme. Three themes, each carefully made, instead of many: earthy and calm (Terracotta), the blue hour (Amber: amber preserves what it holds, as Mina keeps what you need to remember), and gold (Gold).
+
+**Gold needs a metallic gradient.** Flat ochre reads as mustard, not as gold. The Gold theme therefore defines a `fill` (`#B8862B` → `#F7DC86` → `#D9A441`, 135°) that replaces the flat colour of the selected sidebar row, the sidebar badges and the primary buttons, with dark text on it; on light surfaces its text colour is a dark bronze (`#7A5810`), since gold on white cannot be read.
+
+**No pastel colours.** Colours are strong and saturated; light surfaces are warm whites, not tinted pastels.
 
 ### 3.2 Tokens
 
@@ -91,13 +92,14 @@ Every theme defines the same tokens for light and dark (full list with roles in 
 - **Text:** `text`, `text2`
 - **Sidebar:** `sidebar`, `sbText`, `sbText2`, `sbSel`, `sbSelText`, `sbLine`, `sbDot1`, `sbDot2`, `sbBadge`, `sbBadgeText`
 - **User accent:** `uaA`, `uaB`
+- **Fill** (optional, per theme): `fill` with `gradient`, `angle` and `text` (Gold only)
 
 A theme that does not set a sidebar or user accent token falls back to the matching general token (`text`, `selected`, `primary`, …).
 
 ### 3.3 Light appearance
 
-- **Dark sidebar.** In light appearance the sidebar is a deep, saturated version of the base colour with light text, not a pastel background with dark text. The selected row is a lighter shade of the same colour with white text.
-- **Sidebar badges** (such as the count of *Needs you*) are a very light tint of the primary colour with dark text. Exception: Graphite keeps its signal yellow, its only colour. Bark and Wine use the light badge in dark appearance too; a green badge on dark red looked restless.
+- **Dark sidebar.** In light appearance the sidebar is deep (ink, night blue, espresso) with light text, not a pastel background with dark text. The selected row is a lighter shade of the same colour with white text, in Gold the metallic fill.
+- **Sidebar badges** (such as the count of *Needs you*) are a light tint of the primary colour with dark text in light appearance, the primary colour itself in dark appearance; in Gold the metallic fill.
 - **Strong, not pastel.** Surfaces carry a clear tint; separators and secondary text are dark enough to read.
 
 ### 3.4 Contrast
@@ -109,8 +111,8 @@ Every text colour reaches at least **4.5:1** on its background, checked by calcu
 As in Sylvra, it is visible at a glance who said what.
 
 - **AI accent** — everything an agent produced (summaries, results of sessions and automations, proposed knowledge) gets a thin border (1 pt, 75 % opacity, corner radius 12) in the gradient violet `#B399F2` → indigo `#6E78F0` → teal `#59C7C7`, top left to bottom right, and a faint background in the same gradient (16 % to 6 %). The same in every theme and reserved exclusively for AI content.
-- **User accent** — what the user writes (reply fields, questions to an agent, notes in progress) gets a thin border (75 % opacity) in a two-colour gradient from the theme's own colours (`uaA` → `uaB`): in light appearance from primary to secondary, in dark appearance from the light primary to a related tone. Sylvra's green → turquoise is not used: it clashes with Moss and Turquoise.
-- In Royal Blue and Turquoise the user accent is close in hue to the AI gradient; there the difference is that the AI accent has three colours and a tinted background.
+- **User accent** — what the user writes (reply fields, questions to an agent, notes in progress) gets a thin border (75 % opacity) in a two-colour gradient from the theme's own colours (`uaA` → `uaB`): in light appearance from primary to secondary, in dark appearance from the light primary to a related tone. Sylvra's green → turquoise is not used: it would sit too close to the AI gradient's teal.
+- Blue, violet and teal stay reserved for the AI accent: no theme uses them as its primary colour (Amber's night blue is a surface, never a marker).
 
 ### 3.6 Status colours
 
@@ -118,17 +120,20 @@ Warning and critical are shared by all themes and muted, never neon: warning `#E
 
 ## 4. App icon
 
-![App icon reference from the earlier name Arbra](design/app-icon-reference.png)
+- **One icon**, independent of the active theme. No theme variants, no recoloured Dock icon, no alternate icons on iOS. The system's light, dark, tinted and clear variants come from Icon Composer.
+- **Material:** frosted glass and gold, as Sylvra; the background in Terracotta's ink (`#222C4A` → `#0A0E1A`) with a warm glow, gold `#E2B44F` → `#F7DC86` → `#FFF1BF`.
+- **Motif: the AI assistant.** The profile of a woman with long hair, facing right, in frosted glass; a thick thread of polished gold runs through her hair like a line of thought and ends in a four-pointed golden spark in front of her forehead. Mina means *remembering, thinking of something* (Middle High German *Minne*): an assistant who thinks along.
+  - Face and neck are a lighter, warmer glass than the hair, so the hair frames the face; a hint of the shoulder makes it a portrait, not a mannequin bust.
+  - Small sizes: at 32 px head, hair, gold thread and spark read clearly; at 16 px a profile with long hair and a warm gold line remains, the spark becomes a point of light (`design/app-icon-small-sizes.png`).
+  - Ruled out on the way: reminder knot, bookmark, dew on a leaf, brain, sunrise, bud, amber drop (too generic or not recognisable when small); a bun with a cut-off neck (looked like a mannequin); a bob.
 
-> **To be redesigned for Mina.** The reference below was made for the project's earlier name *Arbra* (Latin *arbor*, tree), hence the tree. The colours, the material (frosted glass and gold, as Sylvra) and the steps to the real icon stay; the motif is open.
+![App icon reference](design/app-icon-reference.png)
 
-- **One icon in Moss**, independent of the active theme. No theme variants, no recoloured Dock icon, no alternate icons on iOS. The system's light, dark, tinted and clear variants come from Icon Composer.
-- **Motif:** a deciduous tree, a linden or young oak: one calm canopy of frosted glass, the trunk and branches in polished gold that continue inside the canopy like the veins of a leaf. It was meant as the sibling of Sylvra's violet leaf with its golden vein.
-- **Colours:** canopy around `#99CBA6`, background `#2C4E3D` → `#05120C` (Moss dark), gold `#E2B44F` → `#F7DC86` → `#FFF1BF` (as Sylvra).
-- **The image is a reference, not the final icon.** It was generated with image models and recoloured to Moss. For the real icon:
-  1. Check it at 32 and 16 px: canopy and golden trunk must stay recognisable.
-  2. Redraw it as vector layers, like Sylvra's `leaf.svg` and `vein.svg`: the canopy as one shape, trunk and veins as another. Soften the deep notch on the left of the canopy.
-  3. Build it in Icon Composer (`App/AppIcon.icon`): the canopy as a glass layer with translucency, specular highlight and neutral shadow; the gold as its own layer with specular highlight and layer-colour shadow.
+- **The image is a reference, not the final icon.** It was generated with an image model (ChatGPT) from the prompts and refinements in this order: glass profile with gold thread and spark; thicker gold, simpler glass, figure inside the 80 % safe area; long hair with a hairline, a defined end and a shoulder hint.
+- **From reference to icon:**
+  1. The layers, aligned to the reference (1024 px, transparent): `design/icon-layers/glass.png` (hair, face, neck, shoulder), `gold.png` (thread and spark), `background.png` (ink with a warm glow). The glass is nearly opaque on purpose — Icon Composer adds translucency; the shoulder is cut hard at the bottom and still needs a soft fade.
+  2. Redraw them as vector layers, like Sylvra's `leaf.svg` and `vein.svg`: hair, face and neck as glass shapes, thread and spark as gold.
+  3. Build it in Icon Composer (`App/AppIcon.icon`): the glass layer with translucency, specular highlight and neutral shadow; the gold as its own layer with specular highlight and layer-colour shadow.
 
 ## 5. Typography and iconography
 

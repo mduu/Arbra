@@ -47,7 +47,7 @@ Every file Mina keeps in the iCloud container, with an example. Product rules be
 ```markdown
 ---
 format: 1
-theme: moss
+theme: terracotta
 done-retention-months: 4
 minutes-retention-months: 0
 contexts: [m9e2t4hb]

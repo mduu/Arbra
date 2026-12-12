@@ -37,8 +37,8 @@ Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a
 ```
 App/                          macOS app target: @main, scenes, menu bar extra, composition root, routing
 Packages/MinaKit/Sources/
-  MinaCore/                  Shared domain models and protocols (no UI, no I/O)
-  MinaStore/                 The one core: file formats, in-memory index, file watching, write paths
+  MinaCore/                   Shared domain models and protocols (no UI, no I/O)
+  MinaStore/                  The one core: file formats, in-memory index, file watching, write paths
   Platform/                   Shared infrastructure: ProcessRunner, PTY, GitRunner, Keychain, iCloud container access,
                               notifications, calendar (EventKit) …
   DesignSystem/               Themes and colour tokens, typography, animations, AI and user accents, shared components
@@ -46,8 +46,8 @@ Packages/MinaKit/Sources/
   Feature<Name>/              One slice per topic: Tasks, Lists, Planning, Context, Knowledge, Sessions, Automations,
                               Hosts, Activity, Settings, Updates
     Screens/ Views/ ViewModels/ Domain/ Services/ Adapters/
-  MinaHelper/                Background helper for automation runs (thin main)
-  MinaCLI/                   The `mina` command line tool: CLI, `mina mcp`, `mina hook` (thin main)
+  MinaHelper/                 Background helper for automation runs (thin main)
+  MinaCLI/                    The `mina` command line tool: CLI, `mina mcp`, `mina hook` (thin main)
 ```
 
 Rules:

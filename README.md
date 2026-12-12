@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="specs/design/app-icon-reference.png" alt="App icon reference (from the earlier name, to be redesigned)" width="160">
+  <img src="specs/design/app-icon-reference.png" alt="Mina app icon (reference)" width="160">
 </p>
 
 <h1 align="center">Mina</h1>
@@ -29,7 +29,7 @@ Mina is a native macOS app for **tasks with structure**, **knowledge that agents
 - **Explorable.** Few concepts, every action visible, safe to try: you learn Mina by looking around, without a manual.
 - **Fast and light.** Native, instant, and easy on memory and battery.
 - **Nothing runs unseen.** Every running session and automation is visible in the menu bar and can be stopped with one click.
-- **Beautiful.** Six themes in light and dark, AI content always marked.
+- **Beautiful.** Three themes in light and dark (Terracotta, Amber, Gold), AI content always marked.
 
 ## Status
 
