@@ -58,40 +58,47 @@ struct MobileDestination: View {
     }
 }
 
-/// Tasks in sections, with a capture field when the list takes new tasks.
+/// Tasks in sections on the theme's surface, rows on cards; ticking off gives a light haptic tap.
 struct MobileTaskList: View {
     let model: MobileModel
     let title: String
     let sections: [TaskSection]
     let addTo: ListRef?
-    @State private var newTask = ""
+    @State private var ticks = 0
+    @Environment(\.minaPalette) private var palette
 
     var body: some View {
         List {
-            if let addTo {
-                TextField("New task", text: $newTask)
-                    .onSubmit {
-                        model.quickAdd(newTask, to: addTo)
-                        newTask = ""
-                    }
-            }
             ForEach(sections) { section in
-                Section(section.title ?? "") {
+                Section {
                     ForEach(section.tasks) { task in
                         NavigationLink(value: MobileRoute.task(task.id)) {
-                            TaskRow(task: task, status: model.statuses[task.id]) { model.toggle(task) }
+                            TaskRow(task: task, status: model.statuses[task.id]) {
+                                ticks += 1
+                                withAnimation(.snappy) { model.toggle(task) }
+                            }
                         }
+                        .listRowBackground(palette.elevated)
                         .swipeActions {
                             Button("Delete", role: .destructive) { model.delete(task) }
                         }
                     }
+                } header: {
+                    if let title = section.title {
+                        Text(title).font(.footnote.weight(.semibold)).foregroundStyle(palette.text2)
+                    }
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(palette.surface)
+        .sensoryFeedback(.success, trigger: ticks)
+        .contentMargins(.bottom, 80, for: .scrollContent)
         .overlay {
-            if sections.allSatisfy(\.tasks.isEmpty), addTo == nil {
+            if sections.allSatisfy(\.tasks.isEmpty) {
                 ContentUnavailableView(
-                    "Nothing here", systemImage: "checklist", description: Text("Tasks with dates show up here."))
+                    "Nothing here", systemImage: "checklist",
+                    description: Text(addTo == nil ? "Tasks with dates show up here." : "Add the first task below."))
             }
         }
         .navigationTitle(title)

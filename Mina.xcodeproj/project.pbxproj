@@ -8,10 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		5A0000000000000000000020 /* MinaKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000030 /* MinaKit */; };
-		5A0000000000000000000091 /* MinaMobileKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000092 /* MinaMobileKit */; };
 		5A0000000000000000000070 /* MinaHelperKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000071 /* MinaHelperKit */; };
 		5A0000000000000000000072 /* MinaHelper in Copy Helper */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000073 /* MinaHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		5A0000000000000000000074 /* com.marcduerst.mina.helper.plist in Copy Launch Agent */ = {isa = PBXBuildFile; fileRef = 5A0000000000000000000075 /* com.marcduerst.mina.helper.plist */; };
+		5A0000000000000000000091 /* MinaMobileKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A0000000000000000000092 /* MinaMobileKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,9 +51,9 @@
 
 /* Begin PBXFileReference section */
 		5A0000000000000000000002 /* Mina.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mina.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		5A0000000000000000000093 /* MinaMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MinaMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000073 /* MinaHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = MinaHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A0000000000000000000075 /* com.marcduerst.mina.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = com.marcduerst.mina.helper.plist; sourceTree = "<group>"; };
+		5A0000000000000000000093 /* MinaMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MinaMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -62,14 +62,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
-		5A0000000000000000000094 /* AppIOS */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AppIOS;
-			sourceTree = "<group>";
-		};
 		5A0000000000000000000079 /* Helper */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Helper;
+			sourceTree = "<group>";
+		};
+		5A0000000000000000000094 /* AppIOS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppIOS;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -83,19 +83,19 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5A0000000000000000000095 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				5A0000000000000000000091 /* MinaMobileKit in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		5A0000000000000000000081 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				5A0000000000000000000070 /* MinaHelperKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A0000000000000000000095 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A0000000000000000000091 /* MinaMobileKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

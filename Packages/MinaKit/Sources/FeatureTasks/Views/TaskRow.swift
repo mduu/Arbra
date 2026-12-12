@@ -1,3 +1,4 @@
+import DesignSystem
 import MinaCore
 import SwiftUI
 
@@ -16,45 +17,73 @@ public struct TaskRow: View {
         self.onToggle = onToggle
     }
 
+    @Environment(\.minaPalette) private var palette
+
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Button(action: onToggle) {
                 Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(task.isDone ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(task.isDone ? palette.primary : Color.secondary)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
             .help(task.isDone ? "Mark as not done" : "Mark as done")
             .accessibilityLabel(task.isDone ? "Done" : "Not done")
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(task.title)
-                    .strikethrough(task.isDone)
-                    .foregroundStyle(task.isDone ? .secondary : .primary)
-                let details = [listName, stepSummary, task.estimate?.text, task.repeatRule.map { _ in "repeats" }]
-                    .compactMap { $0 }
-                if !details.isEmpty {
-                    Text(details.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+            #if os(iOS)
+                // Narrow screens: the title gets the whole width, state and dates go below it.
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    HStack(spacing: 8) {
+                        meta
+                        details
+                    }
                 }
-            }
-            Spacer(minLength: 8)
-            if let status {
-                StatusChip(status: status)
-            }
-            if task.flagged {
-                Image(systemName: "flag.fill").foregroundStyle(.orange).help("Flagged")
-            }
-            if let start = task.start, task.due == nil, !task.isDone {
-                Text("Starts " + DueFormat.text(start)).font(.caption).foregroundStyle(.secondary)
-            }
-            if let due = task.due {
-                Text(DueFormat.text(due))
-                    .font(.caption)
-                    .foregroundStyle(DueFormat.isOverdue(due) && !task.isDone ? Color.red : Color.secondary)
-            }
+                Spacer(minLength: 0)
+            #else
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    details
+                }
+                Spacer(minLength: 8)
+                meta
+            #endif
         }
         .padding(.vertical, 3)
+    }
+
+    private var title: some View {
+        Text(task.title)
+            .strikethrough(task.isDone)
+            .foregroundStyle(task.isDone ? .secondary : .primary)
+    }
+
+    @ViewBuilder private var details: some View {
+        let details = [listName, stepSummary, task.estimate?.text, task.repeatRule.map { _ in "repeats" }].compactMap {
+            $0
+        }
+        if !details.isEmpty {
+            Text(details.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    /// State, flag and dates.
+    @ViewBuilder private var meta: some View {
+        if let status {
+            StatusChip(status: status)
+        }
+        if task.flagged {
+            Image(systemName: "flag.fill").font(.caption).foregroundStyle(palette.warning).help("Flagged")
+                .accessibilityLabel("Flagged")
+        }
+        if let start = task.start, task.due == nil, !task.isDone {
+            Text("Starts " + DueFormat.text(start)).font(.caption).foregroundStyle(.secondary)
+        }
+        if let due = task.due {
+            Text(DueFormat.text(due))
+                .font(.caption)
+                .foregroundStyle(DueFormat.isOverdue(due) && !task.isDone ? palette.critical : Color.secondary)
+        }
     }
 
     private var stepSummary: String? {
@@ -68,6 +97,7 @@ public struct TaskRow: View {
 /// as work without being loud (specs/ux_design.md §6); SwiftUI's effects follow Reduce Motion.
 struct StatusChip: View {
     let status: String
+    @Environment(\.minaPalette) private var palette
 
     var body: some View {
         HStack(spacing: 4) {
@@ -81,7 +111,7 @@ struct StatusChip: View {
         .font(.caption.weight(.semibold))
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(status == "Needs you" ? Color.orange.opacity(0.22) : Color.accentColor.opacity(0.16), in: .capsule)
+        .background(status == "Needs you" ? palette.warning.opacity(0.22) : palette.primary.opacity(0.16), in: .capsule)
         .help("State of the task's Claude Code session")
         .animation(.easeInOut(duration: 0.2), value: status)
     }
