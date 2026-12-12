@@ -24,3 +24,11 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 Decisions made while building without the product owner present. Revisit when convenient.
 
 - (none yet)
+
+## Decisions by the product owner (2026-12-12)
+
+- Build autonomously across milestones; commit and push on green; report at the end (rules in `AGENTS.md`, *Working autonomously*).
+- Order stays: tasks first (M1–M2b), then contexts, sessions, MCP, hosts, automations; the iOS app's code is built along and tested in the simulator.
+- Notes are edited as Markdown styled in place; Sylvra code is copied and adapted; UI in English only.
+- Work content may go into the personal iCloud; local contexts are not a priority.
+- Development uses a configurable data folder until the iCloud container is set up with Xcode's automatic signing.

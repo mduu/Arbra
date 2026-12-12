@@ -122,10 +122,26 @@ Run lint and the relevant tests before reporting a task as done. If you cannot r
 - PR validation runs on GitHub Actions (`.github/workflows/`) once there is code, as in Sylvra (`specs/architecture.md` §12). Keep it lean: no new workflows, triggers, matrix builds or artifact uploads without a clear reason.
 - Releases are built locally, not on CI.
 
+## Working autonomously
+
+The product owner wants agents to build Mina on their own, as far along the roadmap as possible. Agreed rules:
+
+- **Run on.** Build several milestones in a row; report at the end with what was built, what was decided on your own and what is blocked. Ask only for real product decisions.
+- **Blocked?** Work around it (a fake, a feature flag, another milestone), keep going and collect the blocker with a proposal for the next report.
+- **Check the UI for real.** Launching Mina and driving it with screenshots and clicks is allowed — Mina only, no other apps.
+- **Subagents and workflows** may be used freely when they speed up the work (parallel slices, independent reviews).
+- **Real Claude Code runs** for end-to-end checks: sparingly, short harmless prompts, the smallest model, in a throwaway repository. Unit tests keep using fakes.
+- **Signing:** Xcode's automatic signing with the user's team. Until the iCloud container works, Mina reads a configurable data folder (in development `~/Library/Application Support/Mina/dev`), with the same file formats.
+- **Builds:** signed and notarized test builds on iCloud Drive (`/new-version`) are allowed when useful; a GitHub release (`/publish-release`) only when the user asks.
+- **iOS app:** build and test it in the simulator; TestFlight and App Store Connect are set up together with the user.
+- **Dependencies:** packages by Apple (swift-markdown, swift-collections, swift-algorithms …) and very widely used ones may be added without asking; list each with its reason under *Tech stack*. Anything else: ask first.
+- **Sylvra:** copy and adapt what fits (self-update, terminal setup, usage rings, design system structure, scripts); no shared package.
+- **UI language:** English only in V1, prepared for localization (String Catalogs).
+
 ## Git workflow
 
 - Small, focused commits with imperative messages (`Add task list parser`).
-- Work happens on `main`. Do not commit or push unless asked.
+- Work happens on `main`. **Commit and push on your own** once a step is done and lint and the relevant tests are green; never push a red build.
 - Decisions you take on your own while building go into `specs/roadmap.md` (*Decisions taken autonomously*), so they can be revisited.
 - The repository is public: no names, internal systems or other details of the user's employer or colleagues.
 - Do not commit secrets, `.DS_Store`, `xcuserdata` or build products.

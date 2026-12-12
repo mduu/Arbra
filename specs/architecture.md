@@ -126,6 +126,9 @@ Every presentational view has a SwiftUI preview with fixture data.
 - **Stable IDs** per task, context, topic, automation and host; links between files use IDs, not titles or paths.
 - **Host-local state** stays in `~/Library/Application Support/Mina/` and never in iCloud: worktree registry, session registry and hook event logs, run logs, launch snapshot.
 
+- **Data root:** the iCloud container by default; a configurable folder for development and tests (`~/Library/Application Support/Mina/dev`) with the same layout, so the app is fully usable before the container is set up.
+- **Notes editor** (tasks, knowledge, meeting notes): a text editor that shows Markdown styled in place — headings, bold, links, checklists that can be ticked — while the text stays plain Markdown (TextKit 2). No WYSIWYG, no separate preview mode.
+
 ## 5. Agents and sessions
 
 ### 5.1 Agent providers
@@ -252,7 +255,5 @@ Taken over from Sylvra:
 
 ## 16. Open questions
 
-- **Markdown editor** for notes and knowledge: plain text with styling (TextKit 2) versus rich editing in SwiftUI; no WYSIWYG at the start.
 - Does the MCP Swift SDK ship a server-side HTTP transport, or does Mina add a small one with the Network framework?
 - **Time Sensitive** notifications (to break through a Focus for due heads-ups): is the entitlement available for Developer ID builds? To check in the developer portal.
-- Sharing code with Sylvra (updates, terminal setup, design system structure) as a common package, or copying it.
