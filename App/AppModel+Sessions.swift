@@ -355,4 +355,11 @@ extension AppModel {
     func setRemoteControl(_ on: Bool?) {
         perform { try await $0.setRemoteControl(on) }
     }
+
+    /// Whether the task's detail shows the terminal area: its session runs, is open in a window or can be resumed.
+    func hasSessionToShow(for taskID: ItemID) -> Bool {
+        guard let record = sessions.latest(of: taskID) else { return false }
+        return terminals.sessions.contains(record.id) || detachedTerminals.contains(record.id)
+            || ((record.state == .idle || record.state == .limited) && record.agentSessionID != nil)
+    }
 }

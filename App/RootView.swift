@@ -52,6 +52,30 @@ struct RootView: View {
         }
     }
 
+    private func taskDetail(
+        _ task: TaskItem, effective: [ContextResolver.Effective], hostLine: (host: String?, conflict: [String])
+    ) -> some View {
+        TaskDetailView(
+            task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: task.id),
+            onChange: { model.update($0) }, onMove: { model.move(task, to: $0) },
+            onDelete: {
+                model.delete(task)
+                model.selectedTaskID = nil
+            },
+            contextSection: {
+                EffectiveContextsView(
+                    entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
+                    hostConflict: hostLine.conflict,
+                    onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
+                    onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
+            }
+        )
+        .remoteControl(inherited: model.inheritedRemoteControl(of: task))
+        .scrollContentBackground(.hidden)
+        .background(palette.elevated)
+        .id(task.id)
+    }
+
     // MARK: Sidebar
 
     private var sidebar: some View {
@@ -238,28 +262,19 @@ struct RootView: View {
         } else if let task = model.selectedTask {
             let effective = model.snapshot.effectiveContexts(of: task)
             let hostLine = model.hostLine(effective)
-            VSplitView {
-                TaskDetailView(
-                    task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: task.id),
-                    onChange: { model.update($0) }, onMove: { model.move(task, to: $0) },
-                    onDelete: {
-                        model.delete(task)
-                        model.selectedTaskID = nil
-                    },
-                    contextSection: {
-                        EffectiveContextsView(
-                            entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
-                            hostConflict: hostLine.conflict,
-                            onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
-                            onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
-                    }
-                )
-                .remoteControl(inherited: model.inheritedRemoteControl(of: task))
-                .scrollContentBackground(.hidden)
-                .background(palette.elevated)
-                .id(task.id)
-                SessionPane(model: model, task: task)
-                    .frame(minHeight: 220, idealHeight: 380, maxHeight: .infinity)
+            // The terminal area only when the task has a session to show; otherwise the details get the height
+            // and the session bar sits below them.
+            if model.hasSessionToShow(for: task.id) {
+                VSplitView {
+                    taskDetail(task, effective: effective, hostLine: hostLine)
+                    SessionPane(model: model, task: task)
+                        .frame(minHeight: 220, idealHeight: 380, maxHeight: .infinity)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    taskDetail(task, effective: effective, hostLine: hostLine)
+                    SessionPane(model: model, task: task)
+                }
             }
         } else {
             ContentUnavailableView(
