@@ -48,7 +48,7 @@ public struct CalendarSettingsView: View {
                     HStack {
                         Toggle(isOn: Binding(get: { mine.contains(calendar.id) }, set: { onToggle(calendar.id, $0) })) {
                             HStack(spacing: 6) {
-                                Circle().fill(Color(hexString: calendar.colorHex)).frame(width: 9, height: 9)
+                                Circle().fill(Color(hex: calendar.colorHex) ?? .gray).frame(width: 9, height: 9)
                                 Text(calendar.title)
                                 Text(calendar.source + (calendar.isSubscribed ? " · subscribed" : "")).foregroundStyle(
                                     .secondary

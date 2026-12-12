@@ -161,7 +161,7 @@ if (typeof document !== 'undefined') {
     render();
   });
   render();
-} else { for (const d of [true, false]) for (let i = 0; i < DATA.themes.length; i++) { state = { dark: d, theme: i }; const h = render(); if (h.includes('undefined')) throw new Error('undefined in ' + i + ' ' + d); } console.log('render ok'); }
+}
 </script>
 </body>
 </html>

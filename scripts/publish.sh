@@ -38,7 +38,7 @@ trap 'rm -f "$NOTES"' EXIT
   echo "## Install"
   echo
   echo "Download **Mina-$VERSION.dmg**, open it and drag Mina into Applications."
-  echo "Needs the [GitHub CLI](https://cli.github.com) (\`gh auth login\`); the AI features need [Claude Code](https://docs.claude.com/en/docs/claude-code)."
+  echo "The AI features need [Claude Code](https://docs.claude.com/en/docs/claude-code)."
   echo
   if [[ -n "$PREVIOUS" ]]; then
     echo "## Changes since $PREVIOUS"

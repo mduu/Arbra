@@ -323,7 +323,7 @@ extension RootView {
 
     var calendarColors: [String: Color] {
         Dictionary(
-            model.calendars.map { ($0.id, Color(hexString: $0.colorHex)) }, uniquingKeysWith: { first, _ in first })
+            model.calendars.map { ($0.id, Color(hex: $0.colorHex) ?? .gray) }, uniquingKeysWith: { first, _ in first })
     }
 
     var listCounts: [ItemID: Int] {

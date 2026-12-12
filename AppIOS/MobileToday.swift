@@ -55,7 +55,8 @@ struct MobileToday: View {
     }
 
     private var colors: [String: Color] {
-        Dictionary(uniqueKeysWithValues: model.calendars.map { ($0.id, Color(hexString: $0.colorHex)) })
+        Dictionary(
+            model.calendars.map { ($0.id, Color(hex: $0.colorHex) ?? .gray) }, uniquingKeysWith: { first, _ in first })
     }
 }
 

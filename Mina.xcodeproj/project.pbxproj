@@ -426,6 +426,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = UYT5K989XD;
 				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_ENTITLEMENTS = Helper/MinaHelper.entitlements;
 				OTHER_CODE_SIGN_FLAGS = "--identifier com.marcduerst.mina.helper";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -439,6 +440,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = UYT5K989XD;
 				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_ENTITLEMENTS = Helper/MinaHelper.entitlements;
 				OTHER_CODE_SIGN_FLAGS = "--identifier com.marcduerst.mina.helper";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

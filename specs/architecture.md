@@ -148,7 +148,7 @@ protocol AgentProvider: Sendable {
 ```
 
 - V1: `ClaudeCodeProvider`. Capabilities are detected at runtime (`--version`, `--help`) instead of hardcoded flags.
-- A session gets: the worktree of its context's working repository, read access to further repositories (`--add-dir`), a session name from its task (`--name`), the Mina MCP server plus only the MCP servers its context names, the hooks (§5.2) and optionally Remote Control.
+- A session gets: the worktree of its context's working repository, read access to further repositories (`--add-dir`), a session name from its task (`--name`), the Mina MCP server plus only the MCP servers its context names, the hooks (§5.2) and optionally Remote Control. *(Planned: the limit to the context's MCP servers; as built, a session sees all of the user's MCP servers plus Mina's.)*
 - Claude is started by its resolved path, with an environment cleaned of variables from a Claude Code or tmux session Mina itself was started from.
 
 ### 5.2 Status: hooks and the session hub

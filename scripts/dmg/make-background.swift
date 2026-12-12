@@ -1,4 +1,4 @@
-// Renders the DMG window background (violet, large faint app icon, golden vein arrow to Applications).
+// Renders the DMG window background (the theme's ink, large faint app icon, ochre arrow to Applications).
 //   swift scripts/dmg/make-background.swift <AppIcon.png> <out-dir>   → background.png, background@2x.png
 // Layout (points, top-left origin) must match scripts/release.sh: window 660×430, icons at (165,180) and (495,180).
 import AppKit

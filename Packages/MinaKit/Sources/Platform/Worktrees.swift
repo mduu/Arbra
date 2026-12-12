@@ -82,28 +82,11 @@
         /// Runs git with an argument array (never a shell string) and returns its output.
         @discardableResult
         static func git(_ arguments: [String], in directory: URL) async throws -> String {
-            try await Task.detached {
-                let process = Process()
-                process.executableURL = URL(filePath: "/usr/bin/git")
-                process.arguments = arguments
-                process.currentDirectoryURL = directory
-                var environment = ProcessInfo.processInfo.environment
-                environment["GIT_TERMINAL_PROMPT"] = "0"
-                process.environment = environment
-                let output = Pipe()
-                let errors = Pipe()
-                process.standardOutput = output
-                process.standardError = errors
-                try process.run()
-                let data = output.fileHandleForReading.readDataToEndOfFile()
-                let errorData = errors.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                guard process.terminationStatus == 0 else {
-                    throw WorktreeError.git(
-                        String(decoding: errorData, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
-                }
-                return String(decoding: data, as: UTF8.self)
-            }.value
+            do {
+                return try await GitRunner().run(arguments, in: directory, environment: ["GIT_TERMINAL_PROMPT": "0"])
+            } catch GitError.failed(_, let message) {
+                throw WorktreeError.git(message)
+            }
         }
     }
 #endif

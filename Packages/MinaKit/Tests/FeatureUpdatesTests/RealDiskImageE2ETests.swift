@@ -4,7 +4,7 @@ import Testing
 @testable import FeatureUpdates
 
 /// Opt-in: the real installer on a real notarized disk image, e.g.
-/// `MINA_E2E_DMG=.build/release/Mina-0.5.35.dmg swift test --filter RealDiskImage` (codesign, spctl, hdiutil).
+/// `MINA_E2E_DMG=.build/release/Mina-0.1.3.dmg swift test --filter RealDiskImage` (codesign, spctl, hdiutil).
 struct RealDiskImageE2ETests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["MINA_E2E_DMG"] != nil))
     func preparesTheRealDiskImage() async throws {
