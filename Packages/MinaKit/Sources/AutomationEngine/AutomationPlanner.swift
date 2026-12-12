@@ -1,5 +1,6 @@
 import Foundation
 import MinaCore
+import MinaStore
 
 /// Decides which automations are due (pure, so the app and the helper agree and tests can pin the clock).
 public enum AutomationPlanner {
@@ -33,6 +34,21 @@ public enum AutomationPlanner {
             guard run.host == host, run.state == .running else { return false }
             guard let pid = run.pid else { return Date().timeIntervalSince(run.started) > 3600 }
             return !isAlive(pid)
+        }
+    }
+}
+
+extension AutomationPlanner {
+    /// Ends this host's runs left in *running* although their process is gone (Mina or the helper stopped mid-run),
+    /// so the automation is not blocked forever. Used by the helper on every pass and by the app at launch.
+    public static func endStaleRuns(in store: ContainerStore, runs: [AutomationRun], hostID: String) async {
+        for run in stale(runs, host: hostID, isAlive: { kill($0, 0) == 0 }) {
+            var ended = run
+            ended.state = .failed
+            ended.finished = Date()
+            ended.result =
+                run.result.isEmpty ? "The run ended without a result (Mina stopped during the run)." : run.result
+            try? await store.writeRun(ended, hostID: hostID)
         }
     }
 }

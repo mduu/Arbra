@@ -28,13 +28,29 @@ extension AppModel {
     /// for the next due run (no polling) and catches up a run missed while the Mac slept or Mina was closed.
     func scheduleAutomations(now: Date = Date()) {
         automationTimer?.cancel()
+        guard let host, let store else { return }
+        // Runs left in "running" by a crash would block their automation for good (the helper ends them too, but it
+        // may be off). Each is tried once per launch, so a write that keeps failing cannot loop.
+        let stale = AutomationPlanner.stale(snapshot.runs, host: host.id, isAlive: { kill($0, 0) == 0 })
+            .filter { !staleRunsTried.contains($0.id) }
+        if !stale.isEmpty {
+            staleRunsTried.formUnion(stale.map(\.id))
+            let runs = stale
+            Task {
+                await AutomationPlanner.endStaleRuns(in: store, runs: runs, hostID: host.id)
+                snapshot = await store.current
+                scheduleAutomations()
+            }
+            return
+        }
         guard !helperIsOn else { return }
+        let mine = AutomationEligibility.runnable(snapshot.automations, snapshot: snapshot, hostID: host.id)
         let running = Set(snapshot.runs.filter { $0.state == .running }.map(\.automation)).union(runningAutomations)
-        for automation in AutomationPlanner.due(snapshot.automations, runs: snapshot.runs, now: now)
+        for automation in AutomationPlanner.due(mine, runs: snapshot.runs, now: now)
         where !running.contains(automation.id) {
             runAutomation(automation)
         }
-        guard let date = AutomationPlanner.nextDue(snapshot.automations, after: now) else { return }
+        guard let date = AutomationPlanner.nextDue(mine, after: now) else { return }
         automationTimer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(1, date.timeIntervalSinceNow)))
             guard !Task.isCancelled, let self else { return }
@@ -52,6 +68,10 @@ extension AppModel {
 
     func runAutomation(_ automation: Automation) {
         guard !isRunning(automation.id), let store, let host else { return }
+        if let reason = AutomationEligibility.verdict(for: automation, snapshot: snapshot, hostID: host.id).reason {
+            errorMessage = "“\(automation.title)” does not run on this Mac. \(reason)"
+            return
+        }
         guard let claude = ClaudeLocator.find() else {
             errorMessage = "Claude Code was not found."
             return
@@ -67,7 +87,7 @@ extension AppModel {
                 await MainActor.run { self.snapshot = current }
             }
             runningAutomations.remove(automation.id)
-            automationFinished(automation, run: run)
+            if let run { automationFinished(automation, run: run) }
         }
     }
 
@@ -85,23 +105,34 @@ extension AppModel {
         }
     }
 
-    /// Continues a run as an interactive session in the app (`claude --resume`).
+    /// Continues a run as an interactive session in the app (`claude --resume`), in the folder the run worked in
+    /// (Claude Code keeps sessions per folder) and with Mina's MCP server.
     func continueRun(_ run: AutomationRun) {
-        guard let session = run.session, let claude = ClaudeLocator.find() else { return }
-        do {
-            let request = SessionHub.Request(
-                taskID: run.task, directory: FileManager.default.homeDirectoryForCurrentUser, prompt: "",
-                claude: claude,
-                resume: session)
-            let (record, launch) = try sessions.begin(request)
-            terminals.start(
-                id: record.id, executable: launch.executable, arguments: launch.arguments,
-                environment: launch.environment,
-                directory: launch.directory,
-                onExit: { [weak self] code in self?.sessions.ended(record.id, exitCode: code) })
-            reveal(run.task)
-        } catch {
-            errorMessage = "The run could not be continued: \(error)"
+        guard let session = run.session else {
+            errorMessage = "This run has no Claude Code session to continue."
+            return
+        }
+        guard let claude = ClaudeLocator.find() else {
+            errorMessage = "Claude Code was not found."
+            return
+        }
+        guard let host else { return }
+        let directory =
+            run.directory.map { URL(filePath: $0, directoryHint: .isDirectory) }
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        let mcp = mcpHost.flatMap { host in mcpURL.map { (host: host, url: $0) } }
+        Task {
+            let arguments = await AutomationJob.mcpArguments(
+                mcp: mcp, scope: CommandScope(taskID: run.task, hostID: host.id))
+            do {
+                let request = SessionHub.Request(
+                    taskID: run.task, directory: directory, prompt: "", claude: claude,
+                    extraArguments: arguments + Self.extraClaudeArguments, resume: session)
+                launch(try sessions.begin(request))
+                reveal(run.task)
+            } catch {
+                errorMessage = "The run could not be continued: \(error.localizedDescription)"
+            }
         }
     }
 

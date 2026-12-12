@@ -95,12 +95,14 @@ extension ContainerStore {
             let task = document.string("task").flatMap(ItemID.init),
             let started = document.string("started").flatMap(DateValue.init)?.date()
         else { return nil }
-        return AutomationRun(
+        var run = AutomationRun(
             id: id, automation: automation, task: task, started: started,
             finished: document.string("finished").flatMap(DateValue.init)?.date(),
             state: document.string("state").flatMap(SessionState.init(rawValue:)) ?? .failed,
             session: document.string("session"),
             result: document.body, pid: document.string("pid").flatMap { Int32($0) })
+        run.directory = document.string("directory")
+        return run
     }
 
     @discardableResult
@@ -139,6 +141,7 @@ extension ContainerStore {
         document.set("state", run.state.rawValue)
         document.set("session", run.session)
         document.set("pid", plain: run.state == .running ? run.pid.map(String.init) : nil)
+        document.set("directory", run.directory)
         document.body = run.result.isEmpty || run.result.hasSuffix("\n") ? run.result : run.result + "\n"
         try write(document, to: file)
         var stored = run

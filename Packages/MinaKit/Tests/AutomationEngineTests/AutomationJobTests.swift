@@ -1,0 +1,128 @@
+import Foundation
+import MinaCore
+import MinaStore
+import Synchronization
+import Testing
+
+@testable import AutomationEngine
+
+/// A runner that records what it was asked to run and returns a fixed result.
+final class FakeRunner: AutomationRunning, Sendable {
+    private let requests = Mutex<[AutomationRunner.Request]>([])
+
+    var recorded: [AutomationRunner.Request] { requests.withLock { $0 } }
+
+    func run(_ request: AutomationRunner.Request, onStart: @Sendable (Int32) async -> Void) async -> RunProgress {
+        requests.withLock { $0.append(request) }
+        await onStart(4242)
+        var progress = RunProgress()
+        progress.session = "session-1"
+        progress.result = "All quiet."
+        return progress
+    }
+}
+
+/// A worktree that is a fixed folder, or fails.
+struct FakeWorktrees: WorktreePreparing {
+    var folder = URL(filePath: "/tmp/mina-worktree", directoryHint: .isDirectory)
+    var failure: (any Error)?
+
+    func prepare(_ repository: RepositoryRef, taskID: ItemID, title: String) async throws -> URL {
+        if let failure { throw failure }
+        return folder
+    }
+}
+
+struct WorktreeFailed: Error {}
+
+struct AutomationJobTests {
+    let root = FileManager.default.temporaryDirectory.appending(
+        path: "mina-job-\(UUID().uuidString)", directoryHint: .isDirectory)
+
+    /// A container with one task in a context that names `contextHost`, allows running as given, and has a repository
+    /// unless `repository` is false.
+    func container(contextHost: String = "h1", allowed: Bool = true, repository: Bool = true) async throws
+        -> (ContainerStore, Automation)
+    {
+        func write(_ text: String, _ path: String) throws {
+            let url = root.appending(path: path)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        try write("---\nformat: 1\n---\n", "mina.md")
+        let repo = repository ? "repositories:\n  - path: /tmp/mina-source\n    working: true\n" : ""
+        try write(
+            "---\nid: s4c8r2tc\nname: Ops\nhost: \(contextHost)\nrun:\n  allowed: \(allowed)\n\(repo)---\n",
+            "contexts/ops-s4c8r2tc.md")
+        try write("---\nid: a3v7t9pk\ntitle: Check alerts\ncontexts: [s4c8r2tc]\n---\n", "inbox/check-a3v7t9pk.md")
+        let store = ContainerStore(layout: ContainerLayout(root: root))
+        _ = try await store.load()
+        let automation = Automation(
+            id: try #require(ItemID("r5j8d2nw")), title: "Alerts", task: try #require(ItemID("a3v7t9pk")),
+            schedule: Schedule(at: (8, 0)))
+        return (store, automation)
+    }
+
+    @Test func eligibilityNeedsThisHostAndRunAllowed() async throws {
+        let (store, automation) = try await container()
+        let snapshot = await store.current
+        #expect(AutomationEligibility.verdict(for: automation, snapshot: snapshot, hostID: "h1") == .allowed)
+        #expect(AutomationEligibility.verdict(for: automation, snapshot: snapshot, hostID: "h2") == .otherHost("h1"))
+        let (blocked, _) = try await container(allowed: false)
+        #expect(
+            AutomationEligibility.verdict(for: automation, snapshot: await blocked.current, hostID: "h1")
+                == .runNotAllowed)
+        var orphan = automation
+        orphan.task = ItemID.random()
+        #expect(AutomationEligibility.verdict(for: orphan, snapshot: snapshot, hostID: "h1") == .taskMissing)
+        #expect(AutomationEligibility.runnable([automation], snapshot: snapshot, hostID: "h2").isEmpty)
+    }
+
+    @Test func runsInTheWorktreeAndWritesTheRun() async throws {
+        let (store, automation) = try await container()
+        let runner = FakeRunner()
+        let job = AutomationJob(
+            store: store, hostID: "h1", claude: "/usr/bin/true", runner: runner, worktrees: FakeWorktrees())
+        let run = try #require(await job.run(automation))
+        #expect(run.state == .done)
+        #expect(run.directory == "/tmp/mina-worktree")
+        #expect(runner.recorded.first?.directory.path == "/tmp/mina-worktree")
+        let stored = try await store.load().runs.first { $0.id == run.id }
+        #expect(stored?.result == "All quiet.\n")
+        #expect(stored?.directory == "/tmp/mina-worktree")
+    }
+
+    /// Regression: a run on another host's task, or one its context does not allow, must not start at all.
+    @Test func otherHostNeverRuns() async throws {
+        let (store, automation) = try await container(contextHost: "h2")
+        let runner = FakeRunner()
+        let job = AutomationJob(
+            store: store, hostID: "h1", claude: "/usr/bin/true", runner: runner, worktrees: FakeWorktrees())
+        #expect(await job.run(automation) == nil)
+        #expect(runner.recorded.isEmpty)
+        #expect(try await store.load().runs.isEmpty)
+    }
+
+    /// Regression: a worktree that cannot be prepared fails the run instead of starting the agent in the home folder.
+    @Test func worktreeFailureFailsTheRun() async throws {
+        let (store, automation) = try await container()
+        let runner = FakeRunner()
+        let job = AutomationJob(
+            store: store, hostID: "h1", claude: "/usr/bin/true", runner: runner,
+            worktrees: FakeWorktrees(failure: WorktreeFailed()))
+        let run = try #require(await job.run(automation))
+        #expect(run.state == .failed)
+        #expect(run.result.contains("worktree"))
+        #expect(runner.recorded.isEmpty)
+    }
+
+    @Test func withoutRepositoryTheRunUsesTheHomeFolder() async throws {
+        let (store, automation) = try await container(repository: false)
+        let runner = FakeRunner()
+        let job = AutomationJob(
+            store: store, hostID: "h1", claude: "/usr/bin/true", runner: runner, worktrees: FakeWorktrees())
+        let run = try #require(await job.run(automation))
+        #expect(run.directory == FileManager.default.homeDirectoryForCurrentUser.path)
+    }
+}

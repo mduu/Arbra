@@ -23,21 +23,23 @@ public enum HelperMain {
         let store = ContainerStore(layout: ContainerLayout(root: root))
         do {
             let light = try await store.loadAutomationsOnly()
-            for run in AutomationPlanner.stale(light.runs, host: host.id, isAlive: { kill($0, 0) == 0 }) {
-                var ended = run
-                ended.state = .failed
-                ended.finished = Date()
-                ended.result =
-                    run.result.isEmpty ? "The run ended without a result (Mina's helper stopped)." : run.result
-                try? await store.writeRun(ended, hostID: host.id)
-            }
-            let due = AutomationPlanner.due(light.automations, runs: light.runs, now: Date())
+            await AutomationPlanner.endStaleRuns(in: store, runs: light.runs, hostID: host.id)
+            let now = Date()
+            var state = HelperState.load()
+            let due = state.unchecked(AutomationPlanner.due(light.automations, runs: light.runs, now: now), now: now)
             guard !due.isEmpty else { return 0 }
+            // Whether they may run here needs the contexts, so the whole container; then remember the ones that may
+            // not, so the next passes stay cheap until their next scheduled time.
+            let full = try await store.load()
+            let runnable = AutomationEligibility.runnable(due, snapshot: full, hostID: host.id)
+            state.remember(
+                notRunnable: due.filter { automation in !runnable.contains { $0.id == automation.id } }, now: now)
+            state.save()
+            guard !runnable.isEmpty else { return 0 }
             guard let claude = ClaudeLocator.find() else {
                 logger.error("Claude Code was not found; due automations wait")
                 return 1
             }
-            _ = try await store.load()
             let mcp = await startMCP(store: store)
             let runner = AutomationRunner()
             let stop = stopOnTerminate(runner)
@@ -45,8 +47,8 @@ public enum HelperMain {
             let job = AutomationJob(
                 store: store, hostID: host.id, claude: claude, extraArguments: configuration.claudeArguments,
                 runner: runner, mcp: mcp)
-            for automation in due {
-                let run = await job.run(automation)
+            for automation in runnable {
+                guard let run = await job.run(automation) else { continue }
                 await notify(automation: automation, run: run, store: store)
             }
             await mcp?.host.stop()
@@ -64,9 +66,23 @@ public enum HelperMain {
                 onAsk: { taskID, question in
                     let title = await store.current.task(taskID)?.title ?? "Question"
                     await post(title: title, body: question, taskID: taskID)
-                }))
+                },
+                meetings: { start, end in await meetings(from: start, to: end) }))
         guard let url = try? await host.start() else { return nil }
         return (host, url)
+    }
+
+    /// The meetings for `plan_read` (the briefing asks for them): this Mac's calendars that count as mine in Mina's
+    /// settings, if macOS lets the helper read the calendar; otherwise none.
+    private static func meetings(from start: Date, to end: Date) async -> [CalendarEvent] {
+        let source = EventKitCalendarSource()
+        guard await source.authorizationStatus() == .granted else {
+            logger.info("No calendar access for the helper; plan_read has no meetings")
+            return []
+        }
+        var mine = Set(UserDefaults(suiteName: "com.marcduerst.mina")?.stringArray(forKey: "myCalendars") ?? [])
+        if mine.isEmpty { mine = Set(await source.calendars().filter { !$0.isSubscribed }.map(\.id)) }
+        return await source.events(from: start, to: end, calendarIDs: mine).sorted { $0.start < $1.start }
     }
 
     /// launchd stops the helper with SIGTERM (the user switched it off): stop the agent with it.

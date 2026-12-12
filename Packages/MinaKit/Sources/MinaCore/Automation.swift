@@ -141,6 +141,8 @@ public struct AutomationRun: Identifiable, Hashable, Sendable {
     public var host: String?
     /// The agent's process id while it runs, so the app can stop a run the helper started.
     public var pid: Int32?
+    /// The folder the agent worked in, so "Continue as Session" resumes there (Claude Code keeps sessions per folder).
+    public var directory: String?
 
     public init(
         id: String, automation: ItemID, task: ItemID, started: Date, finished: Date? = nil,
