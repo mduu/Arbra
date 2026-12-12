@@ -26,6 +26,9 @@ enum TaskCodec {
             repeatRule: decodeRepeat(document.frontmatter["repeat"]),
             lastDone: document.string("last-done").flatMap(DateValue.init).map { $0.date() },
             meeting: decodeMeeting(document.frontmatter["meeting"]),
+            contexts: ContextChoice(
+                added: document.strings("contexts").compactMap(ItemID.init),
+                removed: document.strings("contexts-removed").compactMap(ItemID.init)),
             body: document.body)
     }
 
@@ -61,6 +64,8 @@ enum TaskCodec {
         if document.string("last-done").flatMap(DateValue.init).map({ $0.date() }) != task.lastDone {
             document.set("last-done", plain: task.lastDone.map { DateValue.moment($0).text() })
         }
+        document.set("contexts", strings: task.contexts.added.map(\.rawValue))
+        document.set("contexts-removed", strings: task.contexts.removed.map(\.rawValue))
         if decodeMeeting(document.frontmatter["meeting"]) != task.meeting {
             document.frontmatter["meeting"] = task.meeting.map(encodeMeeting)
         }
@@ -134,7 +139,10 @@ enum ListCodec {
         guard let id = document.string("id").flatMap(ItemID.init) else { return nil }
         return TaskList(
             id: id, title: document.string("title") ?? folder, group: document.string("group").flatMap(ItemID.init),
-            order: document.string("order"), folder: folder, body: document.body)
+            order: document.string("order"), folder: folder, body: document.body,
+            contexts: ContextChoice(
+                added: document.strings("contexts").compactMap(ItemID.init),
+                removed: document.strings("contexts-removed").compactMap(ItemID.init)))
     }
 
     static func encode(_ list: TaskList, into document: MarkdownDocument = MarkdownDocument()) -> MarkdownDocument {
@@ -143,6 +151,8 @@ enum ListCodec {
         document.set("title", list.title)
         document.set("group", list.group?.rawValue)
         document.set("order", list.order)
+        document.set("contexts", strings: list.contexts.added.map(\.rawValue))
+        document.set("contexts-removed", strings: list.contexts.removed.map(\.rawValue))
         document.body = list.body
         return document
     }
@@ -153,7 +163,9 @@ enum GroupCodec {
         guard let id = document.string("id").flatMap(ItemID.init), let title = document.string("title") else {
             return nil
         }
-        return ListGroup(id: id, title: title, order: document.string("order"))
+        return ListGroup(
+            id: id, title: title, order: document.string("order"),
+            contexts: document.strings("contexts").compactMap(ItemID.init))
     }
 
     static func encode(_ group: ListGroup, into document: MarkdownDocument = MarkdownDocument()) -> MarkdownDocument {
@@ -161,6 +173,7 @@ enum GroupCodec {
         document.set("id", group.id.rawValue)
         document.set("title", group.title)
         document.set("order", group.order)
+        document.set("contexts", strings: group.contexts.map(\.rawValue))
         return document
     }
 }

@@ -1,4 +1,5 @@
 import DesignSystem
+import FeatureKnowledge
 import FeatureLists
 import FeatureTasks
 import Foundation
@@ -19,6 +20,9 @@ final class AppModel {
         didSet { if oldValue != selection { selectedTaskID = nil } }
     }
     var selectedTaskID: ItemID?
+    var selectedContextID: ItemID?
+    var knowledgeSelection: KnowledgeSelection?
+    private(set) var host: HostIdentity?
     var showsLater = false
     var showsCommandPalette = false
 
@@ -58,6 +62,7 @@ final class AppModel {
             try await store.prepare()
             snapshot = try await store.load()
             let host = HostIdentity.current { ItemID.random().rawValue }
+            self.host = host
             try await store.writeHost(id: host.id, name: host.name)
         } catch {
             report(error)
@@ -74,13 +79,19 @@ final class AppModel {
         guard let value = arguments.first(where: { $0.hasPrefix("--select=") })?.dropFirst("--select=".count) else {
             return
         }
-        switch value {
-        case "inbox": selection = .inbox
-        case "today": selection = .today
-        case "scheduled": selection = .scheduled
-        case "needs-you": selection = .needsYou
-        case "": break
-        default: if let id = ItemID(String(value)) { selection = .list(id) }
+        let named: [Substring: SidebarItem] = [
+            "inbox": .inbox, "today": .today, "scheduled": .scheduled, "needs-you": .needsYou, "knowledge": .knowledge,
+            "contexts": .contexts,
+        ]
+        if let item = named[value] {
+            selection = item
+        } else if let id = ItemID(String(value)) {
+            selection = .list(id)
+        }
+        if let context = arguments.first(where: { $0.hasPrefix("--select-context=") })
+            .flatMap({ ItemID(String($0.dropFirst("--select-context=".count))) })
+        {
+            selectedContextID = context
         }
         if let task = arguments.first(where: { $0.hasPrefix("--select-task=") }).flatMap({
             ItemID(String($0.dropFirst("--select-task=".count)))
@@ -198,7 +209,7 @@ final class AppModel {
                     id: "\(bucket)", title: bucket.title,
                     tasks: sortedByDate(tasks.filter { rules.bucket($0) == bucket }, rules))
             }.filter { !$0.tasks.isEmpty }
-        case .needsYou, nil:
+        case .needsYou, .knowledge, .contexts, nil:
             return []
         }
     }

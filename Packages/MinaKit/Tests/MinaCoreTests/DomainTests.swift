@@ -57,3 +57,29 @@ struct FractionalIndexTests {
         #expect(Set(keys).count == keys.count)
     }
 }
+
+struct ContextResolverTests {
+    let a = ItemID("aaaaaaaa") ?? .random()
+    let b = ItemID("bbbbbbbb") ?? .random()
+    let c = ItemID("cccccccc") ?? .random()
+
+    @Test func lowerLevelsAddAndRemove() {
+        let effective = ContextResolver.resolve(
+            personal: [a], group: ContextChoice(added: [b]), list: ContextChoice(removed: [a]),
+            task: ContextChoice(added: [c, b]))
+        #expect(effective.map(\.id) == [b, c])
+        #expect(effective.map(\.origin) == [.group, .task])
+    }
+
+    @Test func hostOfTheLowestLevelWinsAndConflictsAreReported() {
+        let contexts = [
+            a: ContextItem(id: a, name: "A", host: "h1"), b: ContextItem(id: b, name: "B", host: "h2"),
+            c: ContextItem(id: c, name: "C", host: "h3"),
+        ]
+        let effective = ContextResolver.resolve(personal: [a], group: nil, list: ContextChoice(added: [b]), task: nil)
+        #expect(ContextResolver.host(of: effective, contexts: contexts).host == "h2")
+        let conflicting = ContextResolver.resolve(
+            personal: [], group: nil, list: ContextChoice(added: [b, c]), task: nil)
+        #expect(ContextResolver.host(of: conflicting, contexts: contexts).conflict == ["h2", "h3"])
+    }
+}

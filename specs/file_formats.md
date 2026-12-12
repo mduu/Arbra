@@ -10,6 +10,7 @@ Every file Mina keeps in the iCloud container, with an example. Product rules be
 - **File names are set once** at creation, from the title plus the ID (`clean-up-feed-tracking-7k3m9pqa.md`), and never renamed afterwards: renaming in iCloud risks conflicts. The `title` in the frontmatter is authoritative.
 - **One writer per file**: tasks, lists, contexts, knowledge and automations are written by the user (in the Mac or iOS app, or any editor). Everything a host writes lives under `hosts/<host-id>/`. Any device may create a new file.
 - **Agents propose**: what an agent adds to a task (notes, steps, links) or to knowledge lands in its host's files and shows in the task with the AI accent until the user accepts it into the task's own file.
+- **Valid YAML**: a value containing `: ` (colon and space) or starting with a special character must be quoted (`summary: "The domain: payments"`); Mina quotes such values itself. A file that is not valid YAML is shown as unreadable and never rewritten.
 - **Round-trip safe**: Mina keeps unknown frontmatter keys and their order, and never changes the body unless the user edits it. It writes the frontmatter in one canonical form: comments inside the frontmatter are not kept. Files edited by hand or by other tools stay valid.
 - **Nothing generated in the container**: indexes (for example the knowledge index) are built in memory and served through the app, the CLI and the MCP server.
 
@@ -215,7 +216,7 @@ We own the feed and its ranking. Pull requests need one review from the team.
 ---
 id: b9t4m6qz
 title: Payments
-summary: The payment domain my team owns: checkout, refunds, providers.
+summary: "The payment domain my team owns: checkout, refunds, providers."
 tags: [domain]
 ---
 ```

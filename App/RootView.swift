@@ -1,4 +1,6 @@
 import DesignSystem
+import FeatureContext
+import FeatureKnowledge
 import FeatureLists
 import FeaturePlanning
 import FeatureTasks
@@ -8,12 +10,13 @@ import SwiftUI
 /// The main window: sidebar, list and detail (specs/ux_design.md §2).
 struct RootView: View {
     @Bindable var model: AppModel
-    @Environment(\.minaPalette) private var palette
+    @Environment(\.minaPalette) var palette
     @State private var newListTitle = ""
     @State private var showsNewList = false
     @State private var newGroupTitle = ""
     @State private var showsNewGroup = false
     @State private var showsProblems = false
+    @State private var settingsTarget: SettingsTarget?
 
     var body: some View {
         NavigationSplitView {
@@ -22,9 +25,11 @@ struct RootView: View {
             content
         } detail: {
             detail
+                .navigationSplitViewColumnWidth(min: 380, ideal: 480)
         }
         .tint(palette.primary)
         .sheet(isPresented: $model.showsCommandPalette) { CommandPalette(model: model) }
+        .sheet(item: $settingsTarget) { target in ListSettingsSheet(model: model, target: target) }
         .alert(
             "Something went wrong",
             isPresented: Binding(get: { model.errorMessage != nil }, set: { _ in model.dismissError() })
@@ -45,7 +50,13 @@ struct RootView: View {
                 Label("Scheduled", systemImage: "calendar").tag(SidebarItem.scheduled)
                 Label("Inbox", systemImage: "tray").badge(openCount(.inbox)).tag(SidebarItem.inbox)
             }
-            ListSidebarSection(groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts)
+            ListSidebarSection(
+                groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts,
+                onListSettings: { settingsTarget = .list($0.id) }, onGroupSettings: { settingsTarget = .group($0.id) })
+            Section("More") {
+                Label("Knowledge", systemImage: "books.vertical").tag(SidebarItem.knowledge)
+                Label("Contexts", systemImage: "square.stack.3d.up").tag(SidebarItem.contexts)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(palette.sidebar)
@@ -112,22 +123,6 @@ struct RootView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var problemList: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Files Mina can't read").font(.headline)
-            Text("They stay untouched. Fix them in an editor; Mina picks up the change.")
-                .font(.callout).foregroundStyle(.secondary)
-            ForEach(model.snapshot.problems.keys.sorted { $0.path < $1.path }, id: \.self) { url in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(url.lastPathComponent).font(.callout.monospaced())
-                    Text(model.snapshot.problems[url] ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(3)
-                }
-            }
-        }
-        .padding(16)
-        .frame(width: 380, alignment: .leading)
-    }
-
     // MARK: Content
 
     @ViewBuilder private var content: some View {
@@ -168,13 +163,31 @@ struct RootView: View {
             taskSections(
                 title: "Scheduled", empty: "Tasks with a start or due date, by week.", symbol: "calendar",
                 showsLists: true)
+        case .knowledge:
+            KnowledgeOutlineView(
+                topics: model.snapshot.topics, selection: $model.knowledgeSelection, onAddTopic: { model.addTopic($0) },
+                onAddPage: { model.addPage($1, to: $0) }
+            )
+            .scrollContentBackground(.hidden)
+            .background(palette.surface)
+            .navigationTitle("Knowledge")
+            .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
+        case .contexts:
+            ContextListView(
+                contexts: model.snapshot.contexts, selection: $model.selectedContextID, hostNames: model.hostNames,
+                onAdd: { model.addContext($0) }
+            )
+            .scrollContentBackground(.hidden)
+            .background(palette.surface)
+            .navigationTitle("Contexts")
+            .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         case .needsYou, nil:
             ContentUnavailableView(
                 "Nothing needs you", systemImage: "exclamationmark.bubble",
                 description: Text("Sessions that wait for your answer show up here.")
             )
             .navigationTitle("Needs you")
-            .navigationSplitViewColumnWidth(min: 300, ideal: 400)
+            .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         }
     }
 
@@ -189,7 +202,7 @@ struct RootView: View {
         )
         .scrollContentBackground(.hidden)
         .background(palette.surface)
-        .navigationSplitViewColumnWidth(min: 300, ideal: 400)
+        .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         .navigationTitle(title)
         .toolbar {
             if let list, model.laterCount(in: list) > 0 {
@@ -212,13 +225,26 @@ struct RootView: View {
     // MARK: Detail
 
     @ViewBuilder private var detail: some View {
-        if let task = model.selectedTask {
+        if model.selection == .knowledge {
+            knowledgeDetail
+        } else if model.selection == .contexts {
+            contextDetail
+        } else if let task = model.selectedTask {
+            let effective = model.snapshot.effectiveContexts(of: task)
+            let hostLine = model.hostLine(effective)
             TaskDetailView(
                 task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: task.id),
                 onChange: { model.update($0) }, onMove: { model.move(task, to: $0) },
                 onDelete: {
                     model.delete(task)
                     model.selectedTaskID = nil
+                },
+                contextSection: {
+                    EffectiveContextsView(
+                        entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
+                        hostConflict: hostLine.conflict,
+                        onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
+                        onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
                 }
             )
             .scrollContentBackground(.hidden)
@@ -233,26 +259,29 @@ struct RootView: View {
     }
 
     // MARK: Counts
+}
 
-    private func openCount(_ list: ListRef) -> Int {
+/// Counts and colours for the sidebar and Today.
+extension RootView {
+    func openCount(_ list: ListRef) -> Int {
         model.snapshot.tasks(in: list).filter { !$0.isDone }.count
     }
 
-    private var todayCount: Int {
+    var todayCount: Int {
         let rules = PlanningRules()
         return model.snapshot.allTasks.filter(rules.isInToday).count
     }
 
-    private var plannedToday: Effort {
+    var plannedToday: Effort {
         let rules = PlanningRules()
         return rules.plannedEffort(model.snapshot.allTasks.filter(rules.isInToday))
     }
 
-    private var calendarColors: [String: Color] {
+    var calendarColors: [String: Color] {
         Dictionary(uniqueKeysWithValues: model.calendars.map { ($0.id, Color(hexString: $0.colorHex)) })
     }
 
-    private var listCounts: [ItemID: Int] {
+    var listCounts: [ItemID: Int] {
         Dictionary(uniqueKeysWithValues: model.snapshot.lists.map { ($0.id, openCount(.list($0.id))) })
     }
 }

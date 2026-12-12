@@ -22,6 +22,8 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
     public var lastDone: Date?
     /// Set when the task is a meeting note.
     public var meeting: MeetingLink?
+    /// Contexts added to and removed from the list's.
+    public var contexts: ContextChoice
     /// The Markdown body: notes and steps.
     public var body: String
 
@@ -29,7 +31,7 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
         id: ItemID = .random(), title: String, created: Date = Date(), start: DateValue? = nil, due: DateValue? = nil,
         flagged: Bool = false, tags: [String] = [], order: String? = nil, run: Bool = false, done: Date? = nil,
         reminders: [Reminder] = [], estimate: Effort? = nil, repeatRule: RepeatRule? = nil, lastDone: Date? = nil,
-        meeting: MeetingLink? = nil, body: String = ""
+        meeting: MeetingLink? = nil, contexts: ContextChoice = ContextChoice(), body: String = ""
     ) {
         self.id = id
         self.title = title
@@ -46,6 +48,7 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
         self.repeatRule = repeatRule
         self.lastDone = lastDone
         self.meeting = meeting
+        self.contexts = contexts
         self.body = body
     }
 

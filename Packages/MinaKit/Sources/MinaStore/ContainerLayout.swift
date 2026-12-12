@@ -14,6 +14,17 @@ public struct ContainerLayout: Sendable, Equatable {
     public var lists: URL { root.appending(path: "lists", directoryHint: .isDirectory) }
     public var groups: URL { root.appending(path: "groups", directoryHint: .isDirectory) }
     public var hosts: URL { root.appending(path: "hosts", directoryHint: .isDirectory) }
+    public var contexts: URL { root.appending(path: "contexts", directoryHint: .isDirectory) }
+    public var knowledge: URL { root.appending(path: "knowledge", directoryHint: .isDirectory) }
+
+    public func topicFolder(_ folder: String) -> URL { knowledge.appending(path: folder, directoryHint: .isDirectory) }
+    public func topicSettings(_ folder: String) -> URL { topicFolder(folder).appending(path: "_topic.md") }
+    public func page(_ folder: String, _ fileName: String) -> URL {
+        topicFolder(folder).appending(path: fileName + ".md")
+    }
+    public func memory(_ folder: String) -> URL {
+        topicFolder(folder).appending(path: "memory", directoryHint: .isDirectory)
+    }
 
     public func listFolder(_ folder: String) -> URL { lists.appending(path: folder, directoryHint: .isDirectory) }
     public func listSettings(_ folder: String) -> URL { listFolder(folder).appending(path: "_list.md") }

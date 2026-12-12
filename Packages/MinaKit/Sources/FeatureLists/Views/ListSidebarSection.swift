@@ -6,11 +6,19 @@ public struct ListSidebarSection: View {
     let groups: [ListGroup]
     let lists: [TaskList]
     let counts: [ItemID: Int]
+    let onListSettings: (TaskList) -> Void
+    let onGroupSettings: (ListGroup) -> Void
 
-    public init(groups: [ListGroup], lists: [TaskList], counts: [ItemID: Int]) {
+    public init(
+        groups: [ListGroup], lists: [TaskList], counts: [ItemID: Int],
+        onListSettings: @escaping (TaskList) -> Void = { _ in },
+        onGroupSettings: @escaping (ListGroup) -> Void = { _ in }
+    ) {
         self.groups = groups
         self.lists = lists
         self.counts = counts
+        self.onListSettings = onListSettings
+        self.onGroupSettings = onGroupSettings
     }
 
     public var body: some View {
@@ -21,12 +29,15 @@ public struct ListSidebarSection: View {
             }
         }
         ForEach(groups) { group in
-            Section(group.title) {
+            Section {
                 let members = lists.filter { $0.group == group.id }
                 if members.isEmpty {
                     Text("No lists yet").foregroundStyle(.secondary).font(.callout)
                 }
                 ForEach(members) { row($0) }
+            } header: {
+                Text(group.title)
+                    .contextMenu { Button("Group Settings…") { onGroupSettings(group) } }
             }
         }
     }
@@ -35,6 +46,7 @@ public struct ListSidebarSection: View {
         Label(list.title, systemImage: "list.bullet")
             .badge(counts[list.id] ?? 0)
             .tag(SidebarItem.list(list.id))
+            .contextMenu { Button("List Settings…") { onListSettings(list) } }
     }
 }
 
@@ -45,6 +57,8 @@ public enum SidebarItem: Hashable, Sendable {
     case scheduled
     case inbox
     case list(ItemID)
+    case knowledge
+    case contexts
 }
 
 #Preview {

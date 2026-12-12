@@ -11,7 +11,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M1 | Walking skeleton: Mac and iOS app read and write lists in the iCloud container; a Mac picks up a task marked to run and writes its status | 🚧 Mac: done; iOS app moved to M8, pickup to M6 |
 | M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ✅ (styled Markdown editor follows) |
 | M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | 🚧 notifications, calendars, Today with meetings, meeting notes done; meetings in Scheduled follow |
-| M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ⏳ |
+| M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ✅ |
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ⏳ |
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ⏳ |
 | M6 | Hosts: host files, pickup rules, *Hosts* view | ⏳ |
@@ -37,6 +37,9 @@ Decisions made while building without the product owner present. Revisit when co
 - **First run of the calendar:** every calendar that is not a subscription counts as *mine* until the user picks in Settings.
 - **Note edits are written after 0.6 s of no typing**, not on every key (the watcher would reload on every keystroke otherwise).
 - **`--demo-calendar`** uses a fake calendar with a demo day of meetings and a fake notification scheduler.
+- **Contexts and Knowledge are sidebar entries** under *More*; list and group settings (name, contexts) open from the context menu of a list or a group header; the personal context is picked in Settings.
+- **Hosts a context can name:** only this Mac until M6 adds the others from their host files.
+- **Memory entries show with the AI accent** (sessions write them, product rule 9); the first repository added becomes the working one.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

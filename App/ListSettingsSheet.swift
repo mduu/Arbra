@@ -1,0 +1,100 @@
+import FeatureContext
+import MinaCore
+import SwiftUI
+
+/// What the settings sheet edits.
+enum SettingsTarget: Identifiable, Hashable {
+    case list(ItemID)
+    case group(ItemID)
+
+    var id: String {
+        switch self {
+        case .list(let id): "list-\(id)"
+        case .group(let id): "group-\(id)"
+        }
+    }
+}
+
+/// Settings of a list or a group: name and contexts (lists inherit the group's, specs/projectidea.md §5.2).
+struct ListSettingsSheet: View {
+    let model: AppModel
+    let target: SettingsTarget
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Form {
+                Section {
+                    TextField("Name", text: $title).onSubmit(save)
+                }
+                Section("Contexts") { contexts }
+            }
+            .formStyle(.grouped)
+            HStack {
+                Spacer()
+                Button("Done") {
+                    save()
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+            .padding(16)
+        }
+        .frame(width: 460, height: 420)
+        .onAppear { title = currentTitle }
+    }
+
+    @ViewBuilder private var contexts: some View {
+        switch target {
+        case .list(let id):
+            if let list = model.snapshot.list(id) {
+                let effective = model.snapshot.effectiveContexts(of: .list(id))
+                let hostLine = model.hostLine(effective)
+                EffectiveContextsView(
+                    entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
+                    hostConflict: hostLine.conflict,
+                    onAdd: { model.setContexts(AppModel.adding($0, to: list.contexts), of: list) },
+                    onRemove: { model.setContexts(AppModel.removing($0, from: list.contexts), of: list) })
+                Text("Tasks of this list inherit these contexts.").font(.caption).foregroundStyle(.secondary)
+            }
+        case .group(let id):
+            if let group = model.snapshot.group(id) {
+                EffectiveContextsView(
+                    entries: model.entries(group.contexts.map { ContextResolver.Effective(id: $0, origin: .group) }),
+                    available: model.contextChoices,
+                    onAdd: { contextID in
+                        var updated = group
+                        if !updated.contexts.contains(contextID) { updated.contexts.append(contextID) }
+                        model.update(updated)
+                    },
+                    onRemove: { contextID in
+                        var updated = group
+                        updated.contexts.removeAll { $0 == contextID }
+                        model.update(updated)
+                    })
+                Text("Every list of this group inherits these contexts.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var currentTitle: String {
+        switch target {
+        case .list(let id): model.snapshot.list(id)?.title ?? ""
+        case .group(let id): model.snapshot.group(id)?.title ?? ""
+        }
+    }
+
+    private func save() {
+        guard title != currentTitle else { return }
+        switch target {
+        case .list(let id):
+            if let list = model.snapshot.list(id) { model.rename(list, to: title) }
+        case .group(let id):
+            if var group = model.snapshot.group(id), !title.trimmingCharacters(in: .whitespaces).isEmpty {
+                group.title = title.trimmingCharacters(in: .whitespaces)
+                model.update(group)
+            }
+        }
+    }
+}

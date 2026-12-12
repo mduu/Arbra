@@ -1,0 +1,165 @@
+import AppKit
+import FeatureContext
+import FeatureKnowledge
+import Foundation
+import MinaCore
+import MinaStore
+
+/// Contexts and knowledge (specs/projectidea.md §5.2, §5.5).
+extension AppModel {
+    // MARK: Contexts
+
+    var selectedContext: ContextItem? { selectedContextID.flatMap(snapshot.context) }
+
+    func addContext(_ name: String) {
+        perform { store in
+            let context = try await store.addContext(name: name)
+            await MainActor.run { self.selectedContextID = context.id }
+        }
+    }
+
+    func update(_ context: ContextItem) {
+        perform { try await $0.update(context) }
+    }
+
+    func deleteContext(_ context: ContextItem) {
+        selectedContextID = nil
+        perform { try await $0.deleteContext(context.id) }
+    }
+
+    /// Adds a local repository to a context with the folder picker.
+    func addLocalRepository(to context: ContextItem) {
+        guard let path = Self.pick(directories: true) else { return }
+        var updated = context
+        updated.repositories.append(RepositoryRef(path: path, working: context.repositories.isEmpty))
+        update(updated)
+    }
+
+    /// References a document in a context with the file picker; the file stays where it is.
+    func addDocument(to context: ContextItem) {
+        guard let path = Self.pick(directories: false) else { return }
+        var updated = context
+        updated.documents.append(path)
+        update(updated)
+    }
+
+    private static func pick(directories: Bool) -> String? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = directories
+        panel.canChooseFiles = !directories
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        return (url.path as NSString).abbreviatingWithTildeInPath
+    }
+
+    /// The hosts a context can name: this Mac for now (others follow with M6).
+    var hostChoices: [HostChoice] {
+        host.map { [HostChoice(id: $0.id, name: $0.name)] } ?? []
+    }
+
+    var hostNames: [String: String] {
+        Dictionary(uniqueKeysWithValues: hostChoices.map { ($0.id, $0.name) })
+    }
+
+    var contextChoices: [(id: ItemID, name: String)] {
+        snapshot.contexts.map { ($0.id, $0.name) }
+    }
+
+    func entries(_ effective: [ContextResolver.Effective]) -> [EffectiveContextEntry] {
+        effective.compactMap { item in
+            snapshot.context(item.id).map { EffectiveContextEntry(id: item.id, name: $0.name, origin: item.origin) }
+        }
+    }
+
+    func hostLine(_ effective: [ContextResolver.Effective]) -> (host: String?, conflict: [String]) {
+        let contexts = Dictionary(uniqueKeysWithValues: snapshot.contexts.map { ($0.id, $0) })
+        let result = ContextResolver.host(of: effective, contexts: contexts)
+        return (result.host.map { hostNames[$0] ?? $0 }, result.conflict.map { hostNames[$0] ?? $0 })
+    }
+
+    /// Adds a context at a level: undoes a removal there, else adds it.
+    static func adding(_ id: ItemID, to choice: ContextChoice) -> ContextChoice {
+        var choice = choice
+        if choice.removed.contains(id) {
+            choice.removed.removeAll { $0 == id }
+        } else if !choice.added.contains(id) {
+            choice.added.append(id)
+        }
+        return choice
+    }
+
+    /// Removes a context at a level: drops its own addition, else records the removal of an inherited one.
+    static func removing(_ id: ItemID, from choice: ContextChoice) -> ContextChoice {
+        var choice = choice
+        if choice.added.contains(id) {
+            choice.added.removeAll { $0 == id }
+        } else if !choice.removed.contains(id) {
+            choice.removed.append(id)
+        }
+        return choice
+    }
+
+    func setContexts(_ choice: ContextChoice, of task: TaskItem) {
+        var updated = task
+        updated.contexts = choice
+        update(updated)
+    }
+
+    func setContexts(_ choice: ContextChoice, of list: TaskList) {
+        var updated = list
+        updated.contexts = choice
+        let final = updated
+        perform { try await $0.update(final) }
+    }
+
+    func rename(_ list: TaskList, to title: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        var updated = list
+        updated.title = title
+        let final = updated
+        perform { try await $0.update(final) }
+    }
+
+    func update(_ group: ListGroup) {
+        perform { try await $0.update(group) }
+    }
+
+    func setPersonalContexts(_ ids: [ItemID]) {
+        perform { try await $0.setPersonalContexts(ids) }
+    }
+
+    // MARK: Knowledge
+
+    func addTopic(_ title: String) {
+        perform { store in
+            let topic = try await store.addTopic(title: title)
+            await MainActor.run { self.knowledgeSelection = .topic(topic.id) }
+        }
+    }
+
+    func update(_ topic: KnowledgeTopic) {
+        perform { try await $0.update(topic) }
+    }
+
+    func addPage(_ title: String, to topicID: ItemID) {
+        perform { store in
+            let page = try await store.addPage(title: title, to: topicID)
+            await MainActor.run { self.knowledgeSelection = .page(topicID, page.fileName) }
+        }
+    }
+
+    func update(_ page: KnowledgePage, in topicID: ItemID) {
+        perform { try await $0.update(page, in: topicID) }
+    }
+
+    func deletePage(_ fileName: String, in topicID: ItemID) {
+        knowledgeSelection = .topic(topicID)
+        perform { try await $0.deletePage(fileName, in: topicID) }
+    }
+
+    func deleteMemory(_ fileName: String, in topicID: ItemID) {
+        knowledgeSelection = .topic(topicID)
+        perform { try await $0.deleteMemory(fileName, in: topicID) }
+    }
+}

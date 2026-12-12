@@ -13,6 +13,10 @@ public struct Snapshot: Sendable, Equatable {
     public var problems: [URL: String]
     /// The theme from `mina.md` (`terracotta`, `amber`, `gold`); nil if not set.
     public var theme: String?
+    /// The personal contexts from `mina.md`: the top of the inheritance.
+    public var personalContexts: [ItemID] = []
+    public var contexts: [ContextItem] = []
+    public var topics: [KnowledgeTopic] = []
 
     public init(
         groups: [ListGroup] = [], lists: [TaskList] = [], tasks: [ListRef: [TaskItem]] = [:],
@@ -45,6 +49,33 @@ public struct Snapshot: Sendable, Equatable {
     }
 
     public var allTasks: [TaskItem] { tasks.values.flatMap { $0 } }
+
+    public func context(_ id: ItemID) -> ContextItem? { contexts.first { $0.id == id } }
+
+    public func topic(_ id: ItemID) -> KnowledgeTopic? { topics.first { $0.id == id } }
+
+    public func group(_ id: ItemID) -> ListGroup? { groups.first { $0.id == id } }
+
+    /// The contexts in effect for a list (settings → group → list).
+    public func effectiveContexts(of list: ListRef) -> [ContextResolver.Effective] {
+        guard case .list(let id) = list, let list = self.list(id) else {
+            return ContextResolver.resolve(personal: personalContexts, group: nil, list: nil, task: nil)
+        }
+        let group = list.group.flatMap(self.group).map { ContextChoice(added: $0.contexts) }
+        return ContextResolver.resolve(personal: personalContexts, group: group, list: list.contexts, task: nil)
+    }
+
+    /// The contexts in effect for a task (settings → group → list → task).
+    public func effectiveContexts(of task: TaskItem) -> [ContextResolver.Effective] {
+        let listRef = listRef(of: task.id) ?? .inbox
+        var group: ContextChoice?
+        var listChoice: ContextChoice?
+        if case .list(let id) = listRef, let list = self.list(id) {
+            group = list.group.flatMap(self.group).map { ContextChoice(added: $0.contexts) }
+            listChoice = list.contexts
+        }
+        return ContextResolver.resolve(personal: personalContexts, group: group, list: listChoice, task: task.contexts)
+    }
 }
 
 extension Array where Element == TaskItem {

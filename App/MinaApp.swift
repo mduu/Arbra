@@ -123,6 +123,28 @@ private struct SettingsView: View {
                 .pickerStyle(.radioGroup)
                 Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
                     .font(.caption).foregroundStyle(.secondary)
+                Section("Personal context") {
+                    if model.snapshot.contexts.isEmpty {
+                        Text(
+                            "Create a context (for example “Me”: your role, tools and tone) under Contexts; "
+                                + "it can then apply to everything."
+                        )
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                    ForEach(model.snapshot.contexts) { context in
+                        Toggle(
+                            context.name,
+                            isOn: Binding(
+                                get: { model.snapshot.personalContexts.contains(context.id) },
+                                set: { isOn in
+                                    var ids = model.snapshot.personalContexts
+                                    if isOn { ids.append(context.id) } else { ids.removeAll { $0 == context.id } }
+                                    model.setPersonalContexts(ids)
+                                }))
+                    }
+                    Text("Every list and task inherits these; a list or task can remove them.").font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(24)
             .tabItem { Label("General", systemImage: "gearshape") }

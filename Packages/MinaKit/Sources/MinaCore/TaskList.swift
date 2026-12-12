@@ -15,10 +15,12 @@ public struct TaskList: Identifiable, Hashable, Sendable {
     public var folder: String
     /// Optional description (the body of `_list.md`).
     public var body: String
+    /// Contexts added to and removed from the group's.
+    public var contexts: ContextChoice
 
     public init(
         id: ItemID = .random(), title: String, group: ItemID? = nil, order: String? = nil, folder: String,
-        body: String = ""
+        body: String = "", contexts: ContextChoice = ContextChoice()
     ) {
         self.id = id
         self.title = title
@@ -26,6 +28,7 @@ public struct TaskList: Identifiable, Hashable, Sendable {
         self.order = order
         self.folder = folder
         self.body = body
+        self.contexts = contexts
     }
 }
 
@@ -34,10 +37,13 @@ public struct ListGroup: Identifiable, Hashable, Sendable {
     public var id: ItemID
     public var title: String
     public var order: String?
+    /// Contexts every list of the group inherits.
+    public var contexts: [ItemID]
 
-    public init(id: ItemID = .random(), title: String, order: String? = nil) {
+    public init(id: ItemID = .random(), title: String, order: String? = nil, contexts: [ItemID] = []) {
         self.id = id
         self.title = title
         self.order = order
+        self.contexts = contexts
     }
 }

@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="${1:-$PWD/.build/demo-container}"
 rm -rf "$ROOT"
-mkdir -p "$ROOT"/{inbox,groups,lists/team,lists/meetings,lists/mina,lists/household}
+mkdir -p "$ROOT"/{inbox,groups,contexts,knowledge/feed/memory,lists/team,lists/meetings,lists/mina,lists/household}
 
 today=$(date +%F)
 tomorrow=$(date -v+1d +%F)
@@ -21,6 +21,7 @@ file mina.md <<MD
 format: 1
 theme: terracotta
 done-retention-months: 4
+contexts: [m9e2t4hb]
 ---
 MD
 file groups/work-w3b6n8qd.md <<MD
@@ -28,7 +29,71 @@ file groups/work-w3b6n8qd.md <<MD
 id: w3b6n8qd
 title: Work
 order: a
+contexts: [c7w2k9pd]
 ---
+MD
+file contexts/work-c7w2k9pd.md <<MD
+---
+id: c7w2k9pd
+name: Work
+run:
+  allowed: false
+repositories:
+  - github: example/handbook
+---
+I work as a senior engineer. Use the team's tools; write in a friendly, short tone.
+MD
+file contexts/team-k2v8w1rd.md <<MD
+---
+id: k2v8w1rd
+name: Feed team
+repositories:
+  - github: example/feed-service
+    working: true
+  - github: example/shared-contracts
+knowledge: [b9t4m6qz]
+---
+We own the feed and its ranking. Pull requests need one review from the team.
+MD
+file contexts/me-m9e2t4hb.md <<MD
+---
+id: m9e2t4hb
+name: Me
+---
+Senior engineer. Tools: gh, Claude Code, a monitoring dashboard. Short answers, in English.
+MD
+file knowledge/feed/_topic.md <<MD
+---
+id: b9t4m6qz
+title: Feed
+summary: "The feed domain the team owns: ranking, tracking, experiments."
+tags: [domain]
+---
+MD
+file knowledge/feed/ranking.md <<MD
+---
+title: Ranking
+summary: How the feed is ranked and which signals feed into it.
+tags: [system]
+updated: $today
+---
+The ranking combines freshness, engagement and personal signals …
+MD
+file knowledge/feed/tracking.md <<MD
+---
+title: Tracking events
+summary: Which events the feed sends and who reads them.
+updated: $today
+---
+Impression and click events go to the analytics pipeline …
+MD
+file knowledge/feed/memory/$today-old-events.md <<MD
+---
+date: $today
+source: 7k3m9pqa
+summary: Two old tracking events are still read by the checkout; keep them until it migrates.
+---
+Found while cleaning up the tracking.
 MD
 file groups/private-p4t9k2mz.md <<MD
 ---
@@ -43,6 +108,7 @@ id: q4n2c7xe
 title: Team
 group: w3b6n8qd
 order: a
+contexts: [k2v8w1rd]
 ---
 MD
 file lists/meetings/_list.md <<MD

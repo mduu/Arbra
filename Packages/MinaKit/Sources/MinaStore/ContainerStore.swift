@@ -6,9 +6,11 @@ import Platform
 /// the MCP server all go through it. Every write keeps unknown frontmatter keys and the body untouched.
 public actor ContainerStore {
     public let layout: ContainerLayout
-    private let fileSystem: any FileSystem
-    private var snapshot = Snapshot()
-    private var documents: [URL: MarkdownDocument] = [:]
+    let fileSystem: any FileSystem
+    var snapshot = Snapshot()
+    var documents: [URL: MarkdownDocument] = [:]
+    var contextFiles: [ItemID: URL] = [:]
+    var groupFiles: [ItemID: URL] = [:]
 
     public init(layout: ContainerLayout, fileSystem: any FileSystem = CoordinatedFileSystem()) {
         self.layout = layout
@@ -45,10 +47,13 @@ public actor ContainerStore {
         documents = [:]
         if fileSystem.exists(layout.settingsFile), let settings = read(layout.settingsFile, into: &next) {
             next.theme = settings.string("theme")
+            next.personalContexts = settings.strings("contexts").compactMap(ItemID.init)
         }
+        try loadContextsAndKnowledge(into: &next)
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
                 next.groups.append(group)
+                groupFiles[group.id] = file
             }
         }
         next.groups.sort { ($0.order ?? "~", $0.title) < ($1.order ?? "~", $1.title) }
@@ -88,7 +93,7 @@ public actor ContainerStore {
         return tasks.sortedForList()
     }
 
-    private func read(_ file: URL, into next: inout Snapshot) -> MarkdownDocument? {
+    func read(_ file: URL, into next: inout Snapshot) -> MarkdownDocument? {
         do {
             let data = try fileSystem.read(file)
             let document = try MarkdownDocument(parsing: String(decoding: data, as: UTF8.self))
@@ -100,7 +105,7 @@ public actor ContainerStore {
         }
     }
 
-    private func markdownFiles(in folder: URL) throws -> [URL] {
+    func markdownFiles(in folder: URL) throws -> [URL] {
         try fileSystem.contents(of: folder).filter { $0.pathExtension == "md" && !fileSystem.isDirectory($0) }
     }
 
@@ -298,7 +303,7 @@ public actor ContainerStore {
         }
     }
 
-    private func write(_ document: MarkdownDocument, to file: URL) throws {
+    func write(_ document: MarkdownDocument, to file: URL) throws {
         try fileSystem.write(Data(try document.serialized().utf8), to: file)
         documents[file] = document
     }

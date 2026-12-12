@@ -3,13 +3,14 @@ import SwiftUI
 
 /// The detail of one task: title, steps, notes, dates, reminders, estimate, repetition, list (specs/ux_design.md §2).
 /// Pure: the task in, every change out through `onChange`; fields appear once set (explorable, ux_design §1).
-public struct TaskDetailView: View {
+public struct TaskDetailView<ContextSection: View>: View {
     let task: TaskItem
     let lists: [(ref: ListRef, title: String)]
     let currentList: ListRef?
     let onChange: (TaskItem) -> Void
     let onMove: (ListRef) -> Void
     let onDelete: () -> Void
+    let contextSection: ContextSection
 
     @State private var title = ""
     @State private var notes = ""
@@ -19,8 +20,10 @@ public struct TaskDetailView: View {
     public init(
         task: TaskItem, lists: [(ref: ListRef, title: String)], currentList: ListRef?,
         onChange: @escaping (TaskItem) -> Void,
-        onMove: @escaping (ListRef) -> Void, onDelete: @escaping () -> Void
+        onMove: @escaping (ListRef) -> Void, onDelete: @escaping () -> Void,
+        @ViewBuilder contextSection: () -> ContextSection
     ) {
+        self.contextSection = contextSection()
         self.task = task
         self.lists = lists
         self.currentList = currentList
@@ -82,6 +85,10 @@ public struct TaskDetailView: View {
                 dateRow("Due", value: task.due) { value in change { $0.due = value } }
                 remindersRow
                 repeatRow
+            }
+
+            if !(contextSection is EmptyView) {
+                Section("Context") { contextSection }
             }
 
             Section("Details") {
@@ -162,6 +169,45 @@ public struct TaskDetailView: View {
         }
     }
 
+    // MARK: Helpers
+
+    func change(_ edit: (inout TaskItem) -> Void) {
+        var updated = task
+        edit(&updated)
+        if updated != task { onChange(updated) }
+    }
+
+    private func reopened(_ task: TaskItem) -> TaskItem {
+        var task = task
+        task.done = nil
+        return task
+    }
+
+    private func commitTitle() {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != task.title else { return }
+        change { $0.title = trimmed }
+    }
+
+    private func syncFields() {
+        title = task.title
+        notes = task.body
+        estimateText = task.estimate?.text ?? ""
+        tagsText = task.tags.joined(separator: ", ")
+    }
+
+    static func describe(_ reminder: Reminder) -> String {
+        switch reminder {
+        case .at(let date): return DueFormat.text(date)
+        case .fromDue(0): return "At the due date"
+        case .fromStart(0): return "At the start"
+        case .fromDue(let seconds): return Effort.textForOffset(seconds) + " before due"
+        case .fromStart(let seconds): return Effort.textForOffset(seconds) + " before the start"
+        }
+    }
+}
+
+extension TaskDetailView {
     private var remindersRow: some View {
         LabeledContent("Reminders") {
             VStack(alignment: .trailing, spacing: 4) {
@@ -231,42 +277,18 @@ public struct TaskDetailView: View {
             }
         }
     }
+}
 
-    // MARK: Helpers
-
-    private func change(_ edit: (inout TaskItem) -> Void) {
-        var updated = task
-        edit(&updated)
-        if updated != task { onChange(updated) }
-    }
-
-    private func reopened(_ task: TaskItem) -> TaskItem {
-        var task = task
-        task.done = nil
-        return task
-    }
-
-    private func commitTitle() {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed != task.title else { return }
-        change { $0.title = trimmed }
-    }
-
-    private func syncFields() {
-        title = task.title
-        notes = task.body
-        estimateText = task.estimate?.text ?? ""
-        tagsText = task.tags.joined(separator: ", ")
-    }
-
-    static func describe(_ reminder: Reminder) -> String {
-        switch reminder {
-        case .at(let date): return DueFormat.text(date)
-        case .fromDue(0): return "At the due date"
-        case .fromStart(0): return "At the start"
-        case .fromDue(let seconds): return Effort.textForOffset(seconds) + " before due"
-        case .fromStart(let seconds): return Effort.textForOffset(seconds) + " before the start"
-        }
+extension TaskDetailView where ContextSection == EmptyView {
+    /// A detail without the context section (previews, tests).
+    public init(
+        task: TaskItem, lists: [(ref: ListRef, title: String)], currentList: ListRef?,
+        onChange: @escaping (TaskItem) -> Void,
+        onMove: @escaping (ListRef) -> Void, onDelete: @escaping () -> Void
+    ) {
+        self.init(
+            task: task, lists: lists, currentList: currentList, onChange: onChange, onMove: onMove, onDelete: onDelete,
+            contextSection: { EmptyView() })
     }
 }
 
