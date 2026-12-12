@@ -1,5 +1,6 @@
 import Foundation
 import MinaCore
+import Yams
 
 /// Maps documents to the domain models and back (`specs/file_formats.md` §3–§5).
 ///
@@ -20,6 +21,10 @@ enum TaskCodec {
             order: document.string("order"),
             run: document.bool("run") ?? false,
             done: document.string("done").flatMap(DateValue.init).map { $0.date() },
+            reminders: document.strings("remind").compactMap(Reminder.init),
+            estimate: document.string("estimate").flatMap(Effort.init),
+            repeatRule: decodeRepeat(document.frontmatter["repeat"]),
+            lastDone: document.string("last-done").flatMap(DateValue.init).map { $0.date() },
             body: document.body)
     }
 
@@ -43,8 +48,50 @@ enum TaskCodec {
         } else {
             document.set("done", nil)
         }
+        if task.reminders.map(\.text) != document.strings("remind").compactMap(Reminder.init).map(\.text) {
+            document.set("remind", strings: task.reminders.map(\.text))
+        }
+        if document.string("estimate").flatMap(Effort.init) != task.estimate {
+            document.set("estimate", plain: task.estimate?.text)
+        }
+        if decodeRepeat(document.frontmatter["repeat"]) != task.repeatRule {
+            document.frontmatter["repeat"] = task.repeatRule.map(encodeRepeat)
+        }
+        if document.string("last-done").flatMap(DateValue.init).map({ $0.date() }) != task.lastDone {
+            document.set("last-done", plain: task.lastDone.map { DateValue.moment($0).text() })
+        }
         document.body = task.body
         return document
+    }
+
+    static func decodeRepeat(_ node: Node?) -> RepeatRule? {
+        guard let mapping = node?.mapping, let every = mapping["every"]?.string,
+            let (count, unit) = RepeatRule.parseEvery(every)
+        else { return nil }
+        let on: [Int] =
+            mapping["on"]?.sequence?.compactMap { item in
+                if let text = item.string, let index = RepeatRule.weekdayNames.firstIndex(of: text.lowercased()) {
+                    return index + 1
+                }
+                return item.int
+            } ?? []
+        return RepeatRule(
+            count: count, unit: unit, on: on,
+            from: mapping["from"]?.string.flatMap(RepeatRule.Anchor.init) ?? .due,
+            until: mapping["until"]?.string.flatMap(DateValue.init))
+    }
+
+    static func encodeRepeat(_ rule: RepeatRule) -> Node {
+        var pairs: [(Node, Node)] = [(Node("every"), Node(rule.everyText))]
+        if !rule.on.isEmpty {
+            let items = rule.on.map { day in
+                rule.unit == .week && (1...7).contains(day) ? Node(RepeatRule.weekdayNames[day - 1]) : Node(String(day))
+            }
+            pairs.append((Node("on"), Node.sequence(Node.Sequence(items, .implicit, .flow))))
+        }
+        pairs.append((Node("from"), Node(rule.from.rawValue)))
+        if let until = rule.until { pairs.append((Node("until"), Node(until.text()))) }
+        return .mapping(Node.Mapping(pairs))
     }
 
     private static func setDate(_ document: inout MarkdownDocument, _ key: String, _ value: DateValue?) {

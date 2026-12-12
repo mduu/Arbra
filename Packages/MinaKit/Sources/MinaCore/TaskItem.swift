@@ -15,12 +15,18 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
     public var run: Bool
     /// When it was ticked off; nil while open.
     public var done: Date?
+    public var reminders: [Reminder]
+    public var estimate: Effort?
+    public var repeatRule: RepeatRule?
+    /// When a recurring task was last ticked off.
+    public var lastDone: Date?
     /// The Markdown body: notes and steps.
     public var body: String
 
     public init(
         id: ItemID = .random(), title: String, created: Date = Date(), start: DateValue? = nil, due: DateValue? = nil,
         flagged: Bool = false, tags: [String] = [], order: String? = nil, run: Bool = false, done: Date? = nil,
+        reminders: [Reminder] = [], estimate: Effort? = nil, repeatRule: RepeatRule? = nil, lastDone: Date? = nil,
         body: String = ""
     ) {
         self.id = id
@@ -33,10 +39,65 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
         self.order = order
         self.run = run
         self.done = done
+        self.reminders = reminders
+        self.estimate = estimate
+        self.repeatRule = repeatRule
+        self.lastDone = lastDone
         self.body = body
     }
 
     public var isDone: Bool { done != nil }
+
+    /// Ticks the task off. A recurring task moves to its next date instead (start and due keep their distance,
+    /// steps are unticked); past its `until`, it is done like any task.
+    public func completing(at now: Date, calendar: Calendar = .current) -> TaskItem {
+        var task = self
+        guard let rule = repeatRule else {
+            task.done = now
+            return task
+        }
+        let anchorValue = due ?? start
+        let reference: Date
+        switch rule.from {
+        case .due: reference = anchorValue?.date(in: calendar) ?? now
+        case .done: reference = anchorValue?.hasTime == true ? Self.moving(now, toTimeOf: anchorValue, calendar) : now
+        }
+        guard let next = rule.next(after: reference, calendar: calendar) else {
+            task.done = now
+            return task
+        }
+        if let until = rule.until, calendar.startOfDay(for: next) > until.date(in: calendar) {
+            task.done = now
+            return task
+        }
+        let shift = next.timeIntervalSince(anchorValue?.date(in: calendar) ?? reference)
+        task.due = due.map { Self.shifted($0, by: shift, calendar) }
+        task.start = start.map { Self.shifted($0, by: shift, calendar) }
+        if anchorValue == nil { task.due = .day(of: next, in: calendar) }
+        task.reminders = reminders.map { reminder in
+            if case .at(let date) = reminder { return .at(Self.shifted(date, by: shift, calendar)) }
+            return reminder
+        }
+        task.lastDone = now
+        task.done = nil
+        for step in task.steps where step.isDone {
+            task.body = Step.setting(false, line: step.line, in: task.body)
+        }
+        return task
+    }
+
+    private static func shifted(_ value: DateValue, by seconds: TimeInterval, _ calendar: Calendar) -> DateValue {
+        switch value {
+        case .moment(let date): return .moment(date.addingTimeInterval(seconds))
+        case .day: return .day(of: value.date(in: calendar).addingTimeInterval(seconds + 3600 * 12), in: calendar)
+        }
+    }
+
+    private static func moving(_ date: Date, toTimeOf value: DateValue?, _ calendar: Calendar) -> Date {
+        guard let value, value.hasTime else { return date }
+        let time = calendar.dateComponents([.hour, .minute], from: value.date(in: calendar))
+        return calendar.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: date) ?? date
+    }
 
     /// The top-level checkbox items of the body, in order.
     public var steps: [Step] { Step.parse(body) }

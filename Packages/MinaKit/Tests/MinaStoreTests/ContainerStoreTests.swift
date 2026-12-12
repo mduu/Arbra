@@ -160,3 +160,28 @@ struct ContainerStoreTests {
         #expect(text.contains("last-seen: "))
     }
 }
+
+struct PlanningCodecTests {
+    @Test func roundTripsRemindersEstimateAndRepeat() async throws {
+        let container = TemporaryContainer()
+        let path = "inbox/report-7k3m9pqa.md"
+        try container.write(
+            "---\nid: 7k3m9pqa\ntitle: Report\ndue: 2026-12-16\nremind: [-1d, start-30m]\nestimate: 2h\n"
+                + "repeat:\n  every: 1w\n  on: [mon, thu]\n  from: due\nkeep: yes\n---\n- [x] step\n",
+            to: path)
+        let snapshot = try await container.store.load()
+        let id = try #require(ItemID("7k3m9pqa"))
+        let task = try #require(snapshot.task(id))
+        #expect(task.reminders == [.fromDue(-86_400), .fromStart(-1800)])
+        #expect(task.estimate == Effort(minutes: 120))
+        #expect(task.repeatRule == RepeatRule(unit: .week, on: [1, 4], from: .due))
+        try await container.store.setDone(id, true)
+        let text = try container.read(path)
+        #expect(text.contains("keep: yes"))
+        #expect(text.contains("last-done: "))
+        #expect(!text.contains("\ndone: "))
+        #expect(text.contains("due: 2026-12-17"))
+        #expect(text.hasSuffix("---\n- [ ] step\n"))
+        #expect(text.contains("remind: [-1d, start-30m]"), "\(text)")
+    }
+}

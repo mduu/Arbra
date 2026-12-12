@@ -4,10 +4,12 @@ import SwiftUI
 /// One task in a list: checkbox, title, due date. Pure: data in, closures out.
 public struct TaskRow: View {
     let task: TaskItem
+    let listName: String?
     let onToggle: () -> Void
 
-    public init(task: TaskItem, onToggle: @escaping () -> Void) {
+    public init(task: TaskItem, listName: String? = nil, onToggle: @escaping () -> Void) {
         self.task = task
+        self.listName = listName
         self.onToggle = onToggle
     }
 
@@ -27,13 +29,18 @@ public struct TaskRow: View {
                 Text(task.title)
                     .strikethrough(task.isDone)
                     .foregroundStyle(task.isDone ? .secondary : .primary)
-                if let summary = stepSummary {
-                    Text(summary).font(.caption).foregroundStyle(.secondary)
+                let details = [listName, stepSummary, task.estimate?.text, task.repeatRule.map { _ in "repeats" }]
+                    .compactMap { $0 }
+                if !details.isEmpty {
+                    Text(details.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 8)
             if task.flagged {
                 Image(systemName: "flag.fill").foregroundStyle(.orange).help("Flagged")
+            }
+            if let start = task.start, task.due == nil, !task.isDone {
+                Text("Starts " + DueFormat.text(start)).font(.caption).foregroundStyle(.secondary)
             }
             if let due = task.due {
                 Text(DueFormat.text(due))
@@ -52,8 +59,8 @@ public struct TaskRow: View {
 }
 
 /// Short, relative texts for due dates.
-enum DueFormat {
-    static func text(_ value: DateValue, now: Date = Date(), calendar: Calendar = .current) -> String {
+public enum DueFormat {
+    public static func text(_ value: DateValue, now: Date = Date(), calendar: Calendar = .current) -> String {
         let date = value.date(in: calendar)
         let day = calendar.startOfDay(for: date)
         let today = calendar.startOfDay(for: now)
@@ -67,7 +74,7 @@ enum DueFormat {
         }
     }
 
-    static func isOverdue(_ value: DateValue, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+    public static func isOverdue(_ value: DateValue, now: Date = Date(), calendar: Calendar = .current) -> Bool {
         value.hasTime ? value.date(in: calendar) < now : value.date(in: calendar) < calendar.startOfDay(for: now)
     }
 }

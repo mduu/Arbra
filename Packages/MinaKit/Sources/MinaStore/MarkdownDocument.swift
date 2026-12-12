@@ -61,9 +61,23 @@ public struct MarkdownDocument: Equatable {
     public func serialized() throws -> String {
         var yaml = ""
         if !frontmatter.isEmpty {
-            yaml = try Yams.serialize(node: .mapping(frontmatter), width: -1, allowUnicode: true)
+            yaml = try Yams.serialize(node: Self.canonical(.mapping(frontmatter)), width: -1, allowUnicode: true)
         }
         return "---\n" + yaml + "---\n" + body
+    }
+
+    /// The canonical form: lists of plain values in flow style (`[a, b]`), as in the format examples.
+    private static func canonical(_ node: Node) -> Node {
+        switch node {
+        case .mapping(let mapping):
+            return .mapping(Node.Mapping(mapping.map { ($0.key, canonical($0.value)) }, mapping.tag, mapping.style))
+        case .sequence(let sequence):
+            let items = sequence.map(canonical)
+            let allScalars = items.allSatisfy { $0.scalar != nil }
+            return .sequence(Node.Sequence(items, sequence.tag, allScalars ? .flow : .block))
+        default:
+            return node
+        }
     }
 
     // MARK: Typed access

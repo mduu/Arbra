@@ -1,4 +1,6 @@
+import DesignSystem
 import FeatureLists
+import FeatureTasks
 import Foundation
 import MinaCore
 import MinaStore
@@ -13,7 +15,15 @@ final class AppModel {
     private(set) var snapshot = Snapshot()
     private(set) var dataRoot: DataRoot?
     private(set) var errorMessage: String?
-    var selection: SidebarItem? = .inbox
+    var selection: SidebarItem? = .inbox {
+        didSet { if oldValue != selection { selectedTaskID = nil } }
+    }
+    var selectedTaskID: ItemID?
+    var showsLater = false
+    var showsCommandPalette = false
+
+    /// The theme from `mina.md`, Terracotta if unset.
+    var theme: MinaTheme { snapshot.theme.flatMap(MinaTheme.init(rawValue:)) ?? .default }
 
     @ObservationIgnored private var store: ContainerStore?
     @ObservationIgnored private var watcher: DirectoryWatcher?
@@ -49,7 +59,13 @@ final class AppModel {
         case "today": selection = .today
         case "scheduled": selection = .scheduled
         case "needs-you": selection = .needsYou
+        case "": break
         default: if let id = ItemID(String(value)) { selection = .list(id) }
+        }
+        if let task = arguments.first(where: { $0.hasPrefix("--select-task=") }).flatMap({
+            ItemID(String($0.dropFirst("--select-task=".count)))
+        }) {
+            selectedTaskID = task
         }
     }
 
@@ -66,6 +82,114 @@ final class AppModel {
 
     func addTask(_ title: String, to list: ListRef) {
         perform { try await $0.addTask(title: title, to: list) }
+    }
+
+    /// Adds a task typed in quick capture: plain-word dates, `!` and `#tags` are understood.
+    func quickAdd(_ text: String, to list: ListRef = .inbox) {
+        let entry = QuickEntry.parse(text)
+        perform { store in
+            try await store.addTask(title: entry.title, to: list) { task in
+                task.due = entry.due
+                task.flagged = entry.flagged
+                task.tags = entry.tags
+            }
+        }
+    }
+
+    func update(_ task: TaskItem) {
+        perform { try await $0.update(task) }
+    }
+
+    func move(_ task: TaskItem, to list: ListRef) {
+        perform { try await $0.move(task.id, to: list) }
+    }
+
+    func setTheme(_ theme: MinaTheme) {
+        perform { try await $0.setTheme(theme.rawValue) }
+    }
+
+    /// Shows a task: selects its list and the task.
+    func reveal(_ taskID: ItemID) {
+        guard let list = snapshot.listRef(of: taskID) else { return }
+        switch list {
+        case .inbox: selection = .inbox
+        case .list(let id): selection = .list(id)
+        }
+        selectedTaskID = taskID
+    }
+
+    var selectedTask: TaskItem? { selectedTaskID.flatMap(snapshot.task) }
+
+    /// Lists for pickers: the inbox first, then every list.
+    var listChoices: [(ref: ListRef, title: String)] {
+        [(.inbox, "Inbox")] + snapshot.lists.map { (.list($0.id), $0.title) }
+    }
+
+    /// The list name of every task (smart views show where a task lives).
+    var listNames: [ItemID: String] {
+        var names: [ItemID: String] = [:]
+        for (ref, tasks) in snapshot.tasks {
+            let name: String
+            switch ref {
+            case .inbox: name = "Inbox"
+            case .list(let id): name = snapshot.list(id)?.title ?? ""
+            }
+            for task in tasks { names[task.id] = name }
+        }
+        return names
+    }
+
+    /// The sections of the selected sidebar entry.
+    func sections(rules: PlanningRules = PlanningRules()) -> [TaskSection] {
+        switch selection {
+        case .inbox: return listSections(.inbox, rules: rules)
+        case .list(let id): return listSections(.list(id), rules: rules)
+        case .today:
+            let today = snapshot.allTasks.filter(rules.isInToday)
+            let overdue = today.filter(rules.isOverdue)
+            let rest = today.filter { !rules.isOverdue($0) }
+            let dueToday = rest.filter { $0.due != nil }
+            let started = rest.filter { $0.due == nil }
+            return [
+                TaskSection(id: "overdue", title: "Overdue", tasks: sortedByDate(overdue, rules)),
+                TaskSection(id: "due", title: "Due today", tasks: sortedByDate(dueToday, rules)),
+                TaskSection(id: "started", title: "Started", tasks: started),
+            ].filter { !$0.tasks.isEmpty }
+        case .scheduled:
+            let tasks = snapshot.allTasks.filter { rules.bucket($0) != nil }
+            return PlanningRules.Bucket.allCases.map { bucket in
+                TaskSection(
+                    id: "\(bucket)", title: bucket.title,
+                    tasks: sortedByDate(tasks.filter { rules.bucket($0) == bucket }, rules))
+            }.filter { !$0.tasks.isEmpty }
+        case .needsYou, nil:
+            return []
+        }
+    }
+
+    private func listSections(_ list: ListRef, rules: PlanningRules) -> [TaskSection] {
+        let tasks = snapshot.tasks(in: list)
+        let open = tasks.filter { !$0.isDone }
+        let current = open.filter { !rules.startsLater($0) }
+        let later = open.filter(rules.startsLater)
+        var sections = [TaskSection(id: "open", tasks: current)]
+        if showsLater, !later.isEmpty { sections.append(TaskSection(id: "later", title: "Starts later", tasks: later)) }
+        let done = tasks.filter(\.isDone)
+        if !done.isEmpty {
+            sections.append(TaskSection(id: "done", title: "Completed", tasks: done, collapsible: true))
+        }
+        return sections
+    }
+
+    private func sortedByDate(_ tasks: [TaskItem], _ rules: PlanningRules) -> [TaskItem] {
+        tasks.sorted {
+            (rules.planningDate($0) ?? .distantFuture, $0.title) < (rules.planningDate($1) ?? .distantFuture, $1.title)
+        }
+    }
+
+    /// Open tasks that start later in a list (for the "Show later" control).
+    func laterCount(in list: ListRef) -> Int {
+        snapshot.tasks(in: list).filter(PlanningRules().startsLater).count
     }
 
     func toggle(_ task: TaskItem) {

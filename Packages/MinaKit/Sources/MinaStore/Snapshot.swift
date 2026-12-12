@@ -11,6 +11,8 @@ public struct Snapshot: Sendable, Equatable {
     public var taskFiles: [ItemID: URL]
     /// Files that could not be read, with the reason (shown, never silently dropped).
     public var problems: [URL: String]
+    /// The theme from `mina.md` (`terracotta`, `amber`, `gold`); nil if not set.
+    public var theme: String?
 
     public init(
         groups: [ListGroup] = [], lists: [TaskList] = [], tasks: [ListRef: [TaskItem]] = [:],

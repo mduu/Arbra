@@ -1,0 +1,74 @@
+import Foundation
+
+/// The rules of the planning views (`specs/projectidea.md` §5.9): what *Today* and *Scheduled* show.
+public struct PlanningRules: Sendable {
+    public var now: Date
+    public var calendar: Calendar
+
+    public init(now: Date = Date(), calendar: Calendar = .current) {
+        self.now = now
+        self.calendar = calendar
+    }
+
+    /// Sections of *Scheduled*.
+    public enum Bucket: Int, CaseIterable, Sendable, Comparable {
+        case overdue, thisWeek, nextWeek, later
+
+        public var title: String {
+            switch self {
+            case .overdue: "Overdue"
+            case .thisWeek: "This week"
+            case .nextWeek: "Next week"
+            case .later: "Later"
+            }
+        }
+
+        public static func < (lhs: Bucket, rhs: Bucket) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
+
+    private var endOfToday: Date {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+    }
+
+    /// Open tasks that started, are due today or are overdue.
+    public func isInToday(_ task: TaskItem) -> Bool {
+        guard !task.isDone else { return false }
+        if let start = task.start, start.date(in: calendar) < endOfToday { return true }
+        if let due = task.due, due.date(in: calendar) < endOfToday { return true }
+        return false
+    }
+
+    /// Whether the due date has passed.
+    public func isOverdue(_ task: TaskItem) -> Bool {
+        guard !task.isDone, let due = task.due else { return false }
+        return due.hasTime ? due.date(in: calendar) < now : due.date(in: calendar) < calendar.startOfDay(for: now)
+    }
+
+    /// A task whose start lies in the future: not in *Today*, hidden in its list's default view.
+    public func startsLater(_ task: TaskItem) -> Bool {
+        guard !task.isDone, let start = task.start else { return false }
+        return start.date(in: calendar) >= endOfToday
+    }
+
+    /// The section of *Scheduled* for an open task with a start or due date; nil for tasks without dates.
+    public func bucket(_ task: TaskItem) -> Bucket? {
+        guard !task.isDone, let date = planningDate(task) else { return nil }
+        if isOverdue(task) { return .overdue }
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now) else { return .later }
+        if date < thisWeek.end { return .thisWeek }
+        guard let nextWeekStart = calendar.date(byAdding: .weekOfYear, value: 1, to: thisWeek.start),
+            let nextWeek = calendar.dateInterval(of: .weekOfYear, for: nextWeekStart)
+        else { return .later }
+        return date < nextWeek.end ? .nextWeek : .later
+    }
+
+    /// The date a task is planned by: the earlier of start and due.
+    public func planningDate(_ task: TaskItem) -> Date? {
+        [task.start, task.due].compactMap { $0?.date(in: calendar) }.min()
+    }
+
+    /// Sum of the estimates of `tasks`.
+    public func plannedEffort(_ tasks: [TaskItem]) -> Effort {
+        Effort(minutes: tasks.compactMap(\.estimate?.minutes).reduce(0, +))
+    }
+}

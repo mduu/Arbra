@@ -1,0 +1,121 @@
+import MinaCore
+import SwiftUI
+
+/// Tasks in sections, with selection and an optional field to add tasks. Pure: data in, closures out.
+public struct TaskSectionsView: View {
+    let sections: [TaskSection]
+    @Binding var selection: ItemID?
+    let listNames: [ItemID: String]
+    let emptyTitle: String
+    let emptyText: String
+    let emptySymbol: String
+    let onAdd: ((String) -> Void)?
+    let onToggle: (TaskItem) -> Void
+    let onDelete: (TaskItem) -> Void
+
+    @State private var newTitle = ""
+    @State private var expanded: Set<String> = []
+    @FocusState private var addFieldFocused: Bool
+
+    /// - Parameter listNames: when set, rows show the list each task belongs to (smart views).
+    public init(
+        sections: [TaskSection], selection: Binding<ItemID?>, listNames: [ItemID: String] = [:], emptyTitle: String,
+        emptyText: String, emptySymbol: String = "checklist", onAdd: ((String) -> Void)? = nil,
+        onToggle: @escaping (TaskItem) -> Void, onDelete: @escaping (TaskItem) -> Void
+    ) {
+        self.sections = sections
+        _selection = selection
+        self.listNames = listNames
+        self.emptyTitle = emptyTitle
+        self.emptyText = emptyText
+        self.emptySymbol = emptySymbol
+        self.onAdd = onAdd
+        self.onToggle = onToggle
+        self.onDelete = onDelete
+    }
+
+    public var body: some View {
+        List(selection: $selection) {
+            ForEach(sections) { section in
+                if section.collapsible {
+                    Section(isExpanded: expansion(section.id)) {
+                        rows(section.tasks)
+                    } header: {
+                        Text("\(section.title ?? "") (\(section.tasks.count))")
+                    }
+                } else if let title = section.title {
+                    Section(title) { rows(section.tasks) }
+                } else {
+                    Section { rows(section.tasks) }
+                }
+            }
+            if onAdd != nil {
+                Section { addField }
+            }
+        }
+        .overlay {
+            if isEmpty {
+                ContentUnavailableView {
+                    Label(emptyTitle, systemImage: emptySymbol)
+                } description: {
+                    Text(emptyText)
+                } actions: {
+                    if onAdd != nil {
+                        Button("New Task") { addFieldFocused = true }
+                    }
+                }
+                .offset(y: onAdd == nil ? 0 : 40)
+            }
+        }
+    }
+
+    private var isEmpty: Bool { sections.allSatisfy { $0.tasks.isEmpty } }
+
+    private func expansion(_ id: String) -> Binding<Bool> {
+        Binding(get: { expanded.contains(id) }, set: { if $0 { expanded.insert(id) } else { expanded.remove(id) } })
+    }
+
+    private func rows(_ tasks: [TaskItem]) -> some View {
+        ForEach(tasks) { task in
+            TaskRow(task: task, listName: listNames[task.id]) { onToggle(task) }
+                .tag(task.id)
+                .contextMenu {
+                    Button(task.isDone ? "Mark as Not Done" : "Mark as Done") { onToggle(task) }
+                    Divider()
+                    Button("Delete", role: .destructive) { onDelete(task) }
+                }
+        }
+    }
+
+    private var addField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "plus.circle").font(.title3).foregroundStyle(.secondary)
+            TextField("New task", text: $newTitle)
+                .textFieldStyle(.plain)
+                .focused($addFieldFocused)
+                .onSubmit {
+                    let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !title.isEmpty else { return }
+                    onAdd?(title)
+                    newTitle = ""
+                    addFieldFocused = true
+                }
+        }
+        .padding(.vertical, 3)
+    }
+}
+
+#Preview {
+    @Previewable @State var selection: ItemID?
+    TaskSectionsView(
+        sections: [
+            TaskSection(
+                id: "open", tasks: [TaskItem(title: "Buy coffee"), TaskItem(title: "Answer the review", flagged: true)]),
+            TaskSection(
+                id: "done", title: "Completed", tasks: [TaskItem(title: "Old thing", done: Date())], collapsible: true),
+        ],
+        selection: $selection, emptyTitle: "No tasks", emptyText: "Tasks you capture land here.", onAdd: { _ in },
+        onToggle: { _ in }, onDelete: { _ in }
+    )
+    .frame(width: 520, height: 400)
+}

@@ -43,6 +43,9 @@ public actor ContainerStore {
     public func load() throws -> Snapshot {
         var next = Snapshot()
         documents = [:]
+        if fileSystem.exists(layout.settingsFile), let settings = read(layout.settingsFile, into: &next) {
+            next.theme = settings.string("theme")
+        }
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
                 next.groups.append(group)
@@ -130,10 +133,14 @@ public actor ContainerStore {
         snapshot.tasks[list] = snapshot.tasks(in: list).map { $0.id == task.id ? task : $0 }.sortedForList()
     }
 
-    /// Ticks a task off or reopens it.
+    /// Ticks a task off (a recurring one moves to its next date) or reopens it.
     public func setDone(_ id: ItemID, _ isDone: Bool) throws {
         guard var task = snapshot.task(id) else { throw StoreError.notFound(id) }
-        task.done = isDone ? Self.now() : nil
+        if isDone {
+            task = task.completing(at: Self.now())
+        } else {
+            task.done = nil
+        }
         try update(task)
     }
 
@@ -211,6 +218,16 @@ public actor ContainerStore {
         try write(GroupCodec.encode(group), to: file)
         snapshot.groups.append(group)
         return group
+    }
+
+    // MARK: Settings
+
+    /// Sets the theme in `mina.md`; the iOS app follows it (`specs/ux_design.md` §3.1).
+    public func setTheme(_ theme: String) throws {
+        var settings = documents[layout.settingsFile] ?? MarkdownDocument()
+        settings.set("theme", theme)
+        try write(settings, to: layout.settingsFile)
+        snapshot.theme = theme
     }
 
     // MARK: Hosts

@@ -9,7 +9,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | C | Concept: project idea, UX and themes, session host, architecture, file formats | ✅ |
 | M0 | Project skeleton: Xcode project, `MinaKit` with slices, lint, CI, scripts, iCloud container entitlement verified for a Developer ID build | ✅ |
 | M1 | Walking skeleton: Mac and iOS app read and write lists in the iCloud container; a Mac picks up a task marked to run and writes its status | 🚧 Mac: done; iOS app moved to M8, pickup to M6 |
-| M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ⏳ |
+| M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ✅ (styled Markdown editor follows) |
 | M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | ⏳ |
 | M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ⏳ |
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ⏳ |
@@ -28,6 +28,11 @@ Decisions made while building without the product owner present. Revisit when co
 - **Text values are quoted when needed** (`'true'`, `'09:00'`, `"Idea: …"`), dates are written plain (`2026-12-18`), so other tools read them as dates.
 - **Unreadable files** show in the sidebar ("1 file can't be read") with the reason; Mina never rewrites them.
 - **Moving a task** to another list moves its file to that folder under the same name (the name is still never changed).
+- **M2 layout:** three columns (sidebar, task list, detail) as in Mail; the detail is a grouped form whose date, reminder and repeat rows offer *Add* until set.
+- **Today and Scheduled live in `FeatureTasks`** for now (architecture §3 lists smart views there); `FeaturePlanning` adds meetings and notifications in M2b and is composed next to them in the app.
+- **Notes editor:** a plain `TextEditor` in M2; the Markdown editor that styles in place (architecture §4) follows as its own step — it needs TextKit 2 and careful round-trip tests.
+- **Quick capture shortcut:** ⌃⌥Space (not configurable yet), plus the menu bar item; dates in plain words via `NSDataDetector`, shifted to the given clock so tests are deterministic.
+- **Theme** is read from `mina.md` and set in Settings (radio group); the UI uses the palette for sidebar, list and detail backgrounds and the tint.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

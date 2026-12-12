@@ -1,0 +1,33 @@
+import Foundation
+import Testing
+
+@testable import MinaCore
+
+struct QuickEntryTests {
+    let calendar = Calendar(identifier: .gregorian)
+    var now: Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 10)) ?? Date() }
+
+    @Test func plainTitleStaysAsIs() {
+        #expect(
+            QuickEntry.parse("Buy coffee beans", now: now, calendar: calendar) == QuickEntry(title: "Buy coffee beans"))
+    }
+
+    @Test func tomorrowBecomesDueDay() {
+        let entry = QuickEntry.parse("Call the bank tomorrow", now: now, calendar: calendar)
+        #expect(entry.title == "Call the bank")
+        #expect(entry.due == .day(year: 2026, month: 12, day: 17))
+    }
+
+    @Test func timeMakesAMoment() {
+        let entry = QuickEntry.parse("Review tomorrow at 9:00", now: now, calendar: calendar)
+        #expect(entry.title == "Review")
+        #expect(entry.due?.hasTime == true)
+    }
+
+    @Test func flagsAndTags() {
+        let entry = QuickEntry.parse("Pay invoice #admin ! #home", now: now, calendar: calendar)
+        #expect(entry.title == "Pay invoice")
+        #expect(entry.flagged)
+        #expect(entry.tags == ["admin", "home"])
+    }
+}
