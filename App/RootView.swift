@@ -110,18 +110,10 @@ struct RootView: View {
         }
     }
 
+    /// One status line: add a list on the left, where the data lives and the Claude usage on the right; an update
+    /// or unreadable files add a line above it only while there is something to say.
     private var sidebarFooter: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Menu {
-                Button("New List…") { showsNewList = true }
-                Button("New Group…") { showsNewGroup = true }
-            } label: {
-                Label("Add List", systemImage: "plus.circle")
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help("Add a list or a group of lists")
-            ClaudeUsageButton(model: model.usage)
             UpdateSidebarFooterItem()
             if !model.snapshot.problems.isEmpty {
                 Button {
@@ -138,19 +130,30 @@ struct RootView: View {
                 .help("Show the files Mina could not read")
                 .popover(isPresented: $showsProblems) { problemList }
             }
-            if let root = model.dataRoot {
-                Label(
-                    root.kind == .iCloud ? "iCloud" : root.url.path,
-                    systemImage: root.kind == .iCloud ? "icloud" : "folder"
-                )
-                .font(.caption)
-                .foregroundStyle(palette.sbText2)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .help(root.url.path)
+            HStack(spacing: 10) {
+                Menu {
+                    Button("New List…") { showsNewList = true }
+                    Button("New Group…") { showsNewGroup = true }
+                } label: {
+                    Label("Add List", systemImage: "plus.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Add a list or a group of lists")
+                Spacer(minLength: 4)
+                if let root = model.dataRoot {
+                    Image(systemName: root.kind == .iCloud ? "icloud" : "folder")
+                        .foregroundStyle(palette.sbText2)
+                        .help(
+                            root.kind == .iCloud ? "Data in iCloud: \(root.url.path)" : "Data folder: \(root.url.path)"
+                        )
+                        .accessibilityLabel(root.kind == .iCloud ? "Data in iCloud" : "Data folder \(root.url.path)")
+                }
+                ClaudeUsageButton(model: model.usage)
             }
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
