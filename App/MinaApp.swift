@@ -1,4 +1,5 @@
 import DesignSystem
+import FeaturePlanning
 import Platform
 import SwiftUI
 
@@ -31,7 +32,7 @@ struct MinaApp: App {
         .defaultPosition(.center)
 
         MenuBarExtra("Mina", systemImage: "checklist") {
-            QuickCaptureView(model: model)
+            MenuBarContent(model: model)
                 .minaTheme(model.theme)
         }
         .menuBarExtraStyle(.window)
@@ -72,20 +73,72 @@ private struct QuickCaptureHotKey: View {
     }
 }
 
-/// Settings: the theme (written to mina.md, so the iOS app follows it).
+/// The menu bar item: the current or next meeting with its note, and quick capture.
+private struct MenuBarContent: View {
+    let model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let meeting = model.currentOrNextMeeting {
+                Button {
+                    model.openMeetingNote(for: meeting)
+                } label: {
+                    HStack {
+                        Image(systemName: model.meetingNote(for: meeting) == nil ? "square.and.pencil" : "note.text")
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(meeting.title).lineLimit(1)
+                            Text(
+                                meeting.start <= Date()
+                                    ? "Now" : meeting.start.formatted(date: .omitted, time: .shortened)
+                            )
+                            .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text(model.meetingNote(for: meeting) == nil ? "Add note" : "Open note").font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("Open the note of this meeting in a floating window")
+                Divider()
+            }
+            QuickCaptureView(model: model)
+        }
+        .frame(width: 460)
+    }
+}
+
+/// Settings: theme (written to mina.md, so the iOS app follows it) and calendars (this device).
 private struct SettingsView: View {
     let model: AppModel
 
     var body: some View {
-        Form {
-            Picker("Theme", selection: Binding(get: { model.theme }, set: { model.setTheme($0) })) {
-                ForEach(MinaTheme.allCases) { theme in Text(theme.displayName).tag(theme) }
+        TabView {
+            Form {
+                Picker("Theme", selection: Binding(get: { model.theme }, set: { model.setTheme($0) })) {
+                    ForEach(MinaTheme.allCases) { theme in Text(theme.displayName).tag(theme) }
+                }
+                .pickerStyle(.radioGroup)
+                Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            .pickerStyle(.radioGroup)
-            Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
-                .font(.caption).foregroundStyle(.secondary)
+            .padding(24)
+            .tabItem { Label("General", systemImage: "gearshape") }
+
+            ScrollView {
+                CalendarSettingsView(
+                    calendars: model.calendars, groups: model.snapshot.groups, mine: model.myCalendarIDs,
+                    groupOf: model.calendarGroups, accessGranted: model.calendarAccess == .granted,
+                    onRequestAccess: { Task { await model.requestCalendarAccess() } },
+                    onToggle: { model.setCalendar($0, mine: $1) }, onGroup: { model.setCalendar($0, group: $1) }
+                )
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .tabItem { Label("Calendars", systemImage: "calendar") }
         }
-        .padding(24)
-        .frame(width: 380)
+        .frame(width: 520, height: 380)
     }
 }

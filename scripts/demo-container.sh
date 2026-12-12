@@ -90,6 +90,7 @@ id: r2d4f6ga
 title: Answer the architecture review
 created: $now
 due: $today
+estimate: 1h30m
 order: b
 ---
 MD
@@ -99,6 +100,8 @@ id: t8v2b4nc
 title: Update the domain notes
 created: $now
 due: $lastweek
+estimate: 2h
+remind: [-1d]
 order: c
 ---
 MD

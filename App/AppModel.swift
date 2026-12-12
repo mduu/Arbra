@@ -25,9 +25,28 @@ final class AppModel {
     /// The theme from `mina.md`, Terracotta if unset.
     var theme: MinaTheme { snapshot.theme.flatMap(MinaTheme.init(rawValue:)) ?? .default }
 
+    var calendarAccess: CalendarAccess = .notDetermined
+    var calendars: [CalendarInfo] = []
+    var events: [CalendarEvent] = []
+
+    @ObservationIgnored let calendarSource: any CalendarSource
+    @ObservationIgnored let scheduler: any NotificationScheduling
+    @ObservationIgnored let meetingNoteWindow = MeetingNoteWindow()
+    @ObservationIgnored var calendarTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingUpdates: [ItemID: Task<Void, Never>] = [:]
     @ObservationIgnored private var store: ContainerStore?
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")
+
+    init(arguments: [String] = CommandLine.arguments) {
+        if arguments.contains("--demo-calendar") {
+            calendarSource = FakeCalendarSource.demo()
+            scheduler = FakeNotificationScheduler(authorized: true)
+        } else {
+            calendarSource = EventKitCalendarSource()
+            scheduler = UserNotificationScheduler()
+        }
+    }
 
     /// Resolves the data root, prepares and loads the container, writes this host's file and starts watching.
     func start() async {
@@ -44,6 +63,7 @@ final class AppModel {
             report(error)
         }
         applySelectArgument()
+        await startPlanning()
         watcher = DirectoryWatcher(url: root.url) { [weak self] _ in
             Task { @MainActor in await self?.reload() }
         }
@@ -73,6 +93,7 @@ final class AppModel {
         guard let store else { return }
         do {
             snapshot = try await store.load()
+            rescheduleNotifications()
         } catch {
             report(error)
         }
@@ -96,8 +117,23 @@ final class AppModel {
         }
     }
 
+    /// Writes a task. Text edits (notes typed key by key) are written after a short pause, not on every key.
     func update(_ task: TaskItem) {
-        perform { try await $0.update(task) }
+        let onlyBodyChanged: Bool = {
+            guard var previous = snapshot.task(task.id) else { return false }
+            previous.body = task.body
+            return previous == task
+        }()
+        pendingUpdates[task.id]?.cancel()
+        guard onlyBodyChanged else {
+            perform { try await $0.update(task) }
+            return
+        }
+        pendingUpdates[task.id] = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            self?.perform { try await $0.update(task) }
+        }
     }
 
     func move(_ task: TaskItem, to list: ListRef) {
@@ -215,12 +251,13 @@ final class AppModel {
         errorMessage = nil
     }
 
-    private func perform(_ action: @escaping @Sendable (ContainerStore) async throws -> Void) {
+    func perform(_ action: @escaping @Sendable (ContainerStore) async throws -> Void) {
         guard let store else { return }
         Task {
             do {
                 try await action(store)
                 snapshot = await store.current
+                rescheduleNotifications()
             } catch {
                 report(error)
             }

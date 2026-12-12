@@ -1,5 +1,6 @@
 import DesignSystem
 import FeatureLists
+import FeaturePlanning
 import FeatureTasks
 import MinaCore
 import SwiftUI
@@ -140,10 +141,29 @@ struct RootView: View {
                 ContentUnavailableView("List not found", systemImage: "questionmark.folder")
             }
         case .today:
-            taskSections(
-                title: "Today", empty: "Tasks that start today, are due today or are overdue show up here.",
-                symbol: "sun.max",
-                showsLists: true)
+            HStack(alignment: .top, spacing: 0) {
+                if model.calendarAccess == .granted {
+                    ScrollView {
+                        MeetingTimelineView(
+                            events: model.todayEvents, calendarColors: calendarColors, notes: model.notedEventIDs,
+                            onOpenNote: { model.openMeetingNote(for: $0) }
+                        )
+                        .padding(16)
+                    }
+                    .frame(width: 290)
+                    .background(palette.elevated)
+                    Divider()
+                }
+                taskSections(
+                    title: "Today", empty: "Tasks that start today, are due today or are overdue show up here.",
+                    symbol: "sun.max", showsLists: true)
+            }
+            .navigationSplitViewColumnWidth(min: 600, ideal: 720)
+            .toolbar {
+                ToolbarItem(placement: .navigation) {
+                    CapacityHeader(planned: plannedToday, freeMinutes: model.freeMinutesToday)
+                }
+            }
         case .scheduled:
             taskSections(
                 title: "Scheduled", empty: "Tasks with a start or due date, by week.", symbol: "calendar",
@@ -221,6 +241,15 @@ struct RootView: View {
     private var todayCount: Int {
         let rules = PlanningRules()
         return model.snapshot.allTasks.filter(rules.isInToday).count
+    }
+
+    private var plannedToday: Effort {
+        let rules = PlanningRules()
+        return rules.plannedEffort(model.snapshot.allTasks.filter(rules.isInToday))
+    }
+
+    private var calendarColors: [String: Color] {
+        Dictionary(uniqueKeysWithValues: model.calendars.map { ($0.id, Color(hexString: $0.colorHex)) })
     }
 
     private var listCounts: [ItemID: Int] {

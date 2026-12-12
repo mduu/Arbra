@@ -123,3 +123,51 @@ struct PlanningRulesTests {
         #expect(rules.plannedEffort(tasks).text == "3h30m")
     }
 }
+
+struct CapacityAndNotificationTests {
+    @Test func freeMinutesSubtractMeetingsOnce() {
+        let day = date(2026, 12, 16)
+        let events = [
+            CalendarEvent(
+                externalID: "a", title: "A", start: date(2026, 12, 16, 9), end: date(2026, 12, 16, 10), calendarID: "c"),
+            CalendarEvent(
+                externalID: "b", title: "B", start: date(2026, 12, 16, 9, 30), end: date(2026, 12, 16, 11),
+                calendarID: "c"),
+            CalendarEvent(
+                externalID: "d", title: "Declined", start: date(2026, 12, 16, 13), end: date(2026, 12, 16, 14),
+                calendarID: "c", isDeclined: true),
+            CalendarEvent(
+                externalID: "e", title: "Holiday", start: day, end: date(2026, 12, 17), isAllDay: true, calendarID: "c"),
+        ]
+        #expect(DayCapacity().freeMinutes(on: day, events: events, calendar: calendar) == 9 * 60 - 120)
+        #expect(
+            DayCapacity().freeMinutes(on: day, events: events, now: date(2026, 12, 16, 15), calendar: calendar) == 120)
+    }
+
+    @Test func plansRemindersStartsAndDueHeadsUpInOrder() {
+        let now = date(2026, 12, 16, 8)
+        let tasks = [
+            TaskItem(title: "Report", due: .day(year: 2026, month: 12, day: 18), reminders: [.fromDue(-3600)]),
+            TaskItem(title: "Call", start: .moment(date(2026, 12, 16, 14))),
+            TaskItem(title: "Done", due: .day(year: 2026, month: 12, day: 17), done: now),
+            TaskItem(title: "Past", reminders: [.at(.moment(date(2026, 12, 15, 9)))]),
+        ]
+        let planned = NotificationPlanner.plan(tasks: tasks, now: now, calendar: calendar)
+        #expect(planned.map(\.kind) == [.start, .dueAhead, .reminder])
+        #expect(planned.map(\.fireDate) == [date(2026, 12, 16, 14), date(2026, 12, 17, 9), date(2026, 12, 18, 8)])
+        #expect(Set(planned.map(\.id)).count == planned.count)
+    }
+
+    @Test func respectsDisabledKindsAndLimit() {
+        let now = date(2026, 12, 16, 8)
+        let tasks = (1...100).map {
+            TaskItem(title: "T\($0)", start: .moment(date(2026, 12, 17, 8).addingTimeInterval(Double($0) * 60)))
+        }
+        var settings = NotificationSettings()
+        #expect(
+            NotificationPlanner.plan(tasks: tasks, settings: settings, now: now, limit: 60, calendar: calendar).count
+                == 60)
+        settings.enabledKinds = [.reminder]
+        #expect(NotificationPlanner.plan(tasks: tasks, settings: settings, now: now, calendar: calendar).isEmpty)
+    }
+}

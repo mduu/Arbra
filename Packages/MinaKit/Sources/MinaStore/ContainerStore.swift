@@ -180,6 +180,47 @@ public actor ContainerStore {
         snapshot.tasks[target, default: []] = (snapshot.tasks(in: target) + [task]).sortedForList()
     }
 
+    // MARK: Meeting notes
+
+    /// Creates the note of a meeting (`specs/file_formats.md` §4.2): a task linked to the occurrence, due at its start.
+    @discardableResult
+    public func addMeetingNote(for event: CalendarEvent, series: Bool, in list: ListRef) throws -> TaskItem {
+        try addTask(title: event.title.isEmpty ? "Meeting" : event.title, to: list) { task in
+            task.due = .moment(event.start)
+            task.meeting = MeetingLink(event: event.externalID, at: event.start, title: event.title, series: series)
+        }
+    }
+
+    /// Ticks off a meeting note. A one-off note becomes the meeting's minutes. A series note writes the minutes of
+    /// this occurrence as a new done task, then moves to `nextOccurrence` keeping only its open checklist items.
+    public func completeMeetingNote(_ id: ItemID, nextOccurrence: Date?) throws {
+        guard var note = snapshot.task(id), let link = note.meeting, let list = snapshot.listRef(of: id) else {
+            throw StoreError.notFound(id)
+        }
+        guard link.series, let next = nextOccurrence else {
+            try setDone(id, true)
+            return
+        }
+        let now = Self.now()
+        try addTask(title: note.title, to: list) { minutes in
+            minutes.body = note.body
+            minutes.due = note.due
+            minutes.meeting = MeetingLink(event: link.event, at: link.at, title: link.title, series: false)
+            minutes.done = now
+        }
+        note.meeting?.at = next
+        note.due = .moment(next)
+        note.body = Self.keepingOpenItems(note.body)
+        try update(note)
+    }
+
+    /// The body with ticked checklist items removed; everything else stays.
+    static func keepingOpenItems(_ body: String) -> String {
+        let doneLines = Set(Step.parse(body).filter(\.isDone).map(\.line))
+        return body.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+            .filter { !doneLines.contains($0.offset) }.map { String($0.element) }.joined(separator: "\n")
+    }
+
     // MARK: Lists and groups
 
     /// Adds a list; its folder name comes from the title and is never renamed.

@@ -10,7 +10,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M0 | Project skeleton: Xcode project, `MinaKit` with slices, lint, CI, scripts, iCloud container entitlement verified for a Developer ID build | ✅ |
 | M1 | Walking skeleton: Mac and iOS app read and write lists in the iCloud container; a Mac picks up a task marked to run and writes its status | 🚧 Mac: done; iOS app moved to M8, pickup to M6 |
 | M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ✅ (styled Markdown editor follows) |
-| M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | ⏳ |
+| M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | 🚧 notifications, calendars, Today with meetings, meeting notes done; meetings in Scheduled follow |
 | M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ⏳ |
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ⏳ |
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ⏳ |
@@ -33,6 +33,10 @@ Decisions made while building without the product owner present. Revisit when co
 - **Notes editor:** a plain `TextEditor` in M2; the Markdown editor that styles in place (architecture §4) follows as its own step — it needs TextKit 2 and careful round-trip tests.
 - **Quick capture shortcut:** ⌃⌥Space (not configurable yet), plus the menu bar item; dates in plain words via `NSDataDetector`, shifted to the given clock so tests are deterministic.
 - **Theme** is read from `mina.md` and set in Settings (radio group); the UI uses the palette for sidebar, list and detail backgrounds and the tint.
+- **Meeting notes go into a list whose name contains "Meeting"** in the calendar's group (else any such list, else the Inbox) until a setting per group exists; a note is a series note when the meeting occurs more than once in the next three weeks.
+- **First run of the calendar:** every calendar that is not a subscription counts as *mine* until the user picks in Settings.
+- **Note edits are written after 0.6 s of no typing**, not on every key (the watcher would reload on every keystroke otherwise).
+- **`--demo-calendar`** uses a fake calendar with a demo day of meetings and a fake notification scheduler.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

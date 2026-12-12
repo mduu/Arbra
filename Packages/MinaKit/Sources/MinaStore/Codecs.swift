@@ -25,6 +25,7 @@ enum TaskCodec {
             estimate: document.string("estimate").flatMap(Effort.init),
             repeatRule: decodeRepeat(document.frontmatter["repeat"]),
             lastDone: document.string("last-done").flatMap(DateValue.init).map { $0.date() },
+            meeting: decodeMeeting(document.frontmatter["meeting"]),
             body: document.body)
     }
 
@@ -60,8 +61,30 @@ enum TaskCodec {
         if document.string("last-done").flatMap(DateValue.init).map({ $0.date() }) != task.lastDone {
             document.set("last-done", plain: task.lastDone.map { DateValue.moment($0).text() })
         }
+        if decodeMeeting(document.frontmatter["meeting"]) != task.meeting {
+            document.frontmatter["meeting"] = task.meeting.map(encodeMeeting)
+        }
         document.body = task.body
         return document
+    }
+
+    static func decodeMeeting(_ node: Node?) -> MeetingLink? {
+        guard let mapping = node?.mapping, let event = mapping["event"]?.string,
+            let at = mapping["at"]?.string.flatMap(DateValue.init)
+        else { return nil }
+        return MeetingLink(
+            event: event, at: at.date(), title: mapping["title"]?.string ?? "", series: mapping["series"]?.bool ?? false
+        )
+    }
+
+    static func encodeMeeting(_ link: MeetingLink) -> Node {
+        var pairs: [(Node, Node)] = [
+            (Node("event"), Node.scalar(link.event.represented())),
+            (Node("at"), Node(DateValue.moment(link.at).text())),
+            (Node("title"), Node.scalar(link.title.represented())),
+        ]
+        if link.series { pairs.append((Node("series"), Node("true"))) }
+        return .mapping(Node.Mapping(pairs))
     }
 
     static func decodeRepeat(_ node: Node?) -> RepeatRule? {

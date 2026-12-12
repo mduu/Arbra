@@ -185,3 +185,43 @@ struct PlanningCodecTests {
         #expect(text.contains("remind: [-1d, start-30m]"), "\(text)")
     }
 }
+
+struct MeetingNoteTests {
+    let event = CalendarEvent(
+        externalID: "7B1C-ABC", title: "Weekly sync", start: Date(timeIntervalSince1970: 1_797_000_000),
+        end: Date(timeIntervalSince1970: 1_797_001_800), calendarID: "work")
+
+    @Test func createsAndReadsANote() async throws {
+        let container = TemporaryContainer()
+        try await container.store.prepare()
+        try await container.store.load()
+        let note = try await container.store.addMeetingNote(for: event, series: true, in: .inbox)
+        let snapshot = try await container.store.load()
+        let read = try #require(snapshot.task(note.id))
+        #expect(read.meeting == MeetingLink(event: "7B1C-ABC", at: event.start, title: "Weekly sync", series: true))
+        #expect(read.due == .moment(event.start))
+        #expect(read.meeting?.matches(event) == true)
+    }
+
+    @Test func seriesNoteKeepsMinutesAndCarriesOpenPoints() async throws {
+        let container = TemporaryContainer()
+        try await container.store.prepare()
+        try await container.store.load()
+        var note = try await container.store.addMeetingNote(for: event, series: true, in: .inbox)
+        note.body = "Agenda\n- [x] Release plan\n- [ ] Hiring\n"
+        try await container.store.update(note)
+        let next = event.start.addingTimeInterval(7 * 86_400)
+        try await container.store.completeMeetingNote(note.id, nextOccurrence: next)
+        let snapshot = try await container.store.load()
+        let tasks = snapshot.tasks(in: .inbox)
+        #expect(tasks.count == 2)
+        let series = try #require(snapshot.task(note.id))
+        #expect(series.body == "Agenda\n- [ ] Hiring\n")
+        #expect(series.meeting?.at == next)
+        #expect(!series.isDone)
+        let minutes = try #require(tasks.first { $0.id != note.id })
+        #expect(minutes.isDone)
+        #expect(minutes.meeting?.series == false)
+        #expect(minutes.body.contains("- [x] Release plan"))
+    }
+}
