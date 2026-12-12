@@ -6,6 +6,7 @@ import FeatureSessions
 import Foundation
 import MinaCore
 import MinaStore
+import OSLog
 import Platform
 import UserNotifications
 
@@ -28,6 +29,7 @@ extension AppModel {
                 var worktree: URL?
                 if let repository {
                     let folder = try await WorktreeManager().prepare(repository, taskID: task.id, title: task.title)
+                    await Self.trust(folder)
                     directory = folder
                     worktree = folder
                 }
@@ -243,5 +245,14 @@ extension AppModel {
                 isThisMac: info.id == host?.id,
                 lastSeen: info.lastSeen, agents: info.agents, work: work.sorted())
         }
+    }
+
+    /// Marks a Mina worktree as trusted in Claude Code's configuration, off the main actor.
+    nonisolated static func trust(_ folder: URL) async {
+        await Task.detached(priority: .utility) {
+            do { try ClaudeTrust().trust(folder) } catch {
+                Logger(subsystem: "com.marcduerst.mina", category: "trust").error("Trust failed: \(error)")
+            }
+        }.value
     }
 }

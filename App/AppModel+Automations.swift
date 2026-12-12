@@ -133,6 +133,7 @@ extension AppModel {
                 ?? contexts.lazy.flatMap(\.repositories).first,
             let folder = try? await WorktreeManager().prepare(repository, taskID: task.id, title: task.title)
         else { return FileManager.default.homeDirectoryForCurrentUser }
+        await Self.trust(folder)
         return folder
     }
 

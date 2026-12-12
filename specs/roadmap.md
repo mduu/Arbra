@@ -55,6 +55,7 @@ Decisions made while building without the product owner present. Revisit when co
 - **Automations run in the app for now:** one timer to the next due run (no polling), a missed run within six hours is caught up at launch; runs are `claude -p --output-format stream-json` in the task's worktree with its context's allowed tools and time limit, an MCP token scoped to task and automation, and a note that nobody can answer. The launchd helper needs a second executable and a launch agent plist in the app bundle (build phases in the Xcode project) and comes next.
 - **Results** are kept in the run file and shown in the automation's detail and, for the briefing automation, as a third column on Today; a notification says when a result waits. Inbox entries only after two failures in a row (an automation every 30 minutes would flood the Inbox otherwise).
 - **Briefing template** in Settings: a task with the prompt and a weekday 7:45 automation marked as the briefing.
+- **Trust:** Mina writes `hasTrustDialogAccepted` for each of its worktrees into `~/.claude.json` before starting a session or run (backup `~/.claude.json.mina-backup`, left alone if the file is not JSON). Checked with a real session: no dialog, hooks fire at once.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)
