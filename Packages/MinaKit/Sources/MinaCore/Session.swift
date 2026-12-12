@@ -4,9 +4,9 @@ import Foundation
 public enum SessionState: String, Sendable, Codable, CaseIterable {
     case claimed
     case running
-    /// A question or an approval is open.
+    /// A question or an approval is open, or Claude finished its turn and waits for your reply.
     case needsYou = "needs-you"
-    /// Waits for input without a question.
+    /// Started but has not worked yet, or ended when Mina quit and can be resumed.
     case idle
     case done
     case failed
@@ -126,8 +126,12 @@ public enum SessionStateMachine {
                 record.state = .needsYou
                 record.question = event.message
             }
-        case "Stop", "SubagentStop":
-            if record.state != .needsYou, record.state != .limited { record.state = .idle }
+        case "Stop":
+            // Claude finished its turn: the next step is yours (its answer, often a question, is in the terminal).
+            if record.state != .limited {
+                if record.state != .needsYou { record.question = nil }
+                record.state = .needsYou
+            }
         case "SessionEnd":
             record.state = record.state == .limited ? .limited : .done
         default:

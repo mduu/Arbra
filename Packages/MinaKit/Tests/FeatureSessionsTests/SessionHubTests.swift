@@ -57,6 +57,18 @@ struct StateMachineTests {
         #expect(record.question == nil)
     }
 
+    /// Regression: a session whose turn ended with a question showed as "Waiting" and not in Needs you.
+    @Test func finishedTurnNeedsYou() {
+        var record = SessionStateMachine.apply(HookEvent(name: "SessionStart"), to: base)
+        #expect(record.state == .idle)
+        record = SessionStateMachine.apply(HookEvent(name: "UserPromptSubmit"), to: record)
+        record = SessionStateMachine.apply(HookEvent(name: "SubagentStop"), to: record)
+        #expect(record.state == .running)
+        record = SessionStateMachine.apply(HookEvent(name: "Stop"), to: record)
+        #expect(record.state == .needsYou)
+        #expect(record.question == nil)
+    }
+
     @Test func limitIsNotAFailure() {
         var record = SessionStateMachine.apply(
             HookEvent(name: "Notification", message: "Claude usage limit reached"), to: base)

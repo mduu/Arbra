@@ -24,7 +24,7 @@ How Mina runs interactive Claude Code sessions and automation runs, what the use
 
 ### 2.2 Lifecycle (must)
 - Start a session from a task, in the worktree of the context's working repository, with a connection to Mina's shared MCP server (scoped by a session token), only the MCP servers its context names, and the hooks that report status. *(Planned: limiting the MCP servers to those the context names.)*
-- Status comes from Claude Code hooks: **running**, **needs you**, **idle**, **done**, **failed**. One component (`SessionHub` with `SessionStateMachine`) derives it; no other component interprets hook events.
+- Status comes from Claude Code hooks: **running**, **needs you** (an open question or approval, or Claude finished its turn — `Stop` — and the next step is the user's), **idle** (started but not worked yet, or ended when Mina quit), **done**, **failed**. One component (`SessionHub` with `SessionStateMachine`) derives it; no other component interprets hook events.
 - **Resume**: a session that ended (app quit, crash, stop) can be resumed from its task; Mina passes the stored Claude session ID.
 - **Limits**: a maximum number of parallel sessions per host (from the host file); further starts queue visibly.
 - **Cancel**: every start, queue entry and run can be cancelled.

@@ -207,7 +207,9 @@ extension AppModel {
         guard previous != record.state, previous != nil else { return }
         switch record.state {
         case .needsYou:
-            notify(title: title ?? "Session", body: record.question ?? "Needs your answer", taskID: record.taskID)
+            notify(
+                title: title ?? "Session", body: record.question ?? "Claude finished and waits for your reply",
+                taskID: record.taskID)
         case .failed: notify(title: title ?? "Session", body: "The session failed", taskID: record.taskID)
         case .limited:
             notify(
