@@ -9,6 +9,7 @@ struct MobileHome: View {
     let model: MobileModel
     @State private var newList = ""
     @State private var addingList = false
+    @FocusState private var listFieldFocused: Bool
     @Environment(\.minaPalette) private var palette
 
     var body: some View {
@@ -123,14 +124,21 @@ struct MobileHome: View {
 
     @ViewBuilder private var addListRow: some View {
         if addingList {
-            TextField("List name", text: $newList)
-                .foregroundStyle(palette.sbText)
-                .padding(.vertical, 10).padding(.horizontal, 4)
-                .onSubmit {
-                    model.addList(newList)
-                    newList = ""
-                    addingList = false
-                }
+            // The field takes the focus at once (the keyboard comes up), shows a readable placeholder on the deep
+            // background, and goes away again when it loses the focus empty.
+            HStack(spacing: 12) {
+                Image(systemName: "plus").foregroundStyle(palette.sbDot1).frame(width: 22)
+                TextField("", text: $newList, prompt: Text("List name").foregroundStyle(palette.sbText2))
+                    .foregroundStyle(palette.sbText)
+                    .focused($listFieldFocused)
+                    .submitLabel(.done)
+                    .onSubmit(addList)
+            }
+            .padding(.vertical, 10).padding(.horizontal, 4)
+            .onAppear { listFieldFocused = true }
+            .onChange(of: listFieldFocused) { _, focused in
+                if !focused, newList.trimmingCharacters(in: .whitespaces).isEmpty { addingList = false }
+            }
         } else {
             Button {
                 addingList = true
@@ -139,6 +147,13 @@ struct MobileHome: View {
                     .padding(.vertical, 10).padding(.horizontal, 4)
             }
         }
+    }
+
+    private func addList() {
+        let title = newList.trimmingCharacters(in: .whitespaces)
+        if !title.isEmpty { model.addList(title) }
+        newList = ""
+        addingList = false
     }
 
     private var ungrouped: [TaskList] {
