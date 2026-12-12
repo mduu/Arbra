@@ -1,6 +1,7 @@
 import DesignSystem
 import FeaturePlanning
 import FeatureSessions
+import FeatureUpdates
 import Platform
 import ServiceManagement
 import SwiftUI
@@ -10,12 +11,16 @@ import SwiftUI
 struct MinaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
+    @State private var updates = UpdateModel.live()
 
     var body: some Scene {
         WindowGroup("Mina", id: "main") {
             RootView(model: model)
                 .frame(minWidth: 1100, minHeight: 640)
+                .overlay(alignment: .topTrailing) { UpdatePanel(model: updates) }
+                .environment(updates)
                 .minaTheme(model.theme)
+                .task { updates.startAutomaticChecks() }
                 .task {
                     appDelegate.model = model
                     await model.start()
@@ -27,7 +32,11 @@ struct MinaApp: App {
                 Button("Find…") { model.showsCommandPalette = true }
                     .keyboardShortcut("k", modifiers: .command)
             }
+            AboutCommands()
+            UpdateCommands(model: updates)
         }
+
+        AboutWindow(updates: updates, theme: model.theme)
 
         Window("Quick Capture", id: "quick-capture") {
             QuickCaptureCaptureWindow(model: model)
@@ -149,6 +158,7 @@ private struct SettingsView: View {
                 Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
                     .font(.caption).foregroundStyle(.secondary)
                 TerminalSettingsView()
+                UpdateSettingsSection()
                 Section("Automations") {
                     Toggle(
                         "Run automations while Mina is closed",

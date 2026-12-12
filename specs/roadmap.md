@@ -77,3 +77,4 @@ Decisions made while building without the product owner present. Revisit when co
 - **Claude's trust dialog:** Mina marks its own worktrees as trusted in Claude Code's configuration (`~/.claude.json`): only those paths, only that key, written atomically with a backup.
 - **Remote Control:** can be set on every level with fallback — Settings (default off) → group → list → task — and overridden when starting a session.
 
+- **Self-update:** ported from Sylvra (`FeatureUpdates`): GitHub releases of `mduu/mina` (`Mina-<version>.dmg`), checked at launch and then once a day (Settings can turn it off), installed in place only from an Applications folder after `codesign`/`spctl` and team checks. The card floats at the window's top trailing corner; after *Later* a line at the bottom of the sidebar brings it back.

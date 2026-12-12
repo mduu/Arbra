@@ -101,6 +101,7 @@ struct RootView: View {
             .fixedSize()
             .help("Add a list or a group of lists")
             ClaudeUsageButton(model: model.usage)
+            UpdateSidebarFooterItem()
             if !model.snapshot.problems.isEmpty {
                 Button {
                     showsProblems = true
