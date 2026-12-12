@@ -14,6 +14,12 @@ final class MobileModel {
     private(set) var snapshot = Snapshot()
     private(set) var dataRoot: DataRoot?
     var errorMessage: String?
+    var calendarAccess: CalendarAccess = .notDetermined
+    var calendars: [CalendarInfo] = []
+    var events: [CalendarEvent] = []
+    /// The device's calendars, or a demo day with `--demo-calendar` (screenshots).
+    @ObservationIgnored let calendarSource: any CalendarSource =
+        CommandLine.arguments.contains("--demo-calendar") ? FakeCalendarSource.demo() : EventKitCalendarSource()
     @ObservationIgnored private var store: ContainerStore?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "mobile")
 
@@ -30,6 +36,7 @@ final class MobileModel {
         } catch {
             report(error)
         }
+        await refreshCalendar()
     }
 
     /// Reads the container again: on launch, when the app comes to the front and on pull to refresh (iCloud cannot
@@ -41,6 +48,7 @@ final class MobileModel {
         } catch {
             report(error)
         }
+        await refreshCalendar()
     }
 
     // MARK: Tasks
@@ -83,7 +91,7 @@ final class MobileModel {
 
     // MARK: Helpers
 
-    private func perform(_ action: @escaping @Sendable (ContainerStore) async throws -> Void) {
+    func perform(_ action: @escaping @Sendable (ContainerStore) async throws -> Void) {
         guard let store else { return }
         Task {
             do {

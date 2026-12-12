@@ -157,28 +157,3 @@ extension AppModel {
         }
     }
 }
-
-extension FakeCalendarSource {
-    /// A demo day of meetings (`--demo-calendar`, screenshots and checks without calendar access).
-    static func demo(now: Date = Date()) -> FakeCalendarSource {
-        let calendar = Calendar.current
-        func at(_ hour: Int, _ minute: Int = 0, dayOffset: Int = 0) -> Date {
-            let day = calendar.date(byAdding: .day, value: dayOffset, to: now) ?? now
-            return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? now
-        }
-        let work = CalendarInfo(id: "demo-work", title: "Work", source: "Exchange", colorHex: "#E07A4F")
-        let home = CalendarInfo(id: "demo-home", title: "Home", source: "iCloud", colorHex: "#4F8BE0")
-        let events = [
-            CalendarEvent(
-                externalID: "standup", title: "Team stand-up", start: at(9, 15), end: at(9, 30), calendarID: work.id),
-            CalendarEvent(externalID: "weekly", title: "Weekly sync", start: at(10), end: at(11), calendarID: work.id),
-            CalendarEvent(
-                externalID: "weekly", title: "Weekly sync", start: at(10, dayOffset: 7), end: at(11, dayOffset: 7),
-                calendarID: work.id),
-            CalendarEvent(
-                externalID: "review", title: "Architecture review", start: at(14), end: at(15, 30), calendarID: work.id),
-            CalendarEvent(externalID: "dentist", title: "Dentist", start: at(17, 30), end: at(18), calendarID: home.id),
-        ]
-        return FakeCalendarSource(calendars: [work, home], events: events, access: .granted, accessOnRequest: .granted)
-    }
-}

@@ -55,7 +55,7 @@ public struct CalendarSettingsView: View {
                                 ).font(.caption)
                             }
                         }
-                        .toggleStyle(.checkbox)
+                        .checkboxToggle()
                         Spacer()
                         if mine.contains(calendar.id), !groups.isEmpty {
                             Picker(

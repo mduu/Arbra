@@ -13,9 +13,7 @@ struct MobileDestination: View {
     var body: some View {
         switch route {
         case .today:
-            MobileTaskList(
-                model: model, title: "Today", sections: TaskSectionBuilder(snapshot: model.snapshot).today(), addTo: nil
-            )
+            MobileToday(model: model) { path.append(.task($0)) }
         case .scheduled:
             MobileTaskList(
                 model: model, title: "Scheduled", sections: TaskSectionBuilder(snapshot: model.snapshot).scheduled(),
@@ -59,16 +57,22 @@ struct MobileDestination: View {
 }
 
 /// Tasks in sections on the theme's surface, rows on cards; ticking off gives a light haptic tap.
-struct MobileTaskList: View {
+struct MobileTaskList<Header: View>: View {
     let model: MobileModel
     let title: String
     let sections: [TaskSection]
     let addTo: ListRef?
+    @ViewBuilder var header: Header
     @State private var ticks = 0
     @Environment(\.minaPalette) private var palette
 
     var body: some View {
         List {
+            if !(header is EmptyView) {
+                Section { header }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            }
             ForEach(sections) { section in
                 Section {
                     ForEach(section.tasks) { task in
@@ -95,7 +99,7 @@ struct MobileTaskList: View {
         .sensoryFeedback(.success, trigger: ticks)
         .contentMargins(.bottom, 80, for: .scrollContent)
         .overlay {
-            if sections.allSatisfy(\.tasks.isEmpty) {
+            if sections.allSatisfy(\.tasks.isEmpty), header is EmptyView {
                 ContentUnavailableView(
                     "Nothing here", systemImage: "checklist",
                     description: Text(addTo == nil ? "Tasks with dates show up here." : "Add the first task below."))
@@ -103,6 +107,12 @@ struct MobileTaskList: View {
         }
         .navigationTitle(title)
         .refreshable { await model.reload() }
+    }
+}
+
+extension MobileTaskList where Header == EmptyView {
+    init(model: MobileModel, title: String, sections: [TaskSection], addTo: ListRef?) {
+        self.init(model: model, title: title, sections: sections, addTo: addTo) { EmptyView() }
     }
 }
 
