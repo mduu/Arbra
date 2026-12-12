@@ -11,6 +11,7 @@ public actor ContainerStore {
     var documents: [URL: MarkdownDocument] = [:]
     var contextFiles: [ItemID: URL] = [:]
     var groupFiles: [ItemID: URL] = [:]
+    var automationFiles: [ItemID: URL] = [:]
 
     public init(layout: ContainerLayout, fileSystem: any FileSystem = CoordinatedFileSystem()) {
         self.layout = layout
@@ -52,6 +53,7 @@ public actor ContainerStore {
         try loadContextsAndKnowledge(into: &next)
         try loadStatuses(into: &next)
         try loadHosts(into: &next)
+        try loadAutomations(into: &next)
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
                 next.groups.append(group)

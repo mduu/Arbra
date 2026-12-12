@@ -146,6 +146,12 @@ private struct SettingsView: View {
                 .pickerStyle(.radioGroup)
                 Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
                     .font(.caption).foregroundStyle(.secondary)
+                Section("Briefing") {
+                    Button("Create Daily Briefing") { model.createBriefing() }
+                        .help(
+                            "A task with the briefing prompt and an automation every weekday at 7:45; its result shows on Today"
+                        )
+                }
                 Section("Personal context") {
                     if model.snapshot.contexts.isEmpty {
                         Text(

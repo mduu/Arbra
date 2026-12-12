@@ -1,6 +1,7 @@
 import AgentAccess
 import DesignSystem
 import FeatureActivity
+import FeatureAutomations
 import FeatureKnowledge
 import FeatureLists
 import FeatureSessions
@@ -16,7 +17,7 @@ import Platform
 /// changes on disk (iCloud, an editor, an agent) are picked up by the watcher and reloaded.
 @MainActor @Observable
 final class AppModel {
-    private(set) var snapshot = Snapshot()
+    var snapshot = Snapshot()
     private(set) var dataRoot: DataRoot?
     var errorMessage: String?
     var selection: SidebarItem? = .inbox {
@@ -50,6 +51,10 @@ final class AppModel {
     @ObservationIgnored var mcpHost: MCPServerHost?
     @ObservationIgnored var mcpURL: URL?
     @ObservationIgnored var heartbeat: Task<Void, Never>?
+    @ObservationIgnored var automationTimer: Task<Void, Never>?
+    @ObservationIgnored let automationRunner = AutomationRunner()
+    var runningAutomations: Set<ItemID> = []
+    var selectedAutomationID: ItemID?
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")
 
@@ -89,6 +94,7 @@ final class AppModel {
         applyStartSessionArgument()
         startHeartbeat()
         pickUpTasks()
+        scheduleAutomations()
         watcher = DirectoryWatcher(url: root.url) { [weak self] _ in
             Task { @MainActor in await self?.reload() }
         }
@@ -101,7 +107,7 @@ final class AppModel {
         }
         let named: [Substring: SidebarItem] = [
             "inbox": .inbox, "today": .today, "scheduled": .scheduled, "needs-you": .needsYou, "knowledge": .knowledge,
-            "contexts": .contexts, "hosts": .hosts,
+            "contexts": .contexts, "hosts": .hosts, "automations": .automations,
         ]
         if let item = named[value] {
             selection = item
@@ -112,6 +118,11 @@ final class AppModel {
             .flatMap({ ItemID(String($0.dropFirst("--select-context=".count))) })
         {
             selectedContextID = context
+        }
+        if let automation = arguments.first(where: { $0.hasPrefix("--select-automation=") })
+            .flatMap({ ItemID(String($0.dropFirst("--select-automation=".count))) })
+        {
+            selectedAutomationID = automation
         }
         if let task = arguments.first(where: { $0.hasPrefix("--select-task=") }).flatMap({
             ItemID(String($0.dropFirst("--select-task=".count)))

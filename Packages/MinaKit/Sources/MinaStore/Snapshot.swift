@@ -20,6 +20,9 @@ public struct Snapshot: Sendable, Equatable {
     /// The newest state of each task on any host.
     public var statuses: [ItemID: HostStatus] = [:]
     public var hosts: [HostInfo] = []
+    public var automations: [Automation] = []
+    /// Automation runs of every host, newest first.
+    public var runs: [AutomationRun] = []
 
     public init(
         groups: [ListGroup] = [], lists: [TaskList] = [], tasks: [ListRef: [TaskItem]] = [:],

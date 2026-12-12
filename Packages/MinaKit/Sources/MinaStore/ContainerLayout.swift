@@ -16,6 +16,7 @@ public struct ContainerLayout: Sendable, Equatable {
     public var hosts: URL { root.appending(path: "hosts", directoryHint: .isDirectory) }
     public var contexts: URL { root.appending(path: "contexts", directoryHint: .isDirectory) }
     public var knowledge: URL { root.appending(path: "knowledge", directoryHint: .isDirectory) }
+    public var automations: URL { root.appending(path: "automations", directoryHint: .isDirectory) }
 
     public func topicFolder(_ folder: String) -> URL { knowledge.appending(path: folder, directoryHint: .isDirectory) }
     public func topicSettings(_ folder: String) -> URL { topicFolder(folder).appending(path: "_topic.md") }

@@ -1,5 +1,7 @@
+import FeatureAutomations
 import FeatureContext
 import FeatureKnowledge
+import FeaturePlanning
 import MinaCore
 import SwiftUI
 
@@ -62,5 +64,62 @@ extension RootView {
         }
         .padding(16)
         .frame(width: 380, alignment: .leading)
+    }
+
+    @ViewBuilder var automationDetail: some View {
+        if let automation = model.selectedAutomation {
+            AutomationDetailView(
+                automation: automation, taskTitle: model.snapshot.task(automation.task)?.title ?? "Task not found",
+                taskChoices: model.snapshot.allTasks.filter { !$0.isDone }.map { ($0.id, $0.title) },
+                runs: model.runs(of: automation.id), isRunning: model.runningAutomations.contains(automation.id),
+                onChange: { model.update($0) }, onRunNow: { model.runAutomation(automation) },
+                onStop: { model.stopAutomation(automation) }, onContinue: { model.continueRun($0) },
+                onOpenTask: { model.reveal(automation.task) }, onDelete: { model.deleteAutomation(automation) }
+            )
+            .id(automation.id)
+        } else {
+            ContentUnavailableView(
+                "No automation selected", systemImage: "clock.arrow.2.circlepath",
+                description: Text("Select an automation to see its trigger, task and runs."))
+        }
+    }
+
+    /// Today in columns: meetings, tasks, briefing (specs/ux_design.md §2.1).
+    @ViewBuilder var todayContent: some View {
+        HStack(alignment: .top, spacing: 0) {
+            if model.calendarAccess == .granted {
+                ScrollView {
+                    MeetingTimelineView(
+                        events: model.todayEvents, calendarColors: calendarColors, notes: model.notedEventIDs,
+                        onOpenNote: { model.openMeetingNote(for: $0) }
+                    )
+                    .padding(16)
+                }
+                .frame(width: 290)
+                .background(palette.elevated)
+                Divider()
+            }
+            taskSections(
+                title: "Today", empty: "Tasks that start today, are due today or are overdue show up here.",
+                symbol: "sun.max", showsLists: true)
+            if let run = model.briefingRun {
+                Divider()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Briefing").font(.headline)
+                        RunResultView(run: run)
+                    }
+                    .padding(16)
+                }
+                .frame(width: 300)
+                .background(palette.elevated)
+            }
+        }
+        .navigationSplitViewColumnWidth(min: 600, ideal: 720)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                CapacityHeader(planned: plannedToday, freeMinutes: model.freeMinutesToday)
+            }
+        }
     }
 }

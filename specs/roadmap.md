@@ -15,7 +15,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ✅ (Remote Control, detachable terminal and trust handling follow) |
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ✅ |
 | M6 | Hosts: host files, pickup rules, *Hosts* view | ✅ |
-| M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | ⏳ |
+| M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | 🚧 in-app scheduler and runner done; the launchd helper (runs while the app is closed) follows |
 | M8 | iOS app: capture and edit tasks, lists and knowledge, status of runs, theme | ⏳ |
 | M9 | Polish and release: animations, themes, performance targets, Developer ID release, self-update | ⏳ |
 
@@ -52,6 +52,9 @@ Decisions made while building without the product owner present. Revisit when co
 - **Heartbeat every 5 minutes** (`last-seen`); a host counts as online if seen in the last 15 minutes.
 - **Session registry and hook logs per data root** (`Application Support/Mina/sessions/<hash>`): a session of one container never writes into another.
 - **The start does not wait for notification permission**: asking for it could block the launch until the user answered.
+- **Automations run in the app for now:** one timer to the next due run (no polling), a missed run within six hours is caught up at launch; runs are `claude -p --output-format stream-json` in the task's worktree with its context's allowed tools and time limit, an MCP token scoped to task and automation, and a note that nobody can answer. The launchd helper needs a second executable and a launch agent plist in the app bundle (build phases in the Xcode project) and comes next.
+- **Results** are kept in the run file and shown in the automation's detail and, for the briefing automation, as a third column on Today; a notification says when a result waits. Inbox entries only after two failures in a row (an automation every 30 minutes would flood the Inbox otherwise).
+- **Briefing template** in Settings: a task with the prompt and a weekday 7:45 automation marked as the briefing.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

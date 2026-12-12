@@ -1,5 +1,6 @@
 import DesignSystem
 import FeatureActivity
+import FeatureAutomations
 import FeatureContext
 import FeatureHosts
 import FeatureKnowledge
@@ -59,6 +60,7 @@ struct RootView: View {
             Section("More") {
                 SidebarLabel("Knowledge", systemImage: "books.vertical").tag(SidebarItem.knowledge)
                 SidebarLabel("Contexts", systemImage: "square.stack.3d.up").tag(SidebarItem.contexts)
+                SidebarLabel("Automations", systemImage: "clock.arrow.2.circlepath").tag(SidebarItem.automations)
                 SidebarLabel("Hosts", systemImage: "desktopcomputer").tag(SidebarItem.hosts)
             }
         }
@@ -143,29 +145,7 @@ struct RootView: View {
                 ContentUnavailableView("List not found", systemImage: "questionmark.folder")
             }
         case .today:
-            HStack(alignment: .top, spacing: 0) {
-                if model.calendarAccess == .granted {
-                    ScrollView {
-                        MeetingTimelineView(
-                            events: model.todayEvents, calendarColors: calendarColors, notes: model.notedEventIDs,
-                            onOpenNote: { model.openMeetingNote(for: $0) }
-                        )
-                        .padding(16)
-                    }
-                    .frame(width: 290)
-                    .background(palette.elevated)
-                    Divider()
-                }
-                taskSections(
-                    title: "Today", empty: "Tasks that start today, are due today or are overdue show up here.",
-                    symbol: "sun.max", showsLists: true)
-            }
-            .navigationSplitViewColumnWidth(min: 600, ideal: 720)
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    CapacityHeader(planned: plannedToday, freeMinutes: model.freeMinutesToday)
-                }
-            }
+            todayContent
         case .scheduled:
             taskSections(
                 title: "Scheduled", empty: "Tasks with a start or due date, by week.", symbol: "calendar",
@@ -187,6 +167,14 @@ struct RootView: View {
             .scrollContentBackground(.hidden)
             .background(palette.surface)
             .navigationTitle("Contexts")
+            .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
+        case .automations:
+            AutomationListView(automations: model.automationRows, selection: $model.selectedAutomationID) {
+                model.addAutomation(for: model.selectedTask)
+            }
+            .scrollContentBackground(.hidden)
+            .background(palette.surface)
+            .navigationTitle("Automations")
             .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         case .hosts:
             HostListView(hosts: model.hostRows)
@@ -214,6 +202,8 @@ struct RootView: View {
             knowledgeDetail
         } else if model.selection == .contexts {
             contextDetail
+        } else if model.selection == .automations {
+            automationDetail
         } else if model.selection == .hosts {
             ContentUnavailableView(
                 "How hosts pick up work", systemImage: "desktopcomputer",
