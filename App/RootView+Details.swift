@@ -2,6 +2,7 @@ import FeatureAutomations
 import FeatureContext
 import FeatureKnowledge
 import FeaturePlanning
+import FeatureTasks
 import MinaCore
 import SwiftUI
 
