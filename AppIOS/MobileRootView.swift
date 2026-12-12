@@ -24,7 +24,8 @@ struct MobileRootView: View {
                     MobileDestination(model: model, route: route, path: $path)
                 }
         }
-        .onChange(of: model.routeRequest) { _, route in
+        // Initial too: a notification that launched the app may set the route before this view appears.
+        .onChange(of: model.routeRequest, initial: true) { _, route in
             guard let route else { return }
             path = [route]
             model.routeRequest = nil

@@ -62,8 +62,8 @@ public struct ListSidebarSection: View {
             .draggable(SidebarDrag.group(group.id).payload)
             .dropDestination(for: String.self) { items, _ in
                 if let moved = items.compactMap(SidebarDrag.init).compactMap(\.groupID).first {
-                    let from = groups.firstIndex { $0.id == moved } ?? index
-                    actions.placeGroup(moved, from < index ? index - 1 : index)
+                    // Takes the place of the group it is dropped on, from above as from below.
+                    actions.placeGroup(moved, index)
                     return true
                 }
                 return placeLists(items, in: group.id, at: memberCount)
@@ -117,7 +117,7 @@ public struct ListSidebarActions {
     public var groupSettings: (ListGroup) -> Void
     /// Moves a list into a group (nil: no group), at its end.
     public var move: (TaskList, ItemID?) -> Void
-    /// Puts lists at an index of a group (nil: no group); the index counts the group's lists without the moving ones.
+    /// Puts lists at an index of a group (nil: no group); the index is the drop position, counting the moving lists.
     public var placeLists: ([ItemID], ItemID?, Int) -> Void
     /// Puts a group at an index among the groups without it.
     public var placeGroup: (ItemID, Int) -> Void

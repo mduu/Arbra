@@ -159,7 +159,7 @@ public struct ScheduleSpec: Hashable, Sendable {
         self.init(days: days, times: times)
     }
 
-    /// `1-5`, `0,6`, `8-14/2`, `0,15,30,45`: a sorted list written as compactly as cron allows.
+    /// `1-5`, `0,6`, `8-14/2`, `0-45/15`: a sorted list written as compactly as cron allows.
     static func compact(_ values: [Int]) -> String {
         guard values.count > 2, let first = values.first, let last = values.last else {
             return values.map(String.init).joined(separator: ",")

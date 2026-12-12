@@ -225,7 +225,8 @@ extension AppModel {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.categoryIdentifier = "task"
+        // Not the reminders' "task" category: its Done and Snooze would act on the task, not answer the session.
+        content.categoryIdentifier = "session"
         if let taskID { content.userInfo = ["taskID": taskID.rawValue] }
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: "session-\(UUID())", content: content, trigger: nil))
@@ -358,10 +359,21 @@ extension AppModel {
         perform { try await $0.setRemoteControl(on) }
     }
 
-    /// Whether the task's detail shows the terminal area: its session runs, is open in a window or can be resumed.
-    func hasSessionToShow(for taskID: ItemID) -> Bool {
-        guard let record = sessions.latest(of: taskID) else { return false }
-        return terminals.sessions.contains(record.id) || detachedTerminals.contains(record.id)
-            || ((record.state == .idle || record.state == .limited) && record.agentSessionID != nil)
+    /// What the terminal area of a task's detail shows for its newest session.
+    enum SessionArea {
+        /// The terminal is open in its own window.
+        case window
+        case terminal
+        /// The session has no process but can be resumed (Mina quit, or the Claude limit).
+        case resume
+    }
+
+    /// The terminal area for a session; nil when there is none to show (the details then get the height).
+    func sessionArea(of record: SessionRecord?) -> SessionArea? {
+        guard let record else { return nil }
+        if detachedTerminals.contains(record.id) { return .window }
+        if terminals.sessions.contains(record.id) { return .terminal }
+        if record.state == .idle || record.state == .limited, record.agentSessionID != nil { return .resume }
+        return nil
     }
 }

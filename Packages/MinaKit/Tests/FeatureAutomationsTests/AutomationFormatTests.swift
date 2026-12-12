@@ -49,17 +49,17 @@ import Testing
         #expect(!AutomationFormat.runs(on: 6, days: [1, 2, 3, 4, 5]))
     }
 
-    @Test func switchingTriggerKind() {
+    @Test func switchingTriggerKind() throws {
         let daily = Schedule(days: [1, 2, 3, 4, 5], at: (9, 30))
         #expect(AutomationFormat.kind(of: daily) == .times)
-        let spec = try? #require(daily.spec)
-        let repeating = AutomationFormat.switching(spec ?? ScheduleSpec(times: [570]), to: .repeating)
+        let spec = try #require(daily.spec)
+        let repeating = AutomationFormat.switching(spec, to: .repeating)
         #expect(repeating.repetition?.start == 570)
         #expect(repeating.repetition?.step == 60)
         #expect(repeating.days == [1, 2, 3, 4, 5])
         let back = AutomationFormat.switching(repeating, to: .times)
         #expect(back.times == [570])
-        let custom = Schedule(crons: [(try? CronExpression("0 9 1 * *"))].compactMap { $0 })
+        let custom = Schedule(crons: [try CronExpression("0 9 1 * *")])
         #expect(AutomationFormat.kind(of: custom) == .custom)
     }
 

@@ -125,14 +125,15 @@ extension AppModel {
         perform { try await $0.deleteGroup(group.id) }
     }
 
-    /// Moves a list into a group, or out of every group with `nil`.
-    /// Puts lists at `index` of a group (nil: the lists without group), as dragged in the sidebar.
+    /// Puts lists at `index` of a group (nil: the lists without group), as dragged in the sidebar; `index` counts the
+    /// dragged lists where they still are, as SwiftUI's drop reports it.
     func placeLists(_ ids: [ItemID], inGroup group: ItemID?, at index: Int) {
         let groupIDs = Set(snapshot.groups.map(\.id))
         let siblings = snapshot.lists.filter { list in
             group == nil ? list.group.map { !groupIDs.contains($0) } ?? true : list.group == group
         }
-        let changes = SidebarOrder.reordered(siblings.map { ($0.id, $0.order) }, moving: ids, to: index)
+        let position = SidebarOrder.index(index, among: siblings.map(\.id), moving: ids)
+        let changes = SidebarOrder.reordered(siblings.map { ($0.id, $0.order) }, moving: ids, to: position)
         let updates: [TaskList] = snapshot.lists.compactMap { list in
             var updated = list
             if ids.contains(list.id) { updated.group = group }

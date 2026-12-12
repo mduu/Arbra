@@ -11,6 +11,8 @@ struct ScheduleEditor: View {
     /// The kind picked by hand; otherwise the one the schedule reads as (three evenly spaced set times would else
     /// jump to Repeating while they are being added).
     @State private var pickedKind: TriggerKind?
+    /// The repetition as last set here: with fewer than three times (a long interval) it cannot be read back from them.
+    @State private var setRepetition: ScheduleSpec.Repetition?
     @State private var cronDraft = ""
     @State private var cronError: String?
     @Environment(\.minaPalette) private var palette
@@ -86,22 +88,25 @@ struct ScheduleEditor: View {
 
     @ViewBuilder private func repeatingRows(_ spec: ScheduleSpec) -> some View {
         let repetition =
-            spec.repetition
+            setRepetition.flatMap { set in
+                AutomationFormat.repeating(start: set.start, step: set.step, end: set.end) == spec.times ? set : nil
+            }
+            ?? spec.repetition
             ?? ScheduleSpec.Repetition(start: spec.times.first ?? 480, step: 60, end: spec.times.last ?? 960)
         Stepper(
             value: Binding(
                 get: { repetition.step },
-                set: { step in setRepetition(spec, start: repetition.start, step: step, end: repetition.end) }),
+                set: { step in applyRepetition(spec, start: repetition.start, step: step, end: repetition.end) }),
             in: 5...720, step: repetition.step >= 60 ? 30 : 5
         ) {
             LabeledContent("Every", value: AutomationFormat.intervalText(repetition.step))
         }
         .help("How often it runs between the two times")
         timePicker("From", minutes: repetition.start) { start in
-            setRepetition(spec, start: start, step: repetition.step, end: max(start, repetition.end))
+            applyRepetition(spec, start: start, step: repetition.step, end: max(start, repetition.end))
         }
         timePicker("Until", minutes: repetition.end) { end in
-            setRepetition(spec, start: min(repetition.start, end), step: repetition.step, end: end)
+            applyRepetition(spec, start: min(repetition.start, end), step: repetition.step, end: end)
         }
     }
 
@@ -188,7 +193,8 @@ struct ScheduleEditor: View {
         onChange(Schedule(spec: ScheduleSpec(days: spec.days, times: spec.times)))
     }
 
-    private func setRepetition(_ spec: ScheduleSpec, start: Int, step: Int, end: Int) {
+    private func applyRepetition(_ spec: ScheduleSpec, start: Int, step: Int, end: Int) {
+        setRepetition = ScheduleSpec.Repetition(start: start, step: step, end: end)
         onChange(
             Schedule(
                 spec: ScheduleSpec(

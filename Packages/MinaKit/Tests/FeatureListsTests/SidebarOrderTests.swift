@@ -12,6 +12,19 @@ struct SidebarOrderTests {
         items.map { ($0.id, changes[$0.id] ?? $0.order ?? "") }.sorted { $0.1 < $1.1 }.map(\.0)
     }
 
+    /// Regression: dragging a list down landed one place too far (the drop index counts the dragged list).
+    @Test func dropIndexWithoutTheDraggedItems() {
+        let d = ItemID.random()
+        let items: [(id: ItemID, order: String?)] = [(a, "a0"), (b, "a1"), (c, "a2"), (d, "a3")]
+        // A dropped between C and D: SwiftUI reports 3.
+        let position = SidebarOrder.index(3, among: items.map(\.id), moving: [a])
+        #expect(position == 2)
+        #expect(apply(items, SidebarOrder.reordered(items, moving: [a], to: position)) == [b, c, a, d])
+        // From another section nothing is subtracted; upwards neither.
+        #expect(SidebarOrder.index(1, among: items.map(\.id), moving: [ItemID.random()]) == 1)
+        #expect(SidebarOrder.index(0, among: items.map(\.id), moving: [d]) == 0)
+    }
+
     @Test func moveToTheFrontAndBetween() {
         let items: [(id: ItemID, order: String?)] = [(a, "a0"), (b, "a1"), (c, "a2")]
         let front = SidebarOrder.reordered(items, moving: [c], to: 0)

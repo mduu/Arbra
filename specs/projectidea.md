@@ -140,7 +140,7 @@ Agents reach back into Mina through an **MCP server**, planned from the start. I
 ### 5.9 Dates, reminders and planning
 Mina plans the day with me: what starts, what is due, which meetings take my time, and what fits.
 
-- **Two dates, as in Things**: a **start** date (*when do I want to see it*) and a **due** date (*when must it be done*), each with an optional time. A task with a start in the future leaves *Today* and its list's default view and waits in *Scheduled*; a list can show such tasks dimmed with *Show later*.
+- **Two dates, as in Things**: a **start** date (*when do I want to see it*) and a **due** date (*when must it be done*), each with an optional time. A task with a start in the future leaves *Today* and waits in *Scheduled*; its list keeps it in a collapsed *Starts later* section, so it is never hidden.
 - **Reminders** (*remind me on…*): a point in time at which Mina notifies me about a task, independent of its start and due. None, one or several per task, each at a fixed time (*Tuesday 14:00*) or relative to the start or due date (*one day before due*). Example: due Friday, remind Wednesday 9:00 to ask for the review.
 - **Recurring tasks**: every day, week, month or year, optionally on given weekdays and until a date; repeating from the due date (*every Monday*) or from completion (*two weeks after I last did it*). Ticking one off moves it to its next date and unticks its steps.
 - **Effort estimate**: how long a task takes, done together by me and Claude (for example `2h`). Agents can propose an estimate; I accept it.

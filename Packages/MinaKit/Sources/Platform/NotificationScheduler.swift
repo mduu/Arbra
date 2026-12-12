@@ -20,6 +20,9 @@ public protocol NotificationScheduling: Sendable {
     func removeAll() async
     /// Withdraws the delivered notifications of a task.
     func removeDelivered(for taskID: ItemID) async
+    /// Receives the action the user picks on a notification, on the main actor; actions that came before (the app
+    /// launched from a notification) are handed over when it is set.
+    func setActionHandler(_ handler: @escaping @MainActor @Sendable (NotificationAction, ItemID?) -> Void)
 }
 
 /// What decides whether a pending request is still up to date.
@@ -60,12 +63,27 @@ public final class UserNotificationScheduler: NSObject, NotificationScheduling, 
     private let center: UNUserNotificationCenter
     private let calendar: Calendar
     private let handler = Mutex<(@MainActor @Sendable (NotificationAction, ItemID?) -> Void)?>(nil)
+    /// Responses that arrived before `onAction` was set (the app launched from a notification); handed over once it is.
+    private let early = Mutex<[(NotificationAction, ItemID?)]>([])
     private let logger = Logger(subsystem: "com.marcduerst.mina", category: "notifications")
 
     /// Called on the main actor when the user picks an action or opens a notification.
     public var onAction: (@MainActor @Sendable (_ action: NotificationAction, _ taskID: ItemID?) -> Void)? {
         get { handler.withLock { $0 } }
-        set { handler.withLock { $0 = newValue } }
+        set {
+            handler.withLock { $0 = newValue }
+            guard let newValue else { return }
+            let waiting = early.withLock { pending in
+                defer { pending = [] }
+                return pending
+            }
+            guard !waiting.isEmpty else { return }
+            Task { @MainActor in waiting.forEach { newValue($0.0, $0.1) } }
+        }
+    }
+
+    public func setActionHandler(_ handler: @escaping @MainActor @Sendable (NotificationAction, ItemID?) -> Void) {
+        onAction = handler
     }
 
     public init(center: UNUserNotificationCenter = .current(), calendar: Calendar = .current) {
@@ -185,7 +203,10 @@ public final class UserNotificationScheduler: NSObject, NotificationScheduling, 
     {
         guard let action = Self.action(for: response.actionIdentifier) else { return }
         let taskID = (response.notification.request.content.userInfo[Self.taskIDKey] as? String).flatMap(ItemID.init)
-        guard let handler = onAction else { return }
+        guard let handler = onAction else {
+            early.withLock { $0.append((action, taskID)) }
+            return
+        }
         await MainActor.run { handler(action, taskID) }
     }
 }
@@ -203,6 +224,8 @@ public final class FakeNotificationScheduler: NotificationScheduling {
 
     private let state: Mutex<Calls>
     private let authorized: Bool
+
+    public func setActionHandler(_ handler: @escaping @MainActor @Sendable (NotificationAction, ItemID?) -> Void) {}
 
     public init(authorized: Bool = true) {
         self.authorized = authorized

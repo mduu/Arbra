@@ -40,7 +40,8 @@ struct SessionPane: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(palette.elevated)
-            if let record, model.detachedTerminals.contains(record.id) {
+            let area = model.sessionArea(of: record)
+            if let record, area == .window {
                 VStack(spacing: 8) {
                     Text("The terminal is open in its own window.").font(.callout).foregroundStyle(
                         palette.term.opacity(0.8))
@@ -50,12 +51,12 @@ struct SessionPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(palette.deep)
                 .environment(\.colorScheme, .dark)
-            } else if let record, model.terminals.sessions.contains(record.id) {
+            } else if let record, area == .terminal {
                 SessionTerminalView(store: model.terminals, id: record.id)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(palette.deep)
-            } else if let record, record.state == .idle || record.state == .limited, record.agentSessionID != nil {
+            } else if let record, area == .resume {
                 VStack(spacing: 8) {
                     Text(
                         record.state == .limited

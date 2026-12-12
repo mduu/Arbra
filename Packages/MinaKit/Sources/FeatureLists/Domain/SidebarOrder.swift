@@ -3,6 +3,12 @@ import MinaCore
 
 /// New `order` values when items are dragged to a place in the sidebar (lists within a group, or groups).
 public enum SidebarOrder {
+    /// A drop position as SwiftUI reports it (counting the dragged items where they still are) turned into the index
+    /// `reordered` expects (without them).
+    public static func index(_ dropIndex: Int, among ids: [ItemID], moving: [ItemID]) -> Int {
+        dropIndex - ids.prefix(max(0, dropIndex)).filter { moving.contains($0) }.count
+    }
+
     /// The orders to write when `moving` is put at `index` among `items` (in their current order; `index` counts the
     /// items without the moving ones). Only items whose order changes are returned. Items without an order yet (files
     /// written by hand) get one, so the new place holds.

@@ -66,6 +66,7 @@ final class MobileModel {
         let queued = beforeStart
         beforeStart = []
         queued.forEach { perform($0) }
+        routeNotificationActions()
         await refreshCalendar()
         await startNotifications()
     }

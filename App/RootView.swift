@@ -241,9 +241,7 @@ struct RootView: View {
         } else if let task = model.selectedTask {
             let effective = model.snapshot.effectiveContexts(of: task)
             let hostLine = model.hostLine(effective)
-            // The terminal area only when the task has a session to show; otherwise the details get the height
-            // and the session bar sits below them.
-            if model.hasSessionToShow(for: task.id) {
+            if model.sessionArea(of: model.sessions.latest(of: task.id)) != nil {
                 VSplitView {
                     taskDetail(task, effective: effective, hostLine: hostLine)
                     SessionPane(model: model, task: task)
@@ -259,6 +257,7 @@ struct RootView: View {
             ContentUnavailableView(
                 "No task selected", systemImage: "square.dashed", description: Text("Select a task to see its details.")
             )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(palette.elevated)
         }
     }

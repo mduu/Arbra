@@ -88,7 +88,7 @@ Remove the old feed tracking events. Check first who still reads them.
 | Key | Meaning |
 |---|---|
 | `id`, `title`, `created` | Required. |
-| `start` | When the task should show up: date or date and time. Before it, the task is not in *Today* and hidden in its list's default view; it waits in *Scheduled*. A start time also notifies (*time to start*). |
+| `start` | When the task should show up: date or date and time. Before it, the task is not in *Today*; its list shows it in a collapsed *Starts later* section, and it waits in *Scheduled*. A start time also notifies (*time to start*). |
 | `due` | When it must be done: date (`2026-12-18`) or date and time (`2026-12-18T14:00:00+01:00`). Tasks with `start` or `due` appear in *Scheduled*. |
 | `remind` | Reminders: each entry is a date and time, or an offset relative to `due` (`-1d`, `-2h`) or to `start` (`start-30m`). Offsets of date-only dates count from `day-time`. |
 | `estimate` | Effort for me and Claude together: a duration (`30m`, `2h`, `1d` = one working day of 8 hours). |
@@ -314,8 +314,8 @@ The checkout still reads `feed_impression` and `feed_click`.
 |---|---|
 | `claimed` | The host took the task; the session starts. |
 | `running` | The session works. |
-| `needs-you` | A question or approval is open (`question`). |
-| `idle` | The session waits without a question. |
+| `needs-you` | A question or approval is open (`question`), or Claude finished its turn and the next step is the user's. |
+| `idle` | Started but not worked yet, or ended when Mina quit and can be resumed. |
 | `done` | Finished; the task waits for review. |
 | `failed` | `reason` says why; after two failures in a row an *Inbox* entry. |
 | `limited` | The Claude usage limit was reached; `resumes` holds the reset time if known. Not a failure. |

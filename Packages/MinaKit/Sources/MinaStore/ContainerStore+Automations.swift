@@ -43,7 +43,7 @@ enum AutomationCodec {
         document.set("task", automation.task.rawValue)
         if decode(document)?.schedule != automation.schedule {
             let texts = automation.schedule.crons.map { Node.scalar($0.description.represented()) }
-            let cron: Node = texts.count == 1 ? texts[0] : .sequence(Node.Sequence(texts, .implicit, .block))
+            let cron: Node = texts.count == 1 ? texts[0] : .sequence(Node.Sequence(texts))
             // Other trigger keys (later trigger kinds) stay; the earlier schedule form is replaced.
             var trigger = document.frontmatter["trigger"]?.mapping ?? Node.Mapping([])
             trigger["schedule"] = nil
