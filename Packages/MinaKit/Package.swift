@@ -1,0 +1,51 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+/// Shared modules + one target per feature slice (see specs/architecture.md §3).
+/// Feature slices depend only on the shared modules — never on each other.
+let sharedKernel: [Target.Dependency] = ["MinaCore", "Platform", "DesignSystem", "MinaStore"]
+
+let featureSlices = [
+    "FeatureTasks",
+    "FeatureLists",
+    "FeaturePlanning",
+    "FeatureContext",
+    "FeatureKnowledge",
+    "FeatureSessions",
+    "FeatureAutomations",
+    "FeatureHosts",
+    "FeatureActivity",
+    "FeatureSettings",
+    "FeatureUpdates",
+]
+
+let sharedModules = ["MinaCore", "Platform", "DesignSystem", "MinaStore", "AgentAccess"]
+let allModules = sharedModules + featureSlices
+
+let package = Package(
+    name: "MinaKit",
+    defaultLocalization: "en",
+    platforms: [.macOS("27.0")],
+    products: [
+        .library(name: "MinaKit", targets: allModules),
+        .executable(name: "mina", targets: ["MinaCLI"]),
+        .executable(name: "MinaHelper", targets: ["MinaHelper"]),
+    ],
+    dependencies: [
+        // Yams (MIT): YAML frontmatter of the Markdown files (specs/file_formats.md §1).
+        .package(url: "https://github.com/jpsim/Yams", from: "6.0.0")
+    ],
+    targets: [
+        .target(name: "MinaCore"),
+        .target(name: "Platform", dependencies: ["MinaCore"]),
+        .target(name: "DesignSystem", dependencies: ["MinaCore"]),
+        .target(name: "MinaStore", dependencies: ["MinaCore", "Platform", .product(name: "Yams", package: "Yams")]),
+        .target(name: "AgentAccess", dependencies: ["MinaCore", "MinaStore"]),
+    ]
+        + featureSlices.map { .target(name: $0, dependencies: sharedKernel) }
+        + [
+            .executableTarget(name: "MinaCLI", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),
+            .executableTarget(name: "MinaHelper", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),
+        ]
+        + allModules.map { .testTarget(name: "\($0)Tests", dependencies: [.target(name: $0)]) }
+)

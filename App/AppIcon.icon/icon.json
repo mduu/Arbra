@@ -1,0 +1,61 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.13333,0.17255,0.29020,1.00000",
+          "display-p3:0.03922,0.05490,0.10196,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "gold.png",
+          "name": "Gold"
+        }
+      ],
+      "lighting": "individual",
+      "name": "Gold",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.6
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "blur-material": 0.4,
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "glass.png",
+          "name": "Assistant",
+          "opacity": 0.9
+        }
+      ],
+      "lighting": "combined",
+      "name": "Assistant",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.35
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

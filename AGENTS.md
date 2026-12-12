@@ -14,7 +14,7 @@ Guidelines for AI coding agents (Claude Code, Codex, Copilot, …) working on th
 - `specs/file_formats.md` — every file in the iCloud container, with examples
 - `specs/roadmap.md` — milestones and decisions taken autonomously; `specs/backlog.md` — agreed ideas not scheduled yet
 
-The project is in its concept stage; building starts with milestone M0. If a change contradicts the specs, point it out and update the spec in the same change (or ask first if it is a product decision).
+The project is being built, milestone by milestone (`specs/roadmap.md`). If a change contradicts the specs, point it out and update the spec in the same change (or ask first if it is a product decision).
 
 ## Language
 
@@ -74,12 +74,13 @@ Rules:
 
 ## Build, lint and test
 
-There is no code yet. Once it exists, it follows Sylvra's setup:
+The setup follows Sylvra's:
 
 ```bash
 scripts/test.sh        # package tests (swift test) + app build
 scripts/lint.sh        # SwiftLint + swift format lint
 scripts/format.sh      # swift format (in place)
+scripts/screenshot.sh  # build, launch Mina and capture its window (docs/screenshots/<name>.png)
 ```
 
 - All feature code and its tests live in the `MinaKit` package; the app target (`App/`) only composes slices.
