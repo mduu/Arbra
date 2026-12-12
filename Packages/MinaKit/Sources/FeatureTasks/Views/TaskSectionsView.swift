@@ -57,7 +57,7 @@ public struct TaskSectionsView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .help(isExpanded.wrappedValue ? "Hide completed tasks" : "Show completed tasks")
+                        .help(isExpanded.wrappedValue ? "Hide these tasks" : "Show these tasks")
                     }
                 } else if let title = section.title {
                     Section(title) { rows(section.tasks) }

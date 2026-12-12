@@ -31,23 +31,23 @@ public struct TaskSectionBuilder {
         }.filter { !$0.tasks.isEmpty }
     }
 
-    /// A list: open tasks, those that start later (when shown), and completed ones (collapsible).
-    public func list(_ list: ListRef, showsLater: Bool) -> [TaskSection] {
+    /// A list: open tasks, those that start later and completed ones (both collapsible unless `collapsingLater` is
+    /// off, as on the iPhone, which shows later tasks open).
+    public func list(_ list: ListRef, collapsingLater: Bool = true) -> [TaskSection] {
         let tasks = snapshot.tasks(in: list)
         let open = tasks.filter { !$0.isDone }
         let later = open.filter(rules.startsLater)
         var sections = [TaskSection(id: "open", tasks: open.filter { !rules.startsLater($0) })]
-        if showsLater, !later.isEmpty { sections.append(TaskSection(id: "later", title: "Starts later", tasks: later)) }
+        if !later.isEmpty {
+            sections.append(
+                TaskSection(
+                    id: "later", title: "Starts later", tasks: sortedByDate(later), collapsible: collapsingLater))
+        }
         let done = tasks.filter(\.isDone)
         if !done.isEmpty {
             sections.append(TaskSection(id: "done", title: "Completed", tasks: done, collapsible: true))
         }
         return sections
-    }
-
-    /// Open tasks that start later in a list (for the "Show later" control).
-    public func laterCount(in list: ListRef) -> Int {
-        snapshot.tasks(in: list).filter(rules.startsLater).count
     }
 
     func sortedByDate(_ tasks: [TaskItem]) -> [TaskItem] {

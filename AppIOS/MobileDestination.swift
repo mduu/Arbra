@@ -22,7 +22,7 @@ struct MobileDestination: View {
         case .list(let ref):
             MobileTaskList(
                 model: model, title: model.title(of: ref),
-                sections: TaskSectionBuilder(snapshot: model.snapshot).list(ref, showsLater: true),
+                sections: TaskSectionBuilder(snapshot: model.snapshot).list(ref, collapsingLater: false),
                 addTo: ref)
         case .task(let id):
             if let task = model.snapshot.task(id) {

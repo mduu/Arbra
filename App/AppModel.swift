@@ -29,7 +29,6 @@ final class AppModel {
     var selectedContextID: ItemID?
     var knowledgeSelection: KnowledgeSelection?
     private(set) var host: HostIdentity?
-    var showsLater = false
     var showsCommandPalette = false
 
     /// The theme from `mina.md`, Terracotta if unset.

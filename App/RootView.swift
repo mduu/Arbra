@@ -280,12 +280,6 @@ extension RootView {
         .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         .navigationTitle(title)
         .toolbar {
-            if let list, model.laterCount(in: list) > 0 {
-                Toggle(isOn: $model.showsLater) {
-                    Label("Show later (\(model.laterCount(in: list)))", systemImage: "clock")
-                }
-                .help("Show tasks whose start date is still ahead")
-            }
             Button {
                 model.showsCommandPalette = true
             } label: {

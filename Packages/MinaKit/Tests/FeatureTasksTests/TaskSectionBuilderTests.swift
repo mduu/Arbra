@@ -22,9 +22,11 @@ struct TaskSectionBuilderTests {
         let snapshot = Snapshot(tasks: [.inbox: [overdue, dueToday, later, done]])
         let builder = TaskSectionBuilder(snapshot: snapshot, rules: PlanningRules(now: now, calendar: calendar))
         #expect(builder.today().map(\.id) == ["overdue", "due"])
-        #expect(builder.list(.inbox, showsLater: false).map(\.id) == ["open", "done"])
-        #expect(builder.list(.inbox, showsLater: true).map(\.id) == ["open", "later", "done"])
-        #expect(builder.laterCount(in: .inbox) == 1)
+        // Tasks that start later are never hidden: a collapsed section on the Mac, open on the iPhone.
+        let sections = builder.list(.inbox)
+        #expect(sections.map(\.id) == ["open", "later", "done"])
+        #expect(sections[1].collapsible && sections[1].tasks.count == 1)
+        #expect(builder.list(.inbox, collapsingLater: false)[1].collapsible == false)
     }
 }
 
