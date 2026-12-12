@@ -46,7 +46,7 @@ Packages/MinaKit/Sources/
   DesignSystem/               Themes and colour tokens, typography, animations, AI and user accents, shared components
   AgentAccess/                Command table and MCP server, shared by the app, the helper and the CLI
   Feature<Name>/              One slice per topic: Tasks, Lists, Planning, Context, Knowledge, Sessions, Automations,
-                              Hosts, Activity, Settings, Updates
+                              Hosts, Activity, Updates (the settings window lives in `App/`: it composes several slices)
     Screens/ Views/ ViewModels/ Domain/ Services/ Adapters/
   AutomationEngine/           Automation runs, shared by the app and the background helper (due runs, the run, the helper pass)
   MinaCLI/                    The `mina` command line tool: CLI, `mina mcp`, `mina hook` (thin main)

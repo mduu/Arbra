@@ -9,7 +9,7 @@ How Mina runs interactive Claude Code sessions and automation runs, what the use
 | **Interactive session** (a task's terminal) | The Mina app, one pseudo-terminal (PTY) per session | The app runs. Closing the window keeps the app in the menu bar and the sessions running; quitting the app ends them after a confirmation. |
 | **Automation run** (headless) | The Mina background helper, started by launchd | The run finishes, fails, hits its limit or is stopped. Independent of the app. |
 
-Interactive sessions sit behind a `SessionHost` protocol, so a host outside the app (§6) can replace the in-app host later without changes to the features that use it.
+*(planned)* Interactive sessions sit behind a `SessionHost` protocol, so a host outside the app (§6) can replace the in-app host later without changes to the features that use it. As built, `SessionHub` and the terminal store host them in the app.
 
 **Why:** simple, transparent (Mina owns and shows every process), no external dependency, terminal behaviour without surprises. A conversation is never lost when the app ends: Claude Code stores it and Mina resumes it with `claude --resume`. Only the work in progress stops.
 
@@ -24,7 +24,7 @@ Interactive sessions sit behind a `SessionHost` protocol, so a host outside the 
 
 ### 2.2 Lifecycle (must)
 - Start a session from a task, in the worktree of the context's working repository, with a connection to Mina's shared MCP server (scoped by a session token), only the MCP servers its context names, and the hooks that report status.
-- Status comes from Claude Code hooks: **running**, **needs you**, **idle**, **done**, **failed**. One `SessionObserver` actor derives it; no other component interprets hook events.
+- Status comes from Claude Code hooks: **running**, **needs you**, **idle**, **done**, **failed**. One component (`SessionHub` with `SessionStateMachine`) derives it; no other component interprets hook events.
 - **Resume**: a session that ended (app quit, crash, stop) can be resumed from its task; Mina passes the stored Claude session ID.
 - **Limits**: a maximum number of parallel sessions per host (from the host file); further starts queue visibly.
 - **Cancel**: every start, queue entry and run can be cancelled.

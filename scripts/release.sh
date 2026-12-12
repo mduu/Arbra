@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 TEAM_ID="UYT5K989XD"
-# The notary credentials are per Apple ID and team, not per app: Mina's profile works too.
+# The notary credentials are per Apple ID and team, not per app: Sylvra's profile works too (fallback below).
 PROFILE="${NOTARY_PROFILE:-mina-notary}"
 if ! xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1 \
   && xcrun notarytool history --keychain-profile sylvra-notary >/dev/null 2>&1; then
@@ -40,7 +40,7 @@ PLIST
 
 echo "▸ Exporting with Developer ID…"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$OUT/export" \
-  -exportOptionsPlist "$OUT/ExportOptions.plist" -quiet
+  -exportOptionsPlist "$OUT/ExportOptions.plist" -allowProvisioningUpdates -quiet
 APP="$OUT/export/Mina.app"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
 BUILD=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$APP/Contents/Info.plist")

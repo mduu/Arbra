@@ -1,6 +1,6 @@
 # Mina — Architecture
 
-Status: **draft / target architecture**. There is no code yet; this document describes the intended design and is updated as decisions are made. Product scope: [`projectidea.md`](projectidea.md); how sessions and automation runs are hosted: [`session_host.md`](session_host.md).
+Status: **living document**. It describes the design as built; parts not built yet are marked *(planned)*. It is updated as decisions are made. Product scope: [`projectidea.md`](projectidea.md); how sessions and automation runs are hosted: [`session_host.md`](session_host.md).
 
 ## 1. Overview
 
@@ -17,7 +17,7 @@ flowchart TB
         Helper["Background helper (automation runs)"] --> Store
         CLI["mina CLI (+ mina mcp over stdio)"] --> Store
         Sessions["Claude Code sessions (PTY)"] -- "MCP over HTTP, token per session" --> MCP
-        Sessions -- "hooks: mina hook" --> CLI
+        Sessions -- "hooks append events to a log" --> Slices
         Runs["Headless runs (claude -p)"] -- "MCP" --> Helper
         Worktrees[("Worktrees and clones (local only)")]
         Sessions --- Worktrees
@@ -66,11 +66,11 @@ mina/
 │   │   ├── FeaturePlanning/    # Today and Scheduled, calendar events, reminders and their notifications, briefing
 │   │   ├── FeatureContext/     # Named contexts and their references
 │   │   ├── FeatureKnowledge/   # Topics, pages, memory, proposals
-│   │   ├── FeatureSessions/    # Sessions, SessionObserver, worktrees, terminal
+│   │   ├── FeatureSessions/    # Sessions, session hub, worktrees, terminal
 │   │   ├── FeatureAutomations/ # Triggers, runs, results for review
 │   │   ├── FeatureHosts/       # Host files, pickup, status
 │   │   ├── FeatureActivity/    # Running work, menu bar list, notifications, command log
-│   │   ├── FeatureSettings/
+│   │   │                      # (the settings window lives in the App target: it composes several slices)
 │   │   ├── FeatureUpdates/     # Self-update from GitHub Releases (as in Sylvra)
 │   │   ├── AutomationEngine/  # Automation runs: due runs, the run, the helper pass (app + helper)
 │   │   └── MinaCLI/           # `mina` executable (thin main): CLI, `mina mcp`, `mina hook`
@@ -119,10 +119,10 @@ Every presentational view has a SwiftUI preview with fixture data.
 
 - **Plain Markdown is the source of truth** (formats: [`file_formats.md`](file_formats.md)). Everything else — the in-memory index, a launch snapshot — is derived and can be rebuilt from the files at any time.
 - **Index in memory**: built at launch from the files (from a snapshot in Application Support if present, verified against modification dates), then kept current from file events. The UI reads only the index; nothing blocks the main thread.
-- **Watching**: `NSMetadataQuery` for the iCloud container (also notices files not downloaded yet and downloads them on demand), FSEvents for local folders. Changes are parsed incrementally, per file.
+- **Watching**: FSEvents for the data folder, also the iCloud container on the Mac. *(planned:* `NSMetadataQuery` for the iCloud container, which also notices files not downloaded yet and downloads them on demand.*)* Changes are parsed incrementally, per file.
 - **Writing**: coordinated (`NSFileCoordinator`), atomic, and only by the file's single writer (product rule 2). iCloud conflict versions (`NSFileVersion`) are detected and shown, never resolved silently.
 - **One file per task**; a list is a folder with a small file of its own settings. Files stay small without limits on lists; knowledge pages have a size limit, and the store warns before a page grows past it.
-- **Local areas**: a context can be *local to a host*. Its lists, tasks and notes then live in that host's Application Support instead of the container, and the host mirrors only each task's title and status into the container for the iOS app.
+- **Local areas** *(planned)*: a context can be *local to a host*. Its lists, tasks and notes then live in that host's Application Support instead of the container, and the host mirrors only each task's title and status into the container for the iOS app.
 - **Stable IDs** per task, context, topic, automation and host; links between files use IDs, not titles or paths.
 - **Host-local state** stays in `~/Library/Application Support/Mina/` and never in iCloud: worktree registry, session registry and hook event logs, run logs, launch snapshot.
 
@@ -131,7 +131,9 @@ Every presentational view has a SwiftUI preview with fixture data.
 
 ## 5. Agents and sessions
 
-### 5.1 Agent providers
+### 5.1 Agent providers *(planned)*
+
+*As built, Claude Code is the only agent: it is found by `ClaudeLocator`, its flags are read from `claude --help` (`ClaudeCapabilities`), and sessions and runs start it directly. The protocol below is the target once a second agent comes.*
 
 Mina drives **locally installed agent CLIs** as child processes and never handles AI credentials.
 
@@ -149,10 +151,10 @@ protocol AgentProvider: Sendable {
 - A session gets: the worktree of its context's working repository, read access to further repositories (`--add-dir`), a session name from its task (`--name`), the Mina MCP server plus only the MCP servers its context names, the hooks (§5.2) and optionally Remote Control.
 - Claude is started by its resolved path, with an environment cleaned of variables from a Claude Code or tmux session Mina itself was started from.
 
-### 5.2 Status: hooks and `SessionObserver`
+### 5.2 Status: hooks and the session hub
 
-- Mina passes a settings file with hooks that call `mina hook <event>`; it appends the event as one JSON line to the session's event log in Application Support. This works whether or not the app runs.
-- One `SessionObserver` actor reads the logs' ends and derives the status (running, needs you, idle, done, failed). No other component interprets hook events. Edge cases to handle from the start: subagent events, restarted processes, lines cut off by a crash.
+- Mina passes a settings file (`--settings`) with hooks that append each event as one JSON line to the session's event log in Application Support: a plain shell command, no helper binary (`mina hook` is the CLI equivalent). This works whether or not the app runs.
+- One `SessionHub` reads the logs' ends (from where they stood at launch) and derives the status with `SessionStateMachine` (running, needs you, idle, done, failed). No other component interprets hook events. Edge cases to handle from the start: subagent events, restarted processes, lines cut off by a crash.
 - The terminal bell is a second signal for *needs you* when hooks are missing.
 
 ### 5.3 Worktrees (as in Sylvra)
@@ -190,9 +192,9 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 
 ## 9. Activity and transparency (`FeatureActivity`)
 
-- Every long-running operation (session, automation run, clone, worktree preparation, index rebuild) is a **job** registered with an `ActivityCenter` (`@Observable`): progress, cancellation, result.
+- *(planned)* Every long-running operation (session, automation run, clone, worktree preparation, index rebuild) is a **job** registered with an `ActivityCenter` (`@Observable`): progress, cancellation, result.
 - A **menu bar extra** lists running sessions and runs with *Stop* and *Stop all* ([`session_host.md`](session_host.md) §2.1).
-- A **command log** lists every process Mina started (git, agent CLIs, helper runs) and every MCP call, newest first, filterable, failures in red. In memory only; tokens never appear, file contents only as their size.
+- *(planned)* A **command log** lists every process Mina started (git, agent CLIs, helper runs) and every MCP call, newest first, filterable, failures in red. In memory only; tokens never appear, file contents only as their size.
 - Notifications (UserNotifications) when a job finishes while the app is not active, configurable per job type; posted through the scheduler of §15.
 
 ## 10. Persistence
@@ -218,8 +220,8 @@ SwiftTerm, as in Sylvra, made for Claude Code: kitty keyboard protocol (⇧⏎ i
 
 Taken over from Sylvra:
 
-- **SwiftLint** (`.swiftlint.yml`) for rules, **`swift format`** (`.swift-format`) for formatting; `scripts/lint.sh`, `scripts/format.sh`, `scripts/test.sh` (package tests + app build).
-- **GitHub Actions** (PR validation only, lean): trigger on pull requests to `main`, docs and specs ignored; a cheap Linux lint job first, the macOS build and test job only after it passed; `concurrency` with cancel-in-progress; no artifacts. Work committed directly on `main` is validated locally.
+- **SwiftLint** (`.swiftlint.yml`) for rules, **`swift format`** (`.swift-format`) for formatting; `scripts/lint.sh`, `scripts/format.sh`, `scripts/test.sh` (package tests, Mac and iOS app build).
+- **GitHub Actions** (PR validation only, lean): trigger on pull requests to `main`, docs and specs ignored; a cheap Linux lint job first, the macOS build and test job only after it passed (package tests, Mac app, iOS app for the simulator); `concurrency` with cancel-in-progress; no artifacts. Work committed directly on `main` is validated locally.
 - Tests never call real agents, never touch the real iCloud container, and use fakes for `Process`, PTY and the file system.
 
 ## 13. Release and distribution
@@ -255,5 +257,4 @@ Taken over from Sylvra:
 
 ## 16. Open questions
 
-- Does the MCP Swift SDK ship a server-side HTTP transport, or does Mina add a small one with the Network framework?
 - **Time Sensitive** notifications (to break through a Focus for due heads-ups): is the entitlement available for Developer ID builds? To check in the developer portal.

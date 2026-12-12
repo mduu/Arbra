@@ -33,7 +33,7 @@ Mina is a native macOS app for **tasks with structure**, **knowledge that agents
 
 ## Status
 
-Concept stage. No code yet; the design lives in [`specs/`](specs/):
+In development: the Mac app and the iOS app (TestFlight) are being built milestone by milestone ([roadmap](specs/roadmap.md)). The design lives in [`specs/`](specs/):
 
 - [Project idea](specs/projectidea.md) — vision, core features and non-goals.
 - [Architecture](specs/architecture.md) — modules, the one core, sessions, MCP, CI and release.

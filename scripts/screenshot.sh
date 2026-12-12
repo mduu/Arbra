@@ -11,7 +11,6 @@ shift || true
 DERIVED="${MINA_DERIVED_DATA:-$PWD/.build/DerivedData}"
 APP="$DERIVED/Build/Products/Debug/Mina.app"
 
-# MINA_SKIP_BUILD=1: reuse the last build (several captures in a row build once).
 if [ "${MINA_SKIP_BUILD:-0}" != "1" ]; then
   xcodebuild -project Mina.xcodeproj -scheme Mina -destination 'platform=macOS' \
     -derivedDataPath "$DERIVED" -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | grep -v appintents || true

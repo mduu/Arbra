@@ -41,7 +41,7 @@ Every file Mina keeps in the iCloud container, with an example. Product rules be
     └── proposals/<id>.md       Knowledge proposed by agents
 ```
 
-**Local contexts** (`local: true`) keep their files out of iCloud: the host stores them in `~/Library/Application Support/Mina/local/` with the same layout (`lists/`, `contexts/`, `knowledge/`). `MinaStore` indexes both roots as one. For the iOS app, the host's status files of these tasks carry the task's `title`.
+**Local contexts** *(planned; the key is kept, but nothing is local yet and the app offers no switch)* (`local: true`) keep their files out of iCloud: the host stores them in `~/Library/Application Support/Mina/local/` with the same layout (`lists/`, `contexts/`, `knowledge/`). `MinaStore` indexes both roots as one. For the iOS app, the host's status files of these tasks carry the task's `title`.
 
 ## 3. `mina.md`
 
@@ -324,7 +324,7 @@ The checkout still reads `feed_impression` and `feed_click`.
 
 The body holds what agents added (AI content): proposed steps, notes. `proposed-estimate` is an agent's estimate, shown with the AI accent until the user accepts it into the task's `estimate`. For tasks of local contexts the file also carries `title`.
 
-`hosts/h7pc3m2a/runs/2026-12-11-0800-r5j8d2nw.md`: one file per automation run, frontmatter `automation`, `task`, `started`, `finished`, `state`, `session`; the body is the result for review.
+`hosts/h7pc3m2a/runs/2026-12-11-0800-r5j8d2nw.md`: one file per automation run, frontmatter `automation`, `task`, `started`, `finished`, `state`, `session`, `directory` (the folder the agent worked in, so the run can be continued as a session there) and `pid` (only while it runs, so the app can stop a run the helper started); the body is the result for review.
 
 `hosts/h7pc3m2a/automations/r5j8d2nw.md`: the automation's state on this host — frontmatter with free keys the automation sets through the MCP server (for example `cursor: 2026-12-12T09:41:00Z`), and `updated`. Only the host that runs the automation writes it.
 

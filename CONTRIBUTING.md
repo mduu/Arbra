@@ -24,7 +24,7 @@ Requirements:
 - `git`, [SwiftLint](https://github.com/realm/SwiftLint) (`brew install swiftlint`)
 - Optional: [Claude Code](https://docs.claude.com/en/docs/claude-code) for sessions and automations
 
-There is no code yet. Once there is, run `scripts/format.sh`, `scripts/lint.sh` and `scripts/test.sh` before opening a pull request.
+Run `scripts/format.sh`, `scripts/lint.sh` and `scripts/test.sh` before opening a pull request.
 
 ## Workflow
 

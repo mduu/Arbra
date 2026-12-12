@@ -50,3 +50,5 @@ jobs:
         run: swift test --package-path Packages/MinaKit
       - name: Build app
         run: xcodebuild -project Mina.xcodeproj -scheme Mina -destination 'platform=macOS' -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build iOS app
+        run: xcodebuild -project Mina.xcodeproj -scheme MinaMobile -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO -quiet

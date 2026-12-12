@@ -124,7 +124,8 @@ func render(scale: CGFloat, icon: NSImage) -> NSBitmapImageRep {
         context.restoreGState()
     }
 
-    // Soft light pools under the icons; mid-violet so Finder's labels read in light (black) and dark (white).
+    // Soft light pools under the icons, in the theme's light terracotta, so Finder's labels read in light (black)
+    // and dark (white).
     for center in [appCenter, applicationsCenter] {
         let pool = CGGradient(
             colorsSpace: space, colors: [color(0xF08A5D, 0.32), color(0xF08A5D, 0)] as CFArray, locations: [0, 1])!
