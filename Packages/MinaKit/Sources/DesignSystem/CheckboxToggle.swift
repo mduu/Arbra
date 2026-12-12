@@ -21,6 +21,8 @@ extension View {
                 HStack {
                     Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
                         .imageScale(.large)
+                        .foregroundStyle(configuration.isOn ? Color.accentColor : Color.secondary)
+                        .contentTransition(.symbolEffect(.replace))
                     configuration.label
                 }
             }

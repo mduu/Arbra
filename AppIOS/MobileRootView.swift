@@ -55,7 +55,7 @@ struct MobileRootView: View {
         return "Inbox"
     }
 
-    /// `--open=today|scheduled|runs|knowledge|inbox|<list id>` (screenshots and tests).
+    /// `--open=today|scheduled|runs|knowledge|inbox|<list id>|task:<id>` (screenshots and tests).
     static func launchRoute(_ arguments: [String] = CommandLine.arguments) -> MobileRoute? {
         guard let value = arguments.first(where: { $0.hasPrefix("--open=") })?.dropFirst("--open=".count) else {
             return nil
@@ -66,6 +66,7 @@ struct MobileRootView: View {
         case "runs": return .runs
         case "knowledge": return .knowledge
         case "inbox": return .list(.inbox)
+        case let task where task.hasPrefix("task:"): return ItemID(String(task.dropFirst(5))).map { .task($0) }
         default: return ItemID(String(value)).map { .list(.list($0)) }
         }
     }

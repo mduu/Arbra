@@ -1,0 +1,148 @@
+import DesignSystem
+import MinaCore
+import MinaStore
+import SwiftUI
+
+/// What runs on the Macs: sessions that wait for you first (with the agent's question), then running ones, then the
+/// latest automation results. Running work moves quietly (`specs/ux_design.md` §6.1).
+struct MobileRunsList: View {
+    let model: MobileModel
+    @Environment(\.minaPalette) private var palette
+
+    var body: some View {
+        let statuses = model.snapshot.statuses.values.sorted { $0.updated > $1.updated }
+        let waiting = statuses.filter { $0.state == .needsYou }
+        let running = statuses.filter { $0.state == .running || $0.state == .claimed }
+        let earlier = statuses.filter { !$0.state.isActive || $0.state == .idle }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                if !waiting.isEmpty {
+                    group("Waiting for you") {
+                        ForEach(waiting, id: \.taskID) { WaitingCard(status: $0, title: title($0), host: host($0)) }
+                    }
+                }
+                if !running.isEmpty {
+                    group("Running") { card { ForEach(running, id: \.taskID) { sessionRow($0) } } }
+                }
+                if !earlier.isEmpty {
+                    group("Earlier") { card { ForEach(earlier.prefix(10), id: \.taskID) { sessionRow($0) } } }
+                }
+                if !model.snapshot.runs.isEmpty {
+                    group("Automation results") { ForEach(model.snapshot.runs.prefix(10)) { runCard($0) } }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+        .background(palette.surface)
+        .overlay {
+            if statuses.isEmpty, model.snapshot.runs.isEmpty {
+                ContentUnavailableView(
+                    "Nothing ran yet", systemImage: "desktopcomputer",
+                    description: Text("Sessions and automation runs on your Macs show up here."))
+            }
+        }
+        .navigationTitle("Runs")
+        .refreshable { await model.reload() }
+    }
+
+    private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(palette.text2).padding(.leading, 4)
+            content()
+        }
+    }
+
+    private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) { content() }
+            .background(palette.elevated, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private func sessionRow(_ status: HostStatus) -> some View {
+        NavigationLink(value: MobileRoute.task(status.taskID)) {
+            HStack(spacing: 12) {
+                if status.state == .running || status.state == .claimed {
+                    ProgressView().controlSize(.small).tint(palette.primary)
+                } else {
+                    Image(systemName: status.state == .done ? "checkmark.circle.fill" : "circle.dashed")
+                        .foregroundStyle(status.state == .failed ? palette.critical : palette.text2)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title(status)).foregroundStyle(palette.text).lineLimit(1)
+                    Text(
+                        "\(status.state.label) · \(host(status)) · \(status.updated.formatted(.relative(presentation: .named)))"
+                    )
+                    .font(.caption).foregroundStyle(palette.text2)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(
+                    palette.text2.opacity(0.6))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func runCard(_ run: AutomationRun) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(model.snapshot.automations.first { $0.id == run.automation }?.title ?? "Automation").font(
+                    .headline)
+                Spacer()
+                Text(run.started, format: .dateTime.day().month().hour().minute()).font(.caption).foregroundStyle(
+                    palette.text2)
+            }
+            if run.state != .done {
+                Text(run.state.label).font(.caption.weight(.semibold))
+                    .foregroundStyle(run.state == .failed ? palette.critical : palette.warning)
+            }
+            if !run.result.isEmpty {
+                Text(LocalizedStringKey(run.result)).font(.callout).foregroundStyle(palette.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12).aiAccent()
+            }
+        }
+        .padding(14)
+        .background(palette.elevated, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private func title(_ status: HostStatus) -> String { model.snapshot.task(status.taskID)?.title ?? "Task" }
+    private func host(_ status: HostStatus) -> String {
+        model.snapshot.hosts.first { $0.id == status.hostID }?.name ?? "a Mac"
+    }
+}
+
+/// A session that waits for you: the task, the agent's question with the AI accent, where it runs. A tap opens the
+/// task; answering happens on the Mac or through Remote Control in the Claude app.
+struct WaitingCard: View {
+    let status: HostStatus
+    let title: String
+    let host: String
+    @Environment(\.minaPalette) private var palette
+
+    var body: some View {
+        NavigationLink(value: MobileRoute.task(status.taskID)) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(palette.warning)
+                        .symbolEffect(.pulse, options: .repeating)
+                    Text(title).font(.headline).foregroundStyle(palette.text).lineLimit(2)
+                }
+                if let question = status.question {
+                    Text(question).font(.callout).foregroundStyle(palette.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12).aiAccent()
+                }
+                Text("On \(host) · \(status.updated.formatted(.relative(presentation: .named)))")
+                    .font(.caption).foregroundStyle(palette.text2)
+            }
+            .padding(14)
+            .background(palette.elevated, in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(
+                    palette.warning.opacity(0.5), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
