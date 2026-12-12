@@ -13,7 +13,8 @@ import UserNotifications
 /// Claude Code sessions linked to their tasks (specs/projectidea.md §5.3, specs/session_host.md §2).
 extension AppModel {
     /// Starts a session for a task: in a worktree of its working repository, with its context as the opening prompt.
-    func startSession(for task: TaskItem) {
+    /// `remoteControl` overrides what the task inherits (the start button's menu).
+    func startSession(for task: TaskItem, remoteControl override: Bool? = nil) {
         guard let claude = ClaudeLocator.find() else {
             errorMessage = "Claude Code was not found. Install it (claude.com/code) and try again."
             return
@@ -34,10 +35,13 @@ extension AppModel {
                     worktree = folder
                 }
                 let mcp = await mcpArguments(for: task.id)
+                let remote = await remoteControlArguments(for: task, override: override, claude: claude)
                 let request = SessionHub.Request(
                     taskID: task.id, directory: directory, worktree: worktree, prompt: prompt, claude: claude,
-                    extraArguments: mcp + Self.extraClaudeArguments)
-                launch(try sessions.begin(request))
+                    extraArguments: mcp + remote + Self.extraClaudeArguments)
+                let begun = try sessions.begin(request)
+                if !remote.isEmpty { remoteSessions.insert(begun.0.id) }
+                launch(begun)
             } catch {
                 errorMessage = "The session could not start: \(error)"
             }
@@ -254,5 +258,29 @@ extension AppModel {
                 Logger(subsystem: "com.marcduerst.mina", category: "trust").error("Trust failed: \(error)")
             }
         }.value
+    }
+
+    // MARK: Remote Control
+
+    /// What the task inherits for Remote Control, without its own setting (for "Inherit (…)").
+    func inheritedRemoteControl(of task: TaskItem) -> InheritedValue<Bool> {
+        var inheriting = task
+        inheriting.remoteControl = nil
+        return snapshot.remoteControl(of: inheriting)
+    }
+
+    /// `--remote-control <task title>` when the task (or the start menu) asks for it and this Claude Code offers it.
+    private func remoteControlArguments(for task: TaskItem, override: Bool?, claude: String) async -> [String] {
+        guard override ?? snapshot.remoteControl(of: task).value else { return [] }
+        if claudeCapabilities == nil { claudeCapabilities = await ClaudeCapabilities.detect(claude: claude) }
+        guard claudeCapabilities?.remoteControl == true else {
+            errorMessage = "This Claude Code has no Remote Control; the session started without it."
+            return []
+        }
+        return ["--remote-control", String(task.title.prefix(60))]
+    }
+
+    func setRemoteControl(_ on: Bool?) {
+        perform { try await $0.setRemoteControl(on) }
     }
 }

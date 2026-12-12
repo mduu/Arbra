@@ -58,6 +58,9 @@ final class AppModel {
     var runningAutomations: Set<ItemID> = []
     var helperStatus: SMAppService.Status = .notRegistered
     var helperServesThisRoot = false
+    /// Sessions started with Remote Control (shown in the session's header).
+    var remoteSessions: Set<UUID> = []
+    @ObservationIgnored var claudeCapabilities: ClaudeCapabilities?
     var selectedAutomationID: ItemID?
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")

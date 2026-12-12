@@ -91,6 +91,13 @@ extension ContainerStore {
     }
 
     /// Sets the personal contexts in `mina.md` (every list and task inherits them).
+    public func setRemoteControl(_ on: Bool?) throws {
+        var settings = documents[layout.settingsFile] ?? MarkdownDocument()
+        settings.set("remote-control", bool: on)
+        try write(settings, to: layout.settingsFile)
+        snapshot.remoteControl = on
+    }
+
     public func setPersonalContexts(_ ids: [ItemID]) throws {
         var settings = documents[layout.settingsFile] ?? MarkdownDocument()
         settings.set("contexts", strings: ids.map(\.rawValue))

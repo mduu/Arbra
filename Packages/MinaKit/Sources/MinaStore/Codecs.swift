@@ -10,7 +10,7 @@ enum TaskCodec {
         guard let id = document.string("id").flatMap(ItemID.init), let title = document.string("title") else {
             return nil
         }
-        return TaskItem(
+        var task = TaskItem(
             id: id,
             title: title,
             created: document.string("created").flatMap(DateValue.init).map { $0.date() } ?? .distantPast,
@@ -33,6 +33,8 @@ enum TaskCodec {
                 mapping["key"]?.string.map { TaskSource(key: $0, url: mapping["url"]?.string) }
             },
             body: document.body)
+        task.remoteControl = document.bool("remote-control")
+        return task
     }
 
     static func encode(_ task: TaskItem, into document: MarkdownDocument = MarkdownDocument()) -> MarkdownDocument {
@@ -69,6 +71,7 @@ enum TaskCodec {
         }
         document.set("contexts", strings: task.contexts.added.map(\.rawValue))
         document.set("contexts-removed", strings: task.contexts.removed.map(\.rawValue))
+        document.set("remote-control", bool: task.remoteControl)
         if let source = task.source, document.frontmatter["source"]?.mapping?["key"]?.string != source.key {
             var pairs: [(Node, Node)] = [(Node("key"), Node.scalar(source.key.represented()))]
             if let url = source.url { pairs.append((Node("url"), Node.scalar(url.represented()))) }
@@ -145,12 +148,14 @@ enum TaskCodec {
 enum ListCodec {
     static func decode(_ document: MarkdownDocument, folder: String) -> TaskList? {
         guard let id = document.string("id").flatMap(ItemID.init) else { return nil }
-        return TaskList(
+        var list = TaskList(
             id: id, title: document.string("title") ?? folder, group: document.string("group").flatMap(ItemID.init),
             order: document.string("order"), folder: folder, body: document.body,
             contexts: ContextChoice(
                 added: document.strings("contexts").compactMap(ItemID.init),
                 removed: document.strings("contexts-removed").compactMap(ItemID.init)))
+        list.remoteControl = document.bool("remote-control")
+        return list
     }
 
     static func encode(_ list: TaskList, into document: MarkdownDocument = MarkdownDocument()) -> MarkdownDocument {
@@ -161,6 +166,7 @@ enum ListCodec {
         document.set("order", list.order)
         document.set("contexts", strings: list.contexts.added.map(\.rawValue))
         document.set("contexts-removed", strings: list.contexts.removed.map(\.rawValue))
+        document.set("remote-control", bool: list.remoteControl)
         document.body = list.body
         return document
     }
@@ -171,9 +177,11 @@ enum GroupCodec {
         guard let id = document.string("id").flatMap(ItemID.init), let title = document.string("title") else {
             return nil
         }
-        return ListGroup(
+        var group = ListGroup(
             id: id, title: title, order: document.string("order"),
             contexts: document.strings("contexts").compactMap(ItemID.init))
+        group.remoteControl = document.bool("remote-control")
+        return group
     }
 
     static func encode(_ group: ListGroup, into document: MarkdownDocument = MarkdownDocument()) -> MarkdownDocument {
@@ -182,6 +190,7 @@ enum GroupCodec {
         document.set("title", group.title)
         document.set("order", group.order)
         document.set("contexts", strings: group.contexts.map(\.rawValue))
+        document.set("remote-control", bool: group.remoteControl)
         return document
     }
 }

@@ -159,6 +159,14 @@ private struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 TerminalSettingsView()
                 UpdateSettingsSection()
+                Section("Sessions") {
+                    Toggle(
+                        "Start sessions with Remote Control",
+                        isOn: Binding(
+                            get: { model.snapshot.remoteControl ?? false }, set: { model.setRemoteControl($0) }))
+                    Text("Follow and answer sessions in the Claude app. Groups, lists and tasks can say otherwise.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Section("Automations") {
                     Toggle(
                         "Run automations while Mina is closed",

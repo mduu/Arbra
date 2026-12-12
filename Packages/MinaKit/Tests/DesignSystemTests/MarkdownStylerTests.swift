@@ -1,4 +1,5 @@
 import Foundation
+import MinaCore
 import Testing
 
 @testable import DesignSystem
@@ -57,5 +58,16 @@ struct MarkdownStylerTests {
         #expect(MarkdownStyler.isEmptyItem("- [ ]"))
         #expect(MarkdownStyler.isEmptyItem("2."))
         #expect(!MarkdownStyler.isEmptyItem("- x"))
+    }
+}
+
+struct InheritedBoolPickerTests {
+    @Test func inheritLabelNamesTheOrigin() {
+        #expect(
+            InheritedBoolPicker.inheritLabel(InheritedValue(value: false, origin: .settings))
+                == "Inherit (Off — from Settings)")
+        #expect(
+            InheritedBoolPicker.inheritLabel(InheritedValue(value: true, origin: .group))
+                == "Inherit (On — from the group)")
     }
 }

@@ -12,6 +12,8 @@ public struct TaskDetailView<ContextSection: View>: View {
     let onMove: (ListRef) -> Void
     let onDelete: () -> Void
     let contextSection: ContextSection
+    /// What the task inherits for Remote Control (nil hides the setting).
+    var remoteControlInherited: InheritedValue<Bool>?
 
     @State private var title = ""
     @State private var notes = ""
@@ -97,6 +99,13 @@ public struct TaskDetailView<ContextSection: View>: View {
                     .help(
                         "The host named by the task's context starts a session for it by itself, if that context allows running"
                     )
+                if let remoteControlInherited {
+                    InheritedBoolPicker(
+                        "Remote Control", value: task.remoteControl, inherited: remoteControlInherited,
+                        help:
+                            "Start this task's sessions with Claude Code's Remote Control, to follow them in the Claude app",
+                        onChange: { value in change { $0.remoteControl = value } })
+                }
                 LabeledContent("Estimate") {
                     TextField("e.g. 2h", text: $estimateText)
                         .multilineTextAlignment(.trailing)
@@ -280,6 +289,15 @@ extension TaskDetailView {
                 }
             }
         }
+    }
+}
+
+extension TaskDetailView {
+    /// Shows the Remote Control setting with what the task inherits.
+    public func remoteControl(inherited: InheritedValue<Bool>) -> Self {
+        var view = self
+        view.remoteControlInherited = inherited
+        return view
     }
 }
 

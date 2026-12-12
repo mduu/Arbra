@@ -28,6 +28,8 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
     public var source: TaskSource?
     /// The Markdown body: notes and steps.
     public var body: String
+    /// Whether its sessions start with Claude Code's Remote Control; nil inherits from list, group and settings.
+    public var remoteControl: Bool?
 
     public init(
         id: ItemID = .random(), title: String, created: Date = Date(), start: DateValue? = nil, due: DateValue? = nil,

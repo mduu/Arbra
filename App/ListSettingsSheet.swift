@@ -1,3 +1,4 @@
+import DesignSystem
 import FeatureContext
 import MinaCore
 import SwiftUI
@@ -29,6 +30,7 @@ struct ListSettingsSheet: View {
                     TextField("Name", text: $title).onSubmit(save)
                 }
                 Section("Contexts") { contexts }
+                Section("Sessions") { remoteControl }
             }
             .formStyle(.grouped)
             HStack {
@@ -41,8 +43,39 @@ struct ListSettingsSheet: View {
             }
             .padding(16)
         }
-        .frame(width: 460, height: 420)
+        .frame(width: 460, height: 480)
         .onAppear { title = currentTitle }
+    }
+
+    @ViewBuilder private var remoteControl: some View {
+        let help = "Start the sessions of its tasks with Claude Code's Remote Control, to follow them in the Claude app"
+        switch target {
+        case .list(let id):
+            if let list = model.snapshot.list(id) {
+                InheritedBoolPicker(
+                    "Remote Control", value: list.remoteControl,
+                    inherited: model.snapshot.remoteControl(inheritedBy: list),
+                    help: help
+                ) { value in
+                    var updated = list
+                    updated.remoteControl = value
+                    model.update(updated)
+                }
+            }
+        case .group(let id):
+            if let group = model.snapshot.group(id) {
+                InheritedBoolPicker(
+                    "Remote Control", value: group.remoteControl,
+                    inherited: .resolve(
+                        task: nil, list: nil, group: nil, settings: model.snapshot.remoteControl, standard: false),
+                    help: help
+                ) { value in
+                    var updated = group
+                    updated.remoteControl = value
+                    model.update(updated)
+                }
+            }
+        }
     }
 
     @ViewBuilder private var contexts: some View {

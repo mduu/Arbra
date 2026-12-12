@@ -109,6 +109,10 @@ extension AppModel {
         update(updated)
     }
 
+    func update(_ list: TaskList) {
+        perform { try await $0.update(list) }
+    }
+
     func setContexts(_ choice: ContextChoice, of list: TaskList) {
         var updated = list
         updated.contexts = choice

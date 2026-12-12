@@ -234,6 +234,7 @@ struct RootView: View {
                             onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
                     }
                 )
+                .remoteControl(inherited: model.inheritedRemoteControl(of: task))
                 .scrollContentBackground(.hidden)
                 .background(palette.elevated)
                 .id(task.id)

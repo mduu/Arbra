@@ -15,6 +15,9 @@ public struct Snapshot: Sendable, Equatable {
     public var theme: String?
     /// The personal contexts from `mina.md`: the top of the inheritance.
     public var personalContexts: [ItemID] = []
+    /// `remote-control` in `mina.md`: whether sessions start with Remote Control unless a group, list or task says
+    /// otherwise.
+    public var remoteControl: Bool?
     public var contexts: [ContextItem] = []
     public var topics: [KnowledgeTopic] = []
     /// The newest state of each task on any host.
@@ -83,6 +86,22 @@ public struct Snapshot: Sendable, Equatable {
             listChoice = list.contexts
         }
         return ContextResolver.resolve(personal: personalContexts, group: group, list: listChoice, task: task.contexts)
+    }
+
+    /// Whether a task's sessions start with Remote Control, and from which level (task → list → group → settings).
+    public func remoteControl(of task: TaskItem) -> InheritedValue<Bool> {
+        var list: TaskList?
+        if case .list(let id) = listRef(of: task.id) ?? .inbox { list = self.list(id) }
+        let group = list?.group.flatMap(self.group)
+        return .resolve(
+            task: task.remoteControl, list: list?.remoteControl, group: group?.remoteControl, settings: remoteControl,
+            standard: false)
+    }
+
+    /// The same for a list's own setting: what it inherits from its group and the settings.
+    public func remoteControl(inheritedBy list: TaskList) -> InheritedValue<Bool> {
+        let group = list.group.flatMap(self.group)
+        return .resolve(task: nil, list: nil, group: group?.remoteControl, settings: remoteControl, standard: false)
     }
 }
 

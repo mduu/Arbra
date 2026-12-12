@@ -49,6 +49,7 @@ public actor ContainerStore {
         if fileSystem.exists(layout.settingsFile), let settings = read(layout.settingsFile, into: &next) {
             next.theme = settings.string("theme")
             next.personalContexts = settings.strings("contexts").compactMap(ItemID.init)
+            next.remoteControl = settings.bool("remote-control")
         }
         try loadContextsAndKnowledge(into: &next)
         try loadStatuses(into: &next)

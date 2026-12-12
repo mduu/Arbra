@@ -58,7 +58,7 @@ notifications:
 ---
 ```
 
-`done-retention-months`: how long done tasks are kept (§10); `minutes-retention-months` the same for meeting minutes (`0`: keep). `contexts`: the personal context(s) every list and task inherits (the top of the inheritance: settings → group → list → task). `notifications.due-ahead`: the heads-up before a due date (`0` turns it off); `day-time`: the time used for start dates, due dates and relative reminders that have no time. Which devices notify, which notification kinds are on, which calendars are *mine* and to which group each belongs are settings of each device (`UserDefaults`), not of the container: calendar IDs differ per device. `format` is the version of these formats. A migration carries the version it upgrades to and the version after which it is removed; migrations never run on every launch.
+`done-retention-months`: how long done tasks are kept (§10); `minutes-retention-months` the same for meeting minutes (`0`: keep). `remote-control`: whether sessions start with Remote Control unless a group, list or task says otherwise (absent: off). `contexts`: the personal context(s) every list and task inherits (the top of the inheritance: settings → group → list → task). `notifications.due-ahead`: the heads-up before a due date (`0` turns it off); `day-time`: the time used for start dates, due dates and relative reminders that have no time. Which devices notify, which notification kinds are on, which calendars are *mine* and to which group each belongs are settings of each device (`UserDefaults`), not of the container: calendar IDs differ per device. `format` is the version of these formats. A migration carries the version it upgrades to and the version after which it is removed; migrations never run on every launch.
 
 ## 4. Task
 
@@ -95,6 +95,7 @@ Remove the old feed tracking events. Check first who still reads them.
 | `flagged`, `tags` | As in Reminders. |
 | `order` | Position in the list as a fractional index (`a3` sorts between `a2` and `a4`; moving a task rewrites only its own file). |
 | `contexts` | Contexts added to the list's ones. `contexts-removed` lists inherited contexts this task does not use. |
+| `remote-control` | `true`/`false`: start this task's sessions with Claude Code's Remote Control. Absent: inherit from the list, its group and `mina.md`. |
 | `references` | Single references of the task's own, same shape as in a context (§6). |
 | `run` | `true`: the task may be picked up and run by the host of its context (if that context allows running). The user sets it; a host never does. |
 | `done` | Time it was ticked off. Absent: open. |
@@ -150,7 +151,7 @@ contexts-removed: []
 Work for the team. Optional description.
 ```
 
-The folder name is set once from the title; the `title` here is authoritative. `group` is the ID of its group (absent: no group). `contexts` are added to the group's, `contexts-removed` lists the group's contexts this list does not use. `inbox/` is a built-in list without `_list.md`.
+The folder name is set once from the title; the `title` here is authoritative. `group` is the ID of its group (absent: no group). `contexts` are added to the group's, `contexts-removed` lists the group's contexts this list does not use. `inbox/` is a built-in list without `_list.md`. `remote-control` (optional, on lists and groups) sets Remote Control for their tasks' sessions, as on tasks.
 
 ### 5.1 Group
 

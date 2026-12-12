@@ -21,6 +21,11 @@ struct SessionPane: View {
                 if let record {
                     Text(record.state.label).font(.callout.weight(.semibold))
                         .foregroundStyle(record.state == .needsYou ? palette.warning : palette.text)
+                    if model.remoteSessions.contains(record.id), record.state.isActive {
+                        Label("Remote Control", systemImage: "iphone.radiowaves.left.and.right")
+                            .font(.caption).foregroundStyle(palette.primary).lineLimit(1).fixedSize()
+                            .help("Also open in the Claude app and on claude.ai/code under the task's name")
+                    }
                     if let question = record.question, record.state == .needsYou {
                         Text(question).font(.callout).foregroundStyle(palette.text2).lineLimit(1)
                     }
@@ -60,12 +65,21 @@ struct SessionPane: View {
             Button("Stop", role: .destructive) { model.stopSession(record) }
                 .help("End the session's process")
         } else {
-            Button {
-                model.startSession(for: task)
+            let remote = model.snapshot.remoteControl(of: task)
+            Menu {
+                Button(remote.value ? "Start without Remote Control" : "Start with Remote Control") {
+                    model.startSession(for: task, remoteControl: !remote.value)
+                }
             } label: {
-                Label("Start Session", systemImage: "play.fill")
+                Label(remote.value ? "Start Session with Remote Control" : "Start Session", systemImage: "play.fill")
+            } primaryAction: {
+                model.startSession(for: task)
             }
-            .help("Start Claude Code for this task, in a worktree of its working repository, with its context")
+            .fixedSize()
+            .help(
+                "Start Claude Code for this task, in a worktree of its working repository, with its context. "
+                    + "Remote Control \(remote.value ? "on" : "off") (\(remote.origin.label)); the arrow starts it the other way."
+            )
         }
     }
 }

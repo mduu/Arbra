@@ -17,6 +17,8 @@ public struct TaskList: Identifiable, Hashable, Sendable {
     public var body: String
     /// Contexts added to and removed from the group's.
     public var contexts: ContextChoice
+    /// Remote Control for the list's sessions; nil inherits from the group and settings.
+    public var remoteControl: Bool?
 
     public init(
         id: ItemID = .random(), title: String, group: ItemID? = nil, order: String? = nil, folder: String,
@@ -39,6 +41,8 @@ public struct ListGroup: Identifiable, Hashable, Sendable {
     public var order: String?
     /// Contexts every list of the group inherits.
     public var contexts: [ItemID]
+    /// Remote Control for the group's sessions; nil inherits from the settings.
+    public var remoteControl: Bool?
 
     public init(id: ItemID = .random(), title: String, order: String? = nil, contexts: [ItemID] = []) {
         self.id = id
