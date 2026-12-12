@@ -38,9 +38,7 @@ extension MobileModel {
 
     /// The note linked to this occurrence: its own note, or the open note of its series.
     func meetingNote(for event: CalendarEvent) -> TaskItem? {
-        let notes = snapshot.allTasks.filter { $0.meeting != nil }
-        return notes.first { $0.meeting?.matches(event) == true }
-            ?? notes.first { !$0.isDone && $0.meeting?.series == true && $0.meeting?.event == event.externalID }
+        snapshot.meetingNote(for: event)
     }
 
     var notedEventIDs: Set<String> { Set(todayEvents.filter { meetingNote(for: $0) != nil }.map(\.id)) }

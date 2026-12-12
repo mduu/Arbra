@@ -26,7 +26,7 @@ struct MobileRootView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let target = captureTarget {
-                CaptureBar(target: target, targetName: name(of: target)) { model.quickAdd($0, to: $1) }
+                CaptureBar(target: target, targetName: model.title(of: target)) { model.quickAdd($0, to: $1) }
             }
         }
         .tint(palette.primary)
@@ -48,11 +48,6 @@ struct MobileRootView: View {
         case .list(let ref): ref
         case .task, .page, .runs: nil
         }
-    }
-
-    private func name(of ref: ListRef) -> String {
-        if case .list(let id) = ref { return model.snapshot.list(id)?.title ?? "List" }
-        return "Inbox"
     }
 
     /// `--open=today|scheduled|runs|knowledge|inbox|<list id>|task:<id>` (screenshots and tests).

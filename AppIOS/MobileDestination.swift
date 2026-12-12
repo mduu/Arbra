@@ -9,7 +9,7 @@ struct MobileDestination: View {
     let model: MobileModel
     let route: MobileRoute
     @Binding var path: [MobileRoute]
-    @Environment(\.minaPalette) private var palette
+    @State private var confirmsDelete = false
 
     var body: some View {
         switch route {
@@ -21,7 +21,7 @@ struct MobileDestination: View {
                 addTo: nil)
         case .list(let ref):
             MobileTaskList(
-                model: model, title: title(of: ref),
+                model: model, title: model.title(of: ref),
                 sections: TaskSectionBuilder(snapshot: model.snapshot).list(ref, showsLater: true),
                 addTo: ref)
         case .task(let id):
@@ -30,32 +30,44 @@ struct MobileDestination: View {
                     task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: id),
                     onChange: { model.update($0) },
                     onMove: { model.move(task, to: $0) },
-                    onDelete: {
-                        model.delete(task)
-                        path.removeLast()
-                    }
+                    onDelete: { confirmsDelete = true }
                 )
                 .minaPage()
                 .navigationTitle(task.title)
                 .navigationBarTitleDisplayMode(.inline)
+                .confirmationDialog("Delete “\(task.title)”?", isPresented: $confirmsDelete, titleVisibility: .visible)
+                {
+                    Button("Delete Task", role: .destructive) {
+                        model.delete(task)
+                        path.removeLast()
+                    }
+                } message: {
+                    Text("The task's file is removed on all your devices.")
+                }
             }
         case .knowledge:
             MobileKnowledgeList(model: model)
         case .page(let topicID, let fileName):
             if let page = model.snapshot.topic(topicID)?.pages.first(where: { $0.fileName == fileName }) {
-                PageEditorView(page: page, onChange: { model.update($0, in: topicID) }, onDelete: {})
-                    .minaPage()
-                    .navigationTitle(page.title)
-                    .navigationBarTitleDisplayMode(.inline)
+                PageEditorView(
+                    page: page, onChange: { model.update($0, in: topicID) }, onDelete: { confirmsDelete = true }
+                )
+                .minaPage()
+                .navigationTitle(page.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .confirmationDialog("Delete “\(page.title)”?", isPresented: $confirmsDelete, titleVisibility: .visible)
+                {
+                    Button("Delete Page", role: .destructive) {
+                        model.deletePage(fileName, in: topicID)
+                        path.removeLast()
+                    }
+                } message: {
+                    Text("Sessions can no longer read this page.")
+                }
             }
         case .runs:
             MobileRunsList(model: model)
         }
-    }
-
-    private func title(of ref: ListRef) -> String {
-        if case .list(let id) = ref { return model.snapshot.list(id)?.title ?? "List" }
-        return "Inbox"
     }
 }
 
@@ -67,6 +79,7 @@ struct MobileTaskList<Header: View>: View {
     let addTo: ListRef?
     @ViewBuilder var header: Header
     @State private var ticks = 0
+    @State private var pendingDelete: TaskItem?
     @Environment(\.minaPalette) private var palette
 
     var body: some View {
@@ -86,8 +99,8 @@ struct MobileTaskList<Header: View>: View {
                             }
                         }
                         .listRowBackground(palette.elevated)
-                        .swipeActions {
-                            Button("Delete", role: .destructive) { model.delete(task) }
+                        .swipeActions(allowsFullSwipe: false) {
+                            Button("Delete", role: .destructive) { pendingDelete = task }
                         }
                     }
                 } header: {
@@ -107,6 +120,18 @@ struct MobileTaskList<Header: View>: View {
         }
         .navigationTitle(title)
         .refreshable { await model.reload() }
+        .confirmationDialog(
+            "Delete “\(pendingDelete?.title ?? "")”?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete Task", role: .destructive) {
+                if let task = pendingDelete { model.delete(task) }
+                pendingDelete = nil
+            }
+        } message: {
+            Text("The task's file is removed on all your devices.")
+        }
     }
 }
 
@@ -139,8 +164,10 @@ struct MobileKnowledgeList: View {
                         "New page",
                         text: Binding(get: { newPage[topic.id, default: ""] }, set: { newPage[topic.id] = $0 })
                     )
+                    .submitLabel(.done)
                     .onSubmit {
-                        model.addPage(newPage[topic.id, default: ""], to: topic.id)
+                        let title = newPage[topic.id, default: ""].trimmingCharacters(in: .whitespaces)
+                        if !title.isEmpty { model.addPage(title, to: topic.id) }
                         newPage[topic.id] = ""
                     }
                 }
@@ -153,6 +180,7 @@ struct MobileKnowledgeList: View {
                     description: Text("Topics you create on your Mac show up here."))
             }
         }
+        .minaPage()
         .navigationTitle("Knowledge")
     }
 }

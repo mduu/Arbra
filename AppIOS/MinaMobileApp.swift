@@ -16,6 +16,7 @@ struct MinaMobileApp: App {
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await model.reload() } }
+                    if phase == .background { model.flushPendingWrites() }
                 }
         }
     }

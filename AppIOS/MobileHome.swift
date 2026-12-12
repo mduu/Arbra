@@ -7,34 +7,43 @@ import SwiftUI
 /// the lists by group with their open counts, knowledge and what runs on the Macs.
 struct MobileHome: View {
     let model: MobileModel
-    @State private var newList = ""
-    @State private var addingList = false
-    @FocusState private var listFieldFocused: Bool
+    @State private var renaming: TaskList?
+    @State private var newName = ""
+    /// The group whose "+" was tapped: its section shows a focused field for the new list.
+    @State private var addingListIn: ItemID?
+    @State private var deletingList: TaskList?
+    @State private var deletingGroup: ListGroup?
     @Environment(\.minaPalette) private var palette
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 header
+                if model.isLocalOnly { localNotice }
                 HStack(spacing: 12) {
                     tile("Today", "sun.max.fill", count: todayCount, route: .today)
                     tile("Scheduled", "calendar", count: scheduledCount, route: .scheduled)
                     tile("Inbox", "tray.fill", count: openCount(.inbox), route: .list(.inbox))
                 }
                 ForEach(model.snapshot.groups) { group in
-                    let lists = model.snapshot.lists.filter { $0.group == group.id }
-                    if !lists.isEmpty {
-                        section(group.title) {
+                    section(
+                        group.title, onAdd: { addingListIn = group.id }, onDelete: { deletingGroup = group },
+                        content: {
+                            let lists = model.snapshot.lists.filter { $0.group == group.id }
                             ForEach(Array(lists.enumerated()), id: \.element.id) { listRow($1, $0) }
-                        }
-                    }
+                            if addingListIn == group.id {
+                                InlineAddRow(
+                                    label: "New List", placeholder: "List name in \(group.title)", startsAdding: true,
+                                    onEnd: { addingListIn = nil }, onAdd: { model.addList($0, group: group.id) })
+                            }
+                        })
                 }
-                if ungrouped.isEmpty {
-                    addListRow.padding(.top, -14)
+                if ungrouped.isEmpty, !model.snapshot.groups.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) { addRows }.padding(.top, -14)
                 } else {
                     section(model.snapshot.groups.isEmpty ? "Lists" : "Other lists") {
                         ForEach(Array(ungrouped.enumerated()), id: \.element.id) { listRow($1, $0) }
-                        addListRow
+                        addRows
                     }
                 }
                 section("More") {
@@ -55,6 +64,37 @@ struct MobileHome: View {
         }
         .background(palette.sidebar.ignoresSafeArea())
         .refreshable { await model.reload() }
+        .alert("Rename List", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Rename") {
+                if let list = renaming { model.rename(list, to: newName) }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        }
+        .confirmationDialog(
+            "Delete “\(deletingList?.title ?? "")”?",
+            isPresented: Binding(get: { deletingList != nil }, set: { if !$0 { deletingList = nil } }),
+            titleVisibility: .visible, presenting: deletingList
+        ) { list in
+            if openCount(.list(list.id)) + doneCount(list) > 0 {
+                Button("Move Tasks to Inbox and Delete") { model.delete(list, withTasks: false) }
+                Button("Delete List and Tasks", role: .destructive) { model.delete(list, withTasks: true) }
+            } else {
+                Button("Delete List", role: .destructive) { model.delete(list, withTasks: false) }
+            }
+        } message: { list in
+            Text(openCount(.list(list.id)) + doneCount(list) > 0 ? "The list still has tasks." : "The list is empty.")
+        }
+        .confirmationDialog(
+            "Delete the group “\(deletingGroup?.title ?? "")”?",
+            isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }),
+            titleVisibility: .visible, presenting: deletingGroup
+        ) { group in
+            Button("Delete Group", role: .destructive) { model.delete(group) }
+        } message: { _ in
+            Text("Its lists stay, without group.")
+        }
         .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
@@ -83,10 +123,30 @@ struct MobileHome: View {
         .accessibilityLabel("\(title), \(count)")
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    /// A titled block of the home; with `onAdd`, a "+" at the end of the title adds a list to it; with `onDelete`, a long
+    /// press on the title offers to delete the group.
+    private func section<Content: View>(
+        _ title: String, onAdd: (() -> Void)? = nil, onDelete: (() -> Void)? = nil, @ViewBuilder content: () -> Content
+    ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased()).font(.caption.weight(.semibold)).tracking(0.6).foregroundStyle(palette.sbText2)
-                .padding(.leading, 4).padding(.bottom, 4)
+            HStack {
+                Text(title.uppercased()).font(.caption.weight(.semibold)).tracking(0.6).foregroundStyle(palette.sbText2)
+                Spacer()
+                if let onAdd {
+                    Button(action: onAdd) {
+                        Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(palette.sbDot1)
+                            .frame(width: 32, height: 24).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("New List in \(title)")
+                }
+            }
+            .padding(.leading, 4).padding(.bottom, 4)
+            .contentShape(.rect)
+            .contextMenu {
+                if let onAdd { Button("New List", systemImage: "plus", action: onAdd) }
+                if let onDelete { Button("Delete Group…", systemImage: "trash", role: .destructive, action: onDelete) }
+            }
             content()
         }
     }
@@ -106,6 +166,51 @@ struct MobileHome: View {
                 }
             }
         }
+        .contextMenu { listMenu(list) }
+    }
+
+    @ViewBuilder private var addRows: some View {
+        InlineAddRow(label: "New List", placeholder: "List name") { model.addList($0) }
+        InlineAddRow(label: "New Group", placeholder: "Group name") { model.addGroup($0) }
+    }
+
+    /// Long press on a list: move it into a group or out of it, or rename it.
+    @ViewBuilder private func listMenu(_ list: TaskList) -> some View {
+        Menu {
+            ForEach(model.snapshot.groups) { group in
+                Button(group.title) { model.move(list, toGroup: group.id) }.disabled(list.group == group.id)
+            }
+            Divider()
+            Button("No Group") { model.move(list, toGroup: nil) }.disabled(list.group == nil)
+        } label: {
+            Label("Move to Group", systemImage: "folder")
+        }
+        Button {
+            newName = list.title
+            renaming = list
+        } label: {
+            Label("Rename…", systemImage: "pencil")
+        }
+        Button(role: .destructive) {
+            deletingList = list
+        } label: {
+            Label("Delete List…", systemImage: "trash")
+        }
+    }
+
+    private func doneCount(_ list: TaskList) -> Int { model.snapshot.tasks(in: .list(list.id)).filter(\.isDone).count }
+
+    /// Without iCloud the data stays on this iPhone; say so instead of looking like it syncs.
+    private var localNotice: some View {
+        Label(
+            "Not syncing: sign in to iCloud and turn on iCloud Drive in Settings. Until then, what you add stays on this iPhone.",
+            systemImage: "icloud.slash"
+        )
+        .font(.footnote)
+        .foregroundStyle(palette.sbText)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.warning.opacity(0.22), in: .rect(cornerRadius: 14, style: .continuous))
     }
 
     private func navigationRow<Label: View>(_ route: MobileRoute, @ViewBuilder label: () -> Label) -> some View {
@@ -120,40 +225,6 @@ struct MobileHome: View {
             Image(systemName: symbol).font(small ? .system(size: 9) : .body).foregroundStyle(color).frame(width: 22)
             Text(title).font(.body).foregroundStyle(palette.sbText)
         }
-    }
-
-    @ViewBuilder private var addListRow: some View {
-        if addingList {
-            // The field takes the focus at once (the keyboard comes up), shows a readable placeholder on the deep
-            // background, and goes away again when it loses the focus empty.
-            HStack(spacing: 12) {
-                Image(systemName: "plus").foregroundStyle(palette.sbDot1).frame(width: 22)
-                TextField("", text: $newList, prompt: Text("List name").foregroundStyle(palette.sbText2))
-                    .foregroundStyle(palette.sbText)
-                    .focused($listFieldFocused)
-                    .submitLabel(.done)
-                    .onSubmit(addList)
-            }
-            .padding(.vertical, 10).padding(.horizontal, 4)
-            .onAppear { listFieldFocused = true }
-            .onChange(of: listFieldFocused) { _, focused in
-                if !focused, newList.trimmingCharacters(in: .whitespaces).isEmpty { addingList = false }
-            }
-        } else {
-            Button {
-                addingList = true
-            } label: {
-                Label("New List", systemImage: "plus").font(.body).foregroundStyle(palette.sbDot1)
-                    .padding(.vertical, 10).padding(.horizontal, 4)
-            }
-        }
-    }
-
-    private func addList() {
-        let title = newList.trimmingCharacters(in: .whitespaces)
-        if !title.isEmpty { model.addList(title) }
-        newList = ""
-        addingList = false
     }
 
     private var ungrouped: [TaskList] {
