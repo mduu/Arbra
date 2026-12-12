@@ -36,38 +36,72 @@ struct TerminalPlaceholderView: View {
     }
 }
 
-/// Hosts a session's long-lived terminal view and themes it with the palette.
+/// Hosts a session's long-lived terminal view and themes it with the palette. The terminal sits in a container of
+/// its own that takes it only once the container is in a window: SwiftUI also builds hosts that are never shown or are
+/// on their way out (the detail when the terminal moves to its own window, or back), and those must not take it.
 private struct TerminalHostView: NSViewRepresentable {
     let view: LocalProcessTerminalView
     @Environment(\.minaPalette) private var palette
     @AppStorage(TerminalPreferences.fontSizeKey) private var fontSize = TerminalPreferences.defaultFontSize
     @AppStorage(TerminalPreferences.leftOptionIsMetaKey) private var leftOptionIsMeta = false
 
-    func makeNSView(context: Context) -> LocalProcessTerminalView {
+    func makeNSView(context: Context) -> TerminalContainer {
+        TerminalContainer(terminal: view, fontSize: CGFloat(TerminalPreferences.fontSize(fontSize)))
+    }
+
+    func updateNSView(_ container: TerminalContainer, context: Context) {
         let size = CGFloat(TerminalPreferences.fontSize(fontSize))
+        container.fontSize = size
+        if view.superview == nil, container.window != nil { container.takeTerminal() }
+        if view.font.pointSize != size { view.font = TerminalFonts.preferred(size: size) }
+        if view.optionAsMetaKey != leftOptionIsMeta {
+            TerminalViewStore.applyOption(leftOptionIsMeta: leftOptionIsMeta, to: view)
+        }
+        view.nativeBackgroundColor = NSColor(palette.deep)
+        view.nativeForegroundColor = NSColor(palette.term)
+        view.caretColor = NSColor(palette.primary)
+        view.selectedTextBackgroundColor = NSColor(palette.primary.opacity(0.35))
+    }
+
+    /// The terminal outlives this representable (it belongs to the session); only the container goes.
+    static func dismantleNSView(_ container: TerminalContainer, coordinator: ()) {}
+}
+
+/// The place a terminal is shown in. Takes the terminal when it arrives in a window.
+final class TerminalContainer: NSView {
+    let terminal: LocalProcessTerminalView
+    var fontSize: CGFloat
+
+    init(terminal: LocalProcessTerminalView, fontSize: CGFloat) {
+        self.terminal = terminal
+        self.fontSize = fontSize
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil { takeTerminal() }
+    }
+
+    func takeTerminal() {
+        guard terminal.superview !== self else { return }
+        terminal.removeFromSuperview()
+        terminal.frame = bounds
+        terminal.autoresizingMask = [.width, .height]
+        addSubview(terminal)
+        let terminal = terminal
+        let size = fontSize
         DispatchQueue.main.async {
             // SwiftTerm keeps drawing with the old cell metrics after the view is attached again,
             // so set the font once more when the view is in the window.
-            view.font = TerminalFonts.preferred(size: size)
-            view.window?.makeFirstResponder(view)
+            terminal.font = TerminalFonts.preferred(size: size)
+            terminal.needsDisplay = true
+            terminal.window?.makeFirstResponder(terminal)
         }
-        return view
     }
-
-    func updateNSView(_ nsView: LocalProcessTerminalView, context: Context) {
-        let size = CGFloat(TerminalPreferences.fontSize(fontSize))
-        if nsView.font.pointSize != size { nsView.font = TerminalFonts.preferred(size: size) }
-        if nsView.optionAsMetaKey != leftOptionIsMeta {
-            TerminalViewStore.applyOption(leftOptionIsMeta: leftOptionIsMeta, to: nsView)
-        }
-        nsView.nativeBackgroundColor = NSColor(palette.deep)
-        nsView.nativeForegroundColor = NSColor(palette.term)
-        nsView.caretColor = NSColor(palette.primary)
-        nsView.selectedTextBackgroundColor = NSColor(palette.primary.opacity(0.35))
-    }
-
-    /// The view outlives this representable (it belongs to the session), so it is only detached.
-    static func dismantleNSView(_ nsView: LocalProcessTerminalView, coordinator: ()) {}
 }
 
 #Preview("Placeholder") {

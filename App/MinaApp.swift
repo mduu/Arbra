@@ -38,6 +38,14 @@ struct MinaApp: App {
 
         AboutWindow(updates: updates, theme: model.theme)
 
+        WindowGroup("Session", id: "terminal", for: UUID.self) { $id in
+            if let id {
+                TerminalWindow(model: model, id: id)
+                    .minaTheme(model.theme)
+            }
+        }
+        .defaultSize(width: 820, height: 520)
+
         Window("Quick Capture", id: "quick-capture") {
             QuickCaptureCaptureWindow(model: model)
                 .minaTheme(model.theme)

@@ -60,6 +60,10 @@ final class AppModel {
     var helperServesThisRoot = false
     /// Sessions started with Remote Control (shown in the session's header).
     var remoteSessions: Set<UUID> = []
+    /// Sessions whose terminal is shown in its own window.
+    var detachedTerminals: Set<UUID> = []
+    /// A session whose terminal should open in its own window (`--detach-terminal`, for screenshots).
+    var terminalWindowRequest: UUID?
     @ObservationIgnored var claudeCapabilities: ClaudeCapabilities?
     var selectedAutomationID: ItemID?
     @ObservationIgnored private var watcher: DirectoryWatcher?

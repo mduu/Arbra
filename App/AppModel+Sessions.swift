@@ -88,6 +88,7 @@ extension AppModel {
             directory: spec.directory,
             onExit: { [weak self] code in self?.sessions.ended(record.id, exitCode: code) })
         selectedTaskID = record.taskID
+        if CommandLine.arguments.contains("--detach-terminal") { terminalWindowRequest = record.id }
     }
 
     func stopSession(_ record: SessionRecord) {

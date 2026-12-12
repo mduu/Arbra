@@ -8,6 +8,8 @@ struct SessionPane: View {
     let model: AppModel
     let task: TaskItem
     @Environment(\.minaPalette) private var palette
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         let record = model.sessions.latest(of: task.id)
@@ -38,7 +40,17 @@ struct SessionPane: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(palette.elevated)
-            if let record, model.terminals.sessions.contains(record.id) {
+            if let record, model.detachedTerminals.contains(record.id) {
+                VStack(spacing: 8) {
+                    Text("The terminal is open in its own window.").font(.callout).foregroundStyle(
+                        palette.term.opacity(0.8))
+                    Button("Bring Back") { dismissWindow(id: "terminal", value: record.id) }
+                        .help("Close the window and show the terminal here again")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(palette.deep)
+                .environment(\.colorScheme, .dark)
+            } else if let record, model.terminals.sessions.contains(record.id) {
                 SessionTerminalView(store: model.terminals, id: record.id)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
@@ -60,6 +72,15 @@ struct SessionPane: View {
 
     @ViewBuilder private func actions(_ record: SessionRecord?) -> some View {
         if let record, record.state.isActive, model.terminals.isRunning(record.id) {
+            if !model.detachedTerminals.contains(record.id) {
+                Button {
+                    openWindow(id: "terminal", value: record.id)
+                } label: {
+                    Image(systemName: "macwindow.on.rectangle")
+                }
+                .help("Open the terminal in its own window")
+                .accessibilityLabel("Open in Window")
+            }
             Button("Continue in Terminal…") { model.continueExternally(record) }
                 .help("Resume this session in your external terminal; it ends here")
             Button("Stop", role: .destructive) { model.stopSession(record) }

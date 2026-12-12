@@ -20,6 +20,7 @@ struct RootView: View {
     @State private var showsNewGroup = false
     @State private var showsProblems = false
     @State private var settingsTarget: SettingsTarget?
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NavigationSplitView {
@@ -33,6 +34,11 @@ struct RootView: View {
         .tint(palette.primary)
         .sheet(isPresented: $model.showsCommandPalette) { CommandPalette(model: model) }
         .sheet(item: $settingsTarget) { target in ListSettingsSheet(model: model, target: target) }
+        .onChange(of: model.terminalWindowRequest) { _, id in
+            guard let id else { return }
+            openWindow(id: "terminal", value: id)
+            model.terminalWindowRequest = nil
+        }
         .alert(
             "Something went wrong",
             isPresented: Binding(get: { model.errorMessage != nil }, set: { _ in model.dismissError() })
