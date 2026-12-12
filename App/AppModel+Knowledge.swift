@@ -54,7 +54,11 @@ extension AppModel {
 
     /// The hosts a context can name: this Mac for now (others follow with M6).
     var hostChoices: [HostChoice] {
-        host.map { [HostChoice(id: $0.id, name: $0.name)] } ?? []
+        var choices = snapshot.hosts.map { HostChoice(id: $0.id, name: $0.name) }
+        if let host, !choices.contains(where: { $0.id == host.id }) {
+            choices.insert(HostChoice(id: host.id, name: host.name), at: 0)
+        }
+        return choices
     }
 
     var hostNames: [String: String] {

@@ -1,6 +1,7 @@
 import AgentAccess
 import AppKit
 import FeatureActivity
+import FeatureHosts
 import FeatureSessions
 import Foundation
 import MinaCore
@@ -196,5 +197,51 @@ extension AppModel {
     private func agentAsked(taskID: ItemID, question: String) {
         notify(title: snapshot.task(taskID)?.title ?? "Question", body: question, taskID: taskID)
         Task { await reload() }
+    }
+
+    // MARK: Hosts
+
+    /// Writes this host's file every few minutes (not every second: each write costs iCloud traffic).
+    func startHeartbeat() {
+        heartbeat = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                guard let self, let store = self.store, let host = self.host else { return }
+                try? await store.writeHost(id: host.id, name: host.name)
+            }
+        }
+    }
+
+    /// Starts sessions for tasks this Mac should pick up (product rule 4). Called after every change of the index.
+    func pickUpTasks() {
+        guard let host, store != nil else { return }
+        let contexts = Dictionary(uniqueKeysWithValues: snapshot.contexts.map { ($0.id, $0) })
+        for task in snapshot.allTasks where task.run && !task.isDone {
+            let effective = snapshot.effectiveContexts(of: task)
+            let resolved = ContextResolver.host(of: effective, contexts: contexts).host
+            let allowed = effective.contains {
+                contexts[$0.id]?.host == host.id && contexts[$0.id]?.run.allowed == true
+            }
+            let claimed = snapshot.statuses[task.id] != nil || sessions.latest(of: task.id) != nil
+            if PickupRules.shouldPickUp(
+                task: task, hostID: host.id, host: resolved, runAllowed: allowed, claimed: claimed)
+            {
+                startSession(for: task)
+            }
+        }
+    }
+
+    /// Rows for the Hosts view.
+    var hostRows: [HostRowData] {
+        snapshot.hosts.map { info in
+            let running = snapshot.statuses.values.filter { $0.hostID == info.id && $0.state.isActive }
+            let work = running.compactMap { status in
+                snapshot.task(status.taskID).map { "\($0.title) · \(status.state.label)" }
+            }
+            return HostRowData(
+                id: info.id, name: info.name, isOnline: info.isOnline() || info.id == host?.id,
+                isThisMac: info.id == host?.id,
+                lastSeen: info.lastSeen, agents: info.agents, work: work.sorted())
+        }
     }
 }

@@ -1,6 +1,7 @@
 import DesignSystem
 import FeatureActivity
 import FeatureContext
+import FeatureHosts
 import FeatureKnowledge
 import FeatureLists
 import FeaturePlanning
@@ -58,6 +59,7 @@ struct RootView: View {
             Section("More") {
                 SidebarLabel("Knowledge", systemImage: "books.vertical").tag(SidebarItem.knowledge)
                 SidebarLabel("Contexts", systemImage: "square.stack.3d.up").tag(SidebarItem.contexts)
+                SidebarLabel("Hosts", systemImage: "desktopcomputer").tag(SidebarItem.hosts)
             }
         }
         .scrollContentBackground(.hidden)
@@ -186,6 +188,12 @@ struct RootView: View {
             .background(palette.surface)
             .navigationTitle("Contexts")
             .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
+        case .hosts:
+            HostListView(hosts: model.hostRows)
+                .scrollContentBackground(.hidden)
+                .background(palette.surface)
+                .navigationTitle("Hosts")
+                .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
         case .needsYou:
             taskSections(
                 title: "Needs you", empty: "Sessions that wait for your answer or approval show up here.",
@@ -199,38 +207,6 @@ struct RootView: View {
         }
     }
 
-    private func taskSections(
-        title: String, empty: String, symbol: String = "checklist", addTo list: ListRef? = nil, showsLists: Bool = false
-    ) -> some View {
-        TaskSectionsView(
-            sections: model.sections(), selection: $model.selectedTaskID, listNames: showsLists ? model.listNames : [:],
-            statuses: sessionStatuses,
-            emptyTitle: "No tasks", emptyText: empty, emptySymbol: symbol,
-            onAdd: list.map { list in { model.quickAdd($0, to: list) } },
-            onToggle: { model.toggle($0) }, onDelete: { model.delete($0) }
-        )
-        .scrollContentBackground(.hidden)
-        .background(palette.surface)
-        .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
-        .navigationTitle(title)
-        .toolbar {
-            if let list, model.laterCount(in: list) > 0 {
-                Toggle(isOn: $model.showsLater) {
-                    Label("Show later (\(model.laterCount(in: list)))", systemImage: "clock")
-                }
-                .help("Show tasks whose start date is still ahead")
-            }
-            Button {
-                model.showsCommandPalette = true
-            } label: {
-                Label("Find", systemImage: "magnifyingglass")
-            }
-            .keyboardShortcut("k", modifiers: .command)
-            .help("Find tasks and lists (⌘K)")
-        }
-        .id(model.selection)
-    }
-
     // MARK: Detail
 
     @ViewBuilder private var detail: some View {
@@ -238,6 +214,15 @@ struct RootView: View {
             knowledgeDetail
         } else if model.selection == .contexts {
             contextDetail
+        } else if model.selection == .hosts {
+            ContentUnavailableView(
+                "How hosts pick up work", systemImage: "desktopcomputer",
+                description: Text(
+                    "A Mac starts a task by itself only when the task is marked “Run on its host” "
+                        + "and its context names that Mac and allows running. Everything else you start yourself."
+                )
+            )
+            .background(palette.elevated)
         } else if let task = model.selectedTask {
             let effective = model.snapshot.effectiveContexts(of: task)
             let hostLine = model.hostLine(effective)
@@ -276,6 +261,38 @@ struct RootView: View {
 
 /// Counts and colours for the sidebar and Today.
 extension RootView {
+    func taskSections(
+        title: String, empty: String, symbol: String = "checklist", addTo list: ListRef? = nil, showsLists: Bool = false
+    ) -> some View {
+        TaskSectionsView(
+            sections: model.sections(), selection: $model.selectedTaskID, listNames: showsLists ? model.listNames : [:],
+            statuses: sessionStatuses,
+            emptyTitle: "No tasks", emptyText: empty, emptySymbol: symbol,
+            onAdd: list.map { list in { model.quickAdd($0, to: list) } },
+            onToggle: { model.toggle($0) }, onDelete: { model.delete($0) }
+        )
+        .scrollContentBackground(.hidden)
+        .background(palette.surface)
+        .navigationSplitViewColumnWidth(min: 300, ideal: 400, max: 560)
+        .navigationTitle(title)
+        .toolbar {
+            if let list, model.laterCount(in: list) > 0 {
+                Toggle(isOn: $model.showsLater) {
+                    Label("Show later (\(model.laterCount(in: list)))", systemImage: "clock")
+                }
+                .help("Show tasks whose start date is still ahead")
+            }
+            Button {
+                model.showsCommandPalette = true
+            } label: {
+                Label("Find", systemImage: "magnifyingglass")
+            }
+            .keyboardShortcut("k", modifiers: .command)
+            .help("Find tasks and lists (⌘K)")
+        }
+        .id(model.selection)
+    }
+
     /// The state label of each task's newest session (chips in the task lists).
     var sessionStatuses: [ItemID: String] {
         var labels: [ItemID: String] = [:]

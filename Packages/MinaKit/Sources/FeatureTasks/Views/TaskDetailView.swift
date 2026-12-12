@@ -93,6 +93,10 @@ public struct TaskDetailView<ContextSection: View>: View {
 
             Section("Details") {
                 Toggle("Flagged", isOn: Binding(get: { task.flagged }, set: { value in change { $0.flagged = value } }))
+                Toggle("Run on its host", isOn: Binding(get: { task.run }, set: { value in change { $0.run = value } }))
+                    .help(
+                        "The host named by the task's context starts a session for it by itself, if that context allows running"
+                    )
                 LabeledContent("Estimate") {
                     TextField("e.g. 2h", text: $estimateText)
                         .multilineTextAlignment(.trailing)

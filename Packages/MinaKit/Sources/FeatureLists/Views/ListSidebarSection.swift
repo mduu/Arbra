@@ -60,6 +60,7 @@ public enum SidebarItem: Hashable, Sendable {
     case list(ItemID)
     case knowledge
     case contexts
+    case hosts
 }
 
 #Preview {

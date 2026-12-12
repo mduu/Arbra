@@ -14,7 +14,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ✅ |
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ✅ (Remote Control, detachable terminal and trust handling follow) |
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ✅ |
-| M6 | Hosts: host files, pickup rules, *Hosts* view | ⏳ |
+| M6 | Hosts: host files, pickup rules, *Hosts* view | ✅ |
 | M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | ⏳ |
 | M8 | iOS app: capture and edit tasks, lists and knowledge, status of runs, theme | ⏳ |
 | M9 | Polish and release: animations, themes, performance targets, Developer ID release, self-update | ⏳ |
@@ -48,6 +48,10 @@ Decisions made while building without the product owner present. Revisit when co
 - **MCP over loopback HTTP with the official SDK (0.12):** its HTTP transports take requests but do not listen, so Mina runs a small HTTP/1.1 server (NWListener, 127.0.0.1) and gives each session token its own SDK server and stateless transport (request ids of sessions never mix). JSON responses only, no SSE; requests without a valid token get 401.
 - **Sessions get Mina's server through `--mcp-config`** (a 0600 temp file with the token). They still see the user's other MCP servers: limiting them to the context's `run.mcp` needs those servers' configurations and comes with the hosts work.
 - **Agent content shows above the terminal** ("From Claude", AI accent): accept proposed steps (they move into the task's body) or the estimate, read and dismiss notes, open the linked pull request. Knowledge proposals are stored in `hosts/<id>/proposals/`; their review screen follows.
+- **Pickup starts an interactive session** in the app (visible in the menu bar like any other), claimed by writing the status file; a task with a status on any host is never picked up again by itself.
+- **Heartbeat every 5 minutes** (`last-seen`); a host counts as online if seen in the last 15 minutes.
+- **Session registry and hook logs per data root** (`Application Support/Mina/sessions/<hash>`): a session of one container never writes into another.
+- **The start does not wait for notification permission**: asking for it could block the launch until the user answered.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)
