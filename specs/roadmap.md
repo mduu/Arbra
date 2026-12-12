@@ -15,7 +15,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ✅ (Remote Control, detachable terminal and trust handling follow) |
 | M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ✅ |
 | M6 | Hosts: host files, pickup rules, *Hosts* view | ✅ |
-| M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | 🚧 in-app scheduler and runner done; the launchd helper (runs while the app is closed) follows |
+| M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | ✅ |
 | M8 | iOS app: capture and edit tasks, lists and knowledge, status of runs, theme | ⏳ |
 | M9 | Polish and release: animations, themes, performance targets, Developer ID release, self-update | ⏳ |
 
@@ -56,6 +56,9 @@ Decisions made while building without the product owner present. Revisit when co
 - **Results** are kept in the run file and shown in the automation's detail and, for the briefing automation, as a third column on Today; a notification says when a result waits. Inbox entries only after two failures in a row (an automation every 30 minutes would flood the Inbox otherwise).
 - **Briefing template** in Settings: a task with the prompt and a weekday 7:45 automation marked as the briefing.
 - **Trust:** Mina writes `hasTrustDialogAccepted` for each of its worktrees into `~/.claude.json` before starting a session or run (backup `~/.claude.json.mina-backup`, left alone if the file is not JSON). Checked with a real session: no dialog, hooks fire at once.
+- **Helper as a launch agent every minute**, not a resident process and not a calendar plist per automation (the plist sits in the signed bundle and cannot change): an idle pass costs about 20 ms and 19 MB and exits; launchd coalesces missed intervals into one start after wake.
+- **The helper has no bundle and no Info.plist** (signed with the identifier `com.marcduerst.mina.helper`), so macOS attributes it to Mina; it stays silent while Mina runs, and the app notifies for runs it sees finish. Verified: the helper runs and writes results; not yet verified: its notification with Mina closed (the debug build has no notification permission).
+- **The helper is registered only on the normal data root**: an instance started with `--data-root` (screenshots, tests) never points it elsewhere. Setting *Run automations while Mina is closed*, on by default.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

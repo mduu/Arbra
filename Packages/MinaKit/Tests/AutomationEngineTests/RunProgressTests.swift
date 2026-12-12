@@ -1,6 +1,6 @@
 import Testing
 
-@testable import FeatureAutomations
+@testable import AutomationEngine
 
 struct RunProgressTests {
     @Test func readsSessionAndResult() {

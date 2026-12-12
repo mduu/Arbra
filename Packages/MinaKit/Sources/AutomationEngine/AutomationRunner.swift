@@ -67,7 +67,7 @@ public actor AutomationRunner {
     public func isRunning(_ automation: ItemID) -> Bool { processes[automation]?.isRunning == true }
 
     /// Runs and returns the progress at the end. Never throws: a failure to start is a failed run with the reason.
-    public func run(_ request: Request) async -> RunProgress {
+    public func run(_ request: Request, onStart: @Sendable (Int32) async -> Void = { _ in }) async -> RunProgress {
         let process = Process()
         process.executableURL = URL(filePath: request.claude)
         process.arguments = ["-p", "--output-format", "stream-json", "--verbose"] + request.arguments
@@ -88,6 +88,7 @@ public actor AutomationRunner {
             return progress
         }
         processes[request.automation] = process
+        await onStart(process.processIdentifier)
         let limit = Task {
             try? await Task.sleep(for: .seconds(max(1, request.limitMinutes) * 60))
             if process.isRunning { process.terminate() }
@@ -121,5 +122,10 @@ public actor AutomationRunner {
 
     public func stop(_ automation: ItemID) {
         processes[automation]?.terminate()
+    }
+
+    /// Stops every run (the helper is being stopped).
+    public func stopAll() {
+        for process in processes.values { process.terminate() }
     }
 }

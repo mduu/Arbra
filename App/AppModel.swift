@@ -1,4 +1,5 @@
 import AgentAccess
+import AutomationEngine
 import DesignSystem
 import FeatureActivity
 import FeatureAutomations
@@ -12,6 +13,7 @@ import MinaStore
 import OSLog
 import Observation
 import Platform
+import ServiceManagement
 
 /// The app's state: the data root, the store and the current snapshot. Files are the source of truth;
 /// changes on disk (iCloud, an editor, an agent) are picked up by the watcher and reloaded.
@@ -54,6 +56,8 @@ final class AppModel {
     @ObservationIgnored var automationTimer: Task<Void, Never>?
     @ObservationIgnored let automationRunner = AutomationRunner()
     var runningAutomations: Set<ItemID> = []
+    var helperStatus: SMAppService.Status = .notRegistered
+    var helperServesThisRoot = false
     var selectedAutomationID: ItemID?
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")
@@ -94,7 +98,7 @@ final class AppModel {
         applyStartSessionArgument()
         startHeartbeat()
         pickUpTasks()
-        scheduleAutomations()
+        configureHelper()
         watcher = DirectoryWatcher(url: root.url) { [weak self] _ in
             Task { @MainActor in await self?.reload() }
         }
@@ -142,9 +146,11 @@ final class AppModel {
     func reload() async {
         guard let store else { return }
         do {
+            let previous = snapshot.runs
             snapshot = try await store.load()
             rescheduleNotifications()
             pickUpTasks()
+            noticeHelperRuns(previous: previous)
         } catch {
             report(error)
         }

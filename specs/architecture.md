@@ -72,7 +72,7 @@ mina/
 │   │   ├── FeatureActivity/    # Running work, menu bar list, notifications, command log
 │   │   ├── FeatureSettings/
 │   │   ├── FeatureUpdates/     # Self-update from GitHub Releases (as in Sylvra)
-│   │   ├── MinaHelper/        # Background helper executable (thin main)
+│   │   ├── AutomationEngine/  # Automation runs: due runs, the run, the helper pass (app + helper)
 │   │   └── MinaCLI/           # `mina` executable (thin main): CLI, `mina mcp`, `mina hook`
 │   └── Tests/                  # One test target per slice and shared module
 ├── scripts/                    # lint, format, test, release
@@ -97,7 +97,7 @@ FeatureTasks/
 
 - Slices **do not import each other**. Composition happens in the app targets or via protocols in `MinaCore`.
 - `MinaCore` depends on nothing. `Platform` and `DesignSystem` depend only on `MinaCore`. `MinaStore` depends on `MinaCore` and `Platform`.
-- `AgentAccess` depends on `MinaStore`; `MinaHelper` and `MinaCLI` depend on `AgentAccess` and `MinaStore`, never on UI modules.
+- `AgentAccess` depends on `MinaStore`; `AutomationEngine` and `MinaCLI` depend on `AgentAccess` and `MinaStore`, never on UI modules. The helper's thin main is the `MinaHelper` target of the Xcode project (`Helper/main.swift`), linked against the package's `MinaHelperKit` product and copied into `Mina.app/Contents/MacOS`; its launch agent plist (`LaunchAgents/`) goes to `Contents/Library/LaunchAgents`.
 - The Swift package enforces these rules at compile time; there is no separate architecture test.
 
 ### 3.3 One core
@@ -242,7 +242,7 @@ Taken over from Sylvra:
 
 - **Notifications are scheduled, not polled.** From the index, the app schedules local notifications (`UNCalendarNotificationTrigger`) for reminders, start times, due heads-ups and meetings with a note; the system delivers them also when Mina is not running. They are rescheduled whenever the index changes (a file arrives, the user edits a task) and at launch.
 - At most **64 pending requests** per app (a system limit): Mina schedules the nearest ones and tops up as they fire.
-- Scheduled by the **main app's bundle**, so the user sees one app in *Notifications* settings. Run notifications from `MinaHelper` go through the same bundle identity or are posted by the app on its next launch (to verify in M7: a helper with its own bundle shows as a second app).
+- Scheduled by the **main app's bundle**, so the user sees one app in *Notifications* settings. The helper has no bundle of its own (no Info.plist), so its notifications count as Mina's; while Mina runs, the helper stays silent and the app notifies when it sees the finished run file. Whether macOS lets the helper post with Mina's permission is to verify with a signed build.
 - **Claude usage**: the Claude adapter of `AgentProvider` reads the `rate_limit_event` lines of every stream-json run (`five_hour`, `seven_day`, model-specific weekly windows) into an `AgentUsage` value (`MinaCore`); an `@Observable` usage model merges them (a window missing from a newer report is kept until it resets). No polling: a tiny probe (`claude -p`, smallest model, one turn, no session persistence, in an isolated folder) runs only when the rings appear or the popover opens and the values are older than a few minutes. No credentials are read. Taken over from Sylvra's `FeatureAIReview` (`ClaudeUsage`, `ClaudeUsageModel`, `UsageRingsView`); the rings go into `DesignSystem` or `FeatureActivity`. The same data tells the scheduler that the limit is reached ([`session_host.md`](session_host.md) §3.1).
 - Event notifications (a session needs the user, finished or failed; an automation run finished or failed) are posted when the event happens, by the process that observes it. Each kind can be switched off.
 - Actions *Done*, *Snooze*, *Open*, *Reply*: *Done* and *Snooze* write the task file in the background (the app is launched without a window if needed). Other devices withdraw pending and delivered notifications of a task once its change syncs. Each device can switch notifications off for itself.

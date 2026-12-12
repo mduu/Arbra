@@ -1,4 +1,5 @@
 import AgentAccess
+import AutomationEngine
 import FeatureAutomations
 import FeatureSessions
 import Foundation
@@ -6,8 +7,8 @@ import MinaCore
 import MinaStore
 import Platform
 
-/// Automations: a trigger runs a task headless (specs/projectidea.md §5.4). Runs in the app for now; the background
-/// helper that runs them while the app is closed follows (specs/roadmap.md).
+/// Automations: a trigger runs a task headless (specs/projectidea.md §5.4). The helper runs scheduled ones
+/// (specs/session_host.md §3); the app runs them while the helper is off, and always for *Run Now*.
 extension AppModel {
     var selectedAutomation: Automation? {
         selectedAutomationID.flatMap { id in snapshot.automations.first { $0.id == id } }
@@ -23,74 +24,65 @@ extension AppModel {
 
     // MARK: Scheduling
 
-    /// Arms one timer for the next due run of any enabled automation (no polling), and catches up a run missed
-    /// while the Mac slept or Mina was closed.
+    /// While the helper is on, it runs scheduled automations (also with Mina closed); otherwise the app arms one timer
+    /// for the next due run (no polling) and catches up a run missed while the Mac slept or Mina was closed.
     func scheduleAutomations(now: Date = Date()) {
         automationTimer?.cancel()
-        let enabled = snapshot.automations.filter(\.enabled)
-        for automation in enabled where !runningAutomations.contains(automation.id) {
-            guard let previous = automation.schedule.previous(before: now) else { continue }
-            let lastRun = runs(of: automation.id).first?.started ?? .distantPast
-            if lastRun < previous, now.timeIntervalSince(previous) < 6 * 3600 { runAutomation(automation) }
+        guard !helperIsOn else { return }
+        let running = Set(snapshot.runs.filter { $0.state == .running }.map(\.automation)).union(runningAutomations)
+        for automation in AutomationPlanner.due(snapshot.automations, runs: snapshot.runs, now: now)
+        where !running.contains(automation.id) {
+            runAutomation(automation)
         }
-        let next = enabled.compactMap { automation in automation.schedule.next(after: now).map { (automation, $0) } }
-            .min { $0.1 < $1.1 }
-        guard let (automation, date) = next else { return }
+        guard let date = AutomationPlanner.nextDue(snapshot.automations, after: now) else { return }
         automationTimer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(1, date.timeIntervalSinceNow)))
             guard !Task.isCancelled, let self else { return }
-            runAutomation(automation)
-            scheduleAutomations(now: Date().addingTimeInterval(1))
+            scheduleAutomations(now: Date())
         }
     }
 
     // MARK: Running
 
+    /// Whether a run of the automation is in progress, here or in the helper.
+    func isRunning(_ automation: ItemID) -> Bool {
+        runningAutomations.contains(automation)
+            || snapshot.runs.contains { $0.automation == automation && $0.state == .running }
+    }
+
     func runAutomation(_ automation: Automation) {
-        guard !runningAutomations.contains(automation.id), let store, let host else { return }
-        guard let task = snapshot.task(automation.task) else {
-            errorMessage = "The task of “\(automation.title)” was not found."
-            return
-        }
+        guard !isRunning(automation.id), let store, let host else { return }
         guard let claude = ClaudeLocator.find() else {
             errorMessage = "Claude Code was not found."
             return
         }
         runningAutomations.insert(automation.id)
-        let contexts = snapshot.effectiveContexts(of: task).compactMap { snapshot.context($0.id) }
-        let prompt =
-            SessionPrompt.make(task: task, contexts: contexts, topics: snapshot.topics) + "\n\n" + Self.automationNote
-        let tools = contexts.flatMap(\.run.tools)
-        let limit = contexts.compactMap(\.run.limitMinutes).max() ?? 30
-        let started = Date()
-        var run = AutomationRun(
-            id: AutomationRun.makeID(automation: automation.id, at: started), automation: automation.id, task: task.id,
-            started: started)
+        let mcp = mcpHost.flatMap { host in mcpURL.map { (host: host, url: $0) } }
+        let job = AutomationJob(
+            store: store, hostID: host.id, claude: claude, extraArguments: Self.extraClaudeArguments,
+            runner: automationRunner, mcp: mcp)
         Task {
-            try? await store.writeRun(run, hostID: host.id)
-            snapshot = await store.current
-            var arguments = await automationMCPArguments(task: task.id, automation: automation.id)
-            if !tools.isEmpty { arguments += ["--allowedTools", tools.joined(separator: ",")] }
-            arguments += Self.extraClaudeArguments + [prompt]
-            let directory = await automationDirectory(contexts: contexts, task: task)
-            let progress = await automationRunner.run(
-                AutomationRunner.Request(
-                    automation: automation.id, claude: claude, arguments: arguments, directory: directory,
-                    limitMinutes: limit))
-            run.finished = Date()
-            run.state = progress.state
-            run.session = progress.session
-            run.result = progress.result ?? progress.limitMessage ?? ""
-            try? await store.writeRun(run, hostID: host.id)
-            snapshot = await store.current
+            let run = await job.run(automation) { _ in
+                let current = await store.current
+                await MainActor.run { self.snapshot = current }
+            }
             runningAutomations.remove(automation.id)
             automationFinished(automation, run: run)
         }
     }
 
+    /// Stops a run, also one the helper started (by its agent's process id, after checking it is still `claude`).
     func stopAutomation(_ automation: Automation) {
         let runner = automationRunner
-        Task { await runner.stop(automation.id) }
+        if runningAutomations.contains(automation.id) {
+            Task { await runner.stop(automation.id) }
+        } else if let run = snapshot.runs.first(where: {
+            $0.automation == automation.id && $0.state == .running && $0.host == host?.id
+        }),
+            let pid = run.pid, ProcessNames.name(of: pid)?.contains("claude") == true
+        {
+            kill(pid, SIGTERM)
+        }
     }
 
     /// Continues a run as an interactive session in the app (`claude --resume`).
@@ -99,7 +91,8 @@ extension AppModel {
         do {
             let request = SessionHub.Request(
                 taskID: run.task, directory: FileManager.default.homeDirectoryForCurrentUser, prompt: "",
-                claude: claude, resume: session)
+                claude: claude,
+                resume: session)
             let (record, launch) = try sessions.begin(request)
             terminals.start(
                 id: record.id, executable: launch.executable, arguments: launch.arguments,
@@ -110,6 +103,19 @@ extension AppModel {
         } catch {
             errorMessage = "The run could not be continued: \(error)"
         }
+    }
+
+    /// Runs the helper finished since the last reload: notify as for the app's own runs (the helper's own notification
+    /// may not be allowed), and arm the timer again after automations changed on disk.
+    func noticeHelperRuns(previous: [AutomationRun]) {
+        let before = Dictionary(previous.map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
+        for run in snapshot.runs where run.host == host?.id && run.state != .running && before[run.id] == .running {
+            guard !runningAutomations.contains(run.automation),
+                let automation = snapshot.automations.first(where: { $0.id == run.automation })
+            else { continue }
+            automationFinished(automation, run: run)
+        }
+        scheduleAutomations()
     }
 
     private func automationFinished(_ automation: Automation, run: AutomationRun) {
@@ -126,34 +132,6 @@ extension AppModel {
             }
         }
     }
-
-    private func automationDirectory(contexts: [ContextItem], task: TaskItem) async -> URL {
-        guard
-            let repository = contexts.lazy.compactMap(\.workingRepository).first
-                ?? contexts.lazy.flatMap(\.repositories).first,
-            let folder = try? await WorktreeManager().prepare(repository, taskID: task.id, title: task.title)
-        else { return FileManager.default.homeDirectoryForCurrentUser }
-        await Self.trust(folder)
-        return folder
-    }
-
-    private func automationMCPArguments(task: ItemID, automation: ItemID) async -> [String] {
-        guard let mcpHost, let mcpURL, let host else { return [] }
-        let token = await mcpHost.register(scope: CommandScope(taskID: task, hostID: host.id, automationID: automation))
-        let file = FileManager.default.temporaryDirectory.appending(path: "mina-mcp-\(UUID().uuidString).json")
-        guard
-            (try? Data(MCPServerHost.claudeMCPConfig(url: mcpURL, token: token).utf8).write(to: file, options: .atomic))
-                != nil
-        else { return [] }
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-        return ["--mcp-config", file.path]
-    }
-
-    static let automationNote = """
-        This is an automation run without a terminal: nobody can answer you here. Use Mina's tools: \
-        automation_state_get / automation_state_set to remember where you left off, task_add (with source_key) for \
-        new work, ask_user if you must ask. End with a short result for review.
-        """
 
     // MARK: Editing
 
@@ -214,7 +192,7 @@ extension AppModel {
                 id: automation.id, title: automation.title, schedule: automation.schedule.summary,
                 next: automation.enabled ? automation.schedule.next(after: Date()) : nil, lastState: last?.state,
                 lastRun: last?.started,
-                enabled: automation.enabled, isRunning: runningAutomations.contains(automation.id))
+                enabled: automation.enabled, isRunning: isRunning(automation.id))
         }
     }
 }

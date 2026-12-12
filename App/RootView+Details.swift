@@ -71,7 +71,7 @@ extension RootView {
             AutomationDetailView(
                 automation: automation, taskTitle: model.snapshot.task(automation.task)?.title ?? "Task not found",
                 taskChoices: model.snapshot.allTasks.filter { !$0.isDone }.map { ($0.id, $0.title) },
-                runs: model.runs(of: automation.id), isRunning: model.runningAutomations.contains(automation.id),
+                runs: model.runs(of: automation.id), isRunning: model.isRunning(automation.id),
                 onChange: { model.update($0) }, onRunNow: { model.runAutomation(automation) },
                 onStop: { model.stopAutomation(automation) }, onContinue: { model.continueRun($0) },
                 onOpenTask: { model.reveal(automation.task) }, onDelete: { model.deleteAutomation(automation) }

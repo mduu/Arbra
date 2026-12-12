@@ -19,7 +19,7 @@ let featureSlices = [
     "FeatureUpdates",
 ]
 
-let sharedModules = ["MinaCore", "Platform", "DesignSystem", "MinaStore", "AgentAccess"]
+let sharedModules = ["MinaCore", "Platform", "DesignSystem", "MinaStore", "AgentAccess", "AutomationEngine"]
 let allModules = sharedModules + featureSlices
 
 /// Third-party dependencies per slice (keep minimal, see AGENTS.md).
@@ -35,7 +35,8 @@ let package = Package(
     products: [
         .library(name: "MinaKit", targets: allModules),
         .executable(name: "mina", targets: ["MinaCLI"]),
-        .executable(name: "MinaHelper", targets: ["MinaHelper"]),
+        // The background helper's code; its thin main is the MinaHelper target of the Xcode project (Helper/).
+        .library(name: "MinaHelperKit", targets: ["AutomationEngine"]),
     ],
     dependencies: [
         // Yams (MIT): YAML frontmatter of the Markdown files (specs/file_formats.md §1).
@@ -51,6 +52,7 @@ let package = Package(
         .target(name: "MinaStore", dependencies: ["MinaCore", "Platform", .product(name: "Yams", package: "Yams")]),
         .target(
             name: "AgentAccess", dependencies: ["MinaCore", "MinaStore", .product(name: "MCP", package: "swift-sdk")]),
+        .target(name: "AutomationEngine", dependencies: ["MinaCore", "Platform", "MinaStore", "AgentAccess"]),
     ]
         + featureSlices.map { .target(name: $0, dependencies: sharedKernel + (sliceDependencies[$0] ?? [])) }
         + [
@@ -58,8 +60,7 @@ let package = Package(
                 name: "MinaCLI",
                 dependencies: [
                     "MinaCore", "Platform", "MinaStore", "AgentAccess", .product(name: "MCP", package: "swift-sdk"),
-                ]),
-            .executableTarget(name: "MinaHelper", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),
+                ])
         ]
         + allModules.map { .testTarget(name: "\($0)Tests", dependencies: [.target(name: $0)]) }
 )

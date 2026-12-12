@@ -60,6 +60,13 @@ enum AutomationCodec {
 }
 
 extension ContainerStore {
+    /// Reads only automations and runs: the helper's cheap check every minute, without reading every task.
+    public func loadAutomationsOnly() throws -> Snapshot {
+        var next = Snapshot()
+        try loadAutomations(into: &next)
+        return next
+    }
+
     func loadAutomations(into next: inout Snapshot) throws {
         for file in try markdownFiles(in: layout.automations) {
             guard let document = read(file, into: &next) else { continue }
@@ -74,8 +81,9 @@ extension ContainerStore {
         for host in try fileSystem.contents(of: layout.hosts) where fileSystem.isDirectory(host) {
             for file in try markdownFiles(in: host.appending(path: "runs", directoryHint: .isDirectory)) {
                 guard let document = read(file, into: &next),
-                    let run = Self.decodeRun(document, id: file.deletingPathExtension().lastPathComponent)
+                    var run = Self.decodeRun(document, id: file.deletingPathExtension().lastPathComponent)
                 else { continue }
+                run.host = host.lastPathComponent
                 next.runs.append(run)
             }
         }
@@ -92,7 +100,7 @@ extension ContainerStore {
             finished: document.string("finished").flatMap(DateValue.init)?.date(),
             state: document.string("state").flatMap(SessionState.init(rawValue:)) ?? .failed,
             session: document.string("session"),
-            result: document.body)
+            result: document.body, pid: document.string("pid").flatMap { Int32($0) })
     }
 
     @discardableResult
@@ -130,9 +138,12 @@ extension ContainerStore {
         document.set("finished", plain: run.finished.map { DateValue.moment($0).text() })
         document.set("state", run.state.rawValue)
         document.set("session", run.session)
+        document.set("pid", plain: run.state == .running ? run.pid.map(String.init) : nil)
         document.body = run.result.isEmpty || run.result.hasSuffix("\n") ? run.result : run.result + "\n"
         try write(document, to: file)
+        var stored = run
+        stored.host = hostID
         snapshot.runs.removeAll { $0.id == run.id }
-        snapshot.runs.insert(run, at: 0)
+        snapshot.runs.insert(stored, at: 0)
     }
 }

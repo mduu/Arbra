@@ -137,12 +137,18 @@ public struct AutomationRun: Identifiable, Hashable, Sendable {
     public var session: String?
     /// The result for review (Markdown).
     public var result: String
+    /// The host that ran it (its folder under `hosts/`).
+    public var host: String?
+    /// The agent's process id while it runs, so the app can stop a run the helper started.
+    public var pid: Int32?
 
     public init(
         id: String, automation: ItemID, task: ItemID, started: Date, finished: Date? = nil,
         state: SessionState = .running,
-        session: String? = nil, result: String = ""
+        session: String? = nil, result: String = "", host: String? = nil, pid: Int32? = nil
     ) {
+        self.host = host
+        self.pid = pid
         self.id = id
         self.automation = automation
         self.task = task

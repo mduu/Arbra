@@ -46,7 +46,7 @@ Packages/MinaKit/Sources/
   Feature<Name>/              One slice per topic: Tasks, Lists, Planning, Context, Knowledge, Sessions, Automations,
                               Hosts, Activity, Settings, Updates
     Screens/ Views/ ViewModels/ Domain/ Services/ Adapters/
-  MinaHelper/                 Background helper for automation runs (thin main)
+  AutomationEngine/           Automation runs, shared by the app and the background helper (due runs, the run, the helper pass)
   MinaCLI/                    The `mina` command line tool: CLI, `mina mcp`, `mina hook` (thin main)
 ```
 
@@ -55,7 +55,7 @@ Rules:
 - Put code into a shared module only if at least two slices really need it. When in doubt, keep it in the slice.
 - `MinaCore` depends on nothing; `Platform` and `DesignSystem` depend only on `MinaCore`; `MinaStore` on `MinaCore` and `Platform`.
 - **One core:** only `MinaStore` reads, parses, indexes and writes the container's files. The app, the helper, the CLI and the MCP server all go through it; never a second implementation.
-- `MinaHelper` and `MinaCLI` never depend on UI modules.
+- `AutomationEngine` (with the helper's thin main in `Helper/`, an Xcode target embedded in `Mina.app`) and `MinaCLI` never depend on UI modules.
 
 ## SwiftUI conventions
 

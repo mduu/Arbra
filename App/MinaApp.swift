@@ -2,6 +2,7 @@ import DesignSystem
 import FeaturePlanning
 import FeatureSessions
 import Platform
+import ServiceManagement
 import SwiftUI
 
 /// App entry point. The `App` target is the composition root: it wires the feature slices together.
@@ -148,6 +149,17 @@ private struct SettingsView: View {
                 Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
                     .font(.caption).foregroundStyle(.secondary)
                 TerminalSettingsView()
+                Section("Automations") {
+                    Toggle(
+                        "Run automations while Mina is closed",
+                        isOn: Binding(
+                            get: { model.helperStatus == .enabled || model.helperStatus == .requiresApproval },
+                            set: { model.setHelper(on: $0) }))
+                    Text(model.helperStatusText).font(.caption).foregroundStyle(.secondary)
+                    if model.helperStatus == .requiresApproval {
+                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                }
                 Section("Briefing") {
                     Button("Create Daily Briefing") { model.createBriefing() }
                         .help(
