@@ -52,30 +52,6 @@ struct RootView: View {
         }
     }
 
-    private func taskDetail(
-        _ task: TaskItem, effective: [ContextResolver.Effective], hostLine: (host: String?, conflict: [String])
-    ) -> some View {
-        TaskDetailView(
-            task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: task.id),
-            onChange: { model.update($0) }, onMove: { model.move(task, to: $0) },
-            onDelete: {
-                model.delete(task)
-                model.selectedTaskID = nil
-            },
-            contextSection: {
-                EffectiveContextsView(
-                    entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
-                    hostConflict: hostLine.conflict,
-                    onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
-                    onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
-            }
-        )
-        .remoteControl(inherited: model.inheritedRemoteControl(of: task))
-        .scrollContentBackground(.hidden)
-        .background(palette.elevated)
-        .id(task.id)
-    }
-
     // MARK: Sidebar
 
     private var sidebar: some View {
