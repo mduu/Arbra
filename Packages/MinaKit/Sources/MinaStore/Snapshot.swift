@@ -19,6 +19,7 @@ public struct Snapshot: Sendable, Equatable {
     public var topics: [KnowledgeTopic] = []
     /// The newest state of each task on any host.
     public var statuses: [ItemID: HostStatus] = [:]
+    public var hosts: [HostInfo] = []
 
     public init(
         groups: [ListGroup] = [], lists: [TaskList] = [], tasks: [ListRef: [TaskItem]] = [:],

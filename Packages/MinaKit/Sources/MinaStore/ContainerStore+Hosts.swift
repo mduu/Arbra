@@ -27,7 +27,64 @@ public struct HostStatus: Hashable, Sendable {
     }
 }
 
+/// A Mac running Mina, from its own `hosts/<id>/host.md` (`specs/file_formats.md` §9).
+public struct HostInfo: Identifiable, Hashable, Sendable {
+    public var id: String
+    public var name: String
+    public var lastSeen: Date?
+    public var agents: [String]
+    public var maxSessions: Int?
+    public var mcp: [String]
+
+    public init(
+        id: String, name: String, lastSeen: Date? = nil, agents: [String] = [], maxSessions: Int? = nil,
+        mcp: [String] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.lastSeen = lastSeen
+        self.agents = agents
+        self.maxSessions = maxSessions
+        self.mcp = mcp
+    }
+
+    /// Seen within the last 15 minutes (hosts write their file every few minutes, not every second).
+    public func isOnline(now: Date = Date()) -> Bool {
+        lastSeen.map { now.timeIntervalSince($0) < 15 * 60 } ?? false
+    }
+}
+
 extension ContainerStore {
+
+    /// Writes this host's file (`hosts/<id>/host.md`): name and last seen. Only this host writes it.
+    public func writeHost(id: String, name: String, agents: [String] = []) throws {
+        let file = layout.hostFile(id)
+        var document =
+            documents[file] ?? (try? MarkdownDocument(parsing: String(decoding: fileSystem.read(file), as: UTF8.self)))
+            ?? MarkdownDocument()
+        document.set("id", id)
+        document.set("name", name)
+        document.set("last-seen", plain: DateValue.moment(Self.now()).text())
+        document.set("agents", strings: agents)
+        try write(document, to: file)
+    }
+
+    /// Reads every host's `host.md`.
+    func loadHosts(into next: inout Snapshot) throws {
+        for folder in try fileSystem.contents(of: layout.hosts) where fileSystem.isDirectory(folder) {
+            let id = folder.lastPathComponent
+            let file = layout.hostFile(id)
+            guard fileSystem.exists(file), let document = read(file, into: &next) else { continue }
+            next.hosts.append(
+                HostInfo(
+                    id: id, name: document.string("name") ?? id,
+                    lastSeen: document.string("last-seen").flatMap(DateValue.init)?.date(),
+                    agents: document.strings("agents"),
+                    maxSessions: document.int("max-sessions"), mcp: document.strings("mcp")))
+        }
+        next.hosts.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
     /// Writes the state of a task on this host. Only this host writes its folder; the body (agents' proposals) stays.
     public func writeStatus(hostID: String, record: SessionRecord, title: String? = nil) throws {
         let file = layout.statusFile(hostID, record.taskID)

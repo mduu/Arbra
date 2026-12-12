@@ -46,18 +46,18 @@ struct RootView: View {
     private var sidebar: some View {
         List(selection: $model.selection) {
             Section {
-                Label("Needs you", systemImage: "exclamationmark.bubble").badge(model.sessions.needingYou.count)
+                SidebarLabel("Needs you", systemImage: "exclamationmark.bubble").badge(model.sessions.needingYou.count)
                     .tag(SidebarItem.needsYou)
-                Label("Today", systemImage: "sun.max").badge(todayCount).tag(SidebarItem.today)
-                Label("Scheduled", systemImage: "calendar").tag(SidebarItem.scheduled)
-                Label("Inbox", systemImage: "tray").badge(openCount(.inbox)).tag(SidebarItem.inbox)
+                SidebarLabel("Today", systemImage: "sun.max").badge(todayCount).tag(SidebarItem.today)
+                SidebarLabel("Scheduled", systemImage: "calendar").tag(SidebarItem.scheduled)
+                SidebarLabel("Inbox", systemImage: "tray").badge(openCount(.inbox)).tag(SidebarItem.inbox)
             }
             ListSidebarSection(
                 groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts,
                 onListSettings: { settingsTarget = .list($0.id) }, onGroupSettings: { settingsTarget = .group($0.id) })
             Section("More") {
-                Label("Knowledge", systemImage: "books.vertical").tag(SidebarItem.knowledge)
-                Label("Contexts", systemImage: "square.stack.3d.up").tag(SidebarItem.contexts)
+                SidebarLabel("Knowledge", systemImage: "books.vertical").tag(SidebarItem.knowledge)
+                SidebarLabel("Contexts", systemImage: "square.stack.3d.up").tag(SidebarItem.contexts)
             }
         }
         .scrollContentBackground(.hidden)

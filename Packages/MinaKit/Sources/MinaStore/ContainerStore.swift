@@ -51,6 +51,7 @@ public actor ContainerStore {
         }
         try loadContextsAndKnowledge(into: &next)
         try loadStatuses(into: &next)
+        try loadHosts(into: &next)
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
                 next.groups.append(group)
@@ -275,21 +276,6 @@ public actor ContainerStore {
         settings.set("theme", theme)
         try write(settings, to: layout.settingsFile)
         snapshot.theme = theme
-    }
-
-    // MARK: Hosts
-
-    /// Writes this host's file (`hosts/<id>/host.md`): name and last seen. Only this host writes it.
-    public func writeHost(id: String, name: String, agents: [String] = []) throws {
-        let file = layout.hostFile(id)
-        var document =
-            documents[file] ?? (try? MarkdownDocument(parsing: String(decoding: fileSystem.read(file), as: UTF8.self)))
-            ?? MarkdownDocument()
-        document.set("id", id)
-        document.set("name", name)
-        document.set("last-seen", plain: DateValue.moment(Self.now()).text())
-        document.set("agents", strings: agents)
-        try write(document, to: file)
     }
 
     // MARK: Helpers

@@ -1,3 +1,4 @@
+import DesignSystem
 import MinaCore
 import SwiftUI
 
@@ -43,7 +44,7 @@ public struct ListSidebarSection: View {
     }
 
     private func row(_ list: TaskList) -> some View {
-        Label(list.title, systemImage: "list.bullet")
+        SidebarLabel(list.title, systemImage: "list.bullet")
             .badge(counts[list.id] ?? 0)
             .tag(SidebarItem.list(list.id))
             .contextMenu { Button("List Settings…") { onListSettings(list) } }

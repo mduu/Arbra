@@ -83,3 +83,18 @@ struct ContextResolverTests {
         #expect(ContextResolver.host(of: conflicting, contexts: contexts).conflict == ["h2", "h3"])
     }
 }
+
+struct PickupRulesTests {
+    let task = TaskItem(title: "Run me", run: true)
+
+    @Test func onlyMarkedAssignedAllowedUnclaimed() {
+        #expect(PickupRules.shouldPickUp(task: task, hostID: "h1", host: "h1", runAllowed: true, claimed: false))
+        #expect(!PickupRules.shouldPickUp(task: task, hostID: "h1", host: "h2", runAllowed: true, claimed: false))
+        #expect(!PickupRules.shouldPickUp(task: task, hostID: "h1", host: nil, runAllowed: true, claimed: false))
+        #expect(!PickupRules.shouldPickUp(task: task, hostID: "h1", host: "h1", runAllowed: false, claimed: false))
+        #expect(!PickupRules.shouldPickUp(task: task, hostID: "h1", host: "h1", runAllowed: true, claimed: true))
+        var unmarked = task
+        unmarked.run = false
+        #expect(!PickupRules.shouldPickUp(task: unmarked, hostID: "h1", host: "h1", runAllowed: true, claimed: false))
+    }
+}
