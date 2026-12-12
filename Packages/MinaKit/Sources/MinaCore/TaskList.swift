@@ -1,0 +1,43 @@
+/// Where a task lives: the built-in inbox or a list.
+public enum ListRef: Hashable, Sendable {
+    case inbox
+    case list(ItemID)
+}
+
+/// A list: a folder with its settings in `_list.md` (`specs/file_formats.md` §5).
+public struct TaskList: Identifiable, Hashable, Sendable {
+    public var id: ItemID
+    public var title: String
+    /// The group it belongs to, if any.
+    public var group: ItemID?
+    public var order: String?
+    /// The folder name, set once at creation.
+    public var folder: String
+    /// Optional description (the body of `_list.md`).
+    public var body: String
+
+    public init(
+        id: ItemID = .random(), title: String, group: ItemID? = nil, order: String? = nil, folder: String,
+        body: String = ""
+    ) {
+        self.id = id
+        self.title = title
+        self.group = group
+        self.order = order
+        self.folder = folder
+        self.body = body
+    }
+}
+
+/// A group of lists (`specs/file_formats.md` §5.1).
+public struct ListGroup: Identifiable, Hashable, Sendable {
+    public var id: ItemID
+    public var title: String
+    public var order: String?
+
+    public init(id: ItemID = .random(), title: String, order: String? = nil) {
+        self.id = id
+        self.title = title
+        self.order = order
+    }
+}

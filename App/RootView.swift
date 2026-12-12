@@ -1,43 +1,155 @@
+import FeatureLists
+import FeatureTasks
+import MinaCore
 import SwiftUI
 
-/// The main window: sidebar, list and detail (specs/ux_design.md §2). A skeleton until milestone M2.
+/// The main window: sidebar, list and detail (specs/ux_design.md §2).
 struct RootView: View {
-    private enum Entry: String, CaseIterable, Identifiable {
-        case needsYou = "Needs you"
-        case today = "Today"
-        case scheduled = "Scheduled"
-        case inbox = "Inbox"
-
-        var id: String { rawValue }
-
-        var symbol: String {
-            switch self {
-            case .needsYou: "exclamationmark.bubble"
-            case .today: "sun.max"
-            case .scheduled: "calendar"
-            case .inbox: "tray"
-            }
-        }
-    }
-
-    @State private var selection: Entry? = .today
+    @Bindable var model: AppModel
+    @State private var newListTitle = ""
+    @State private var showsNewList = false
+    @State private var newGroupTitle = ""
+    @State private var showsNewGroup = false
+    @State private var showsProblems = false
 
     var body: some View {
         NavigationSplitView {
-            List(Entry.allCases, selection: $selection) { entry in
-                Label(entry.rawValue, systemImage: entry.symbol).tag(entry)
-            }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
+            sidebar
         } detail: {
-            ContentUnavailableView(
-                selection?.rawValue ?? "Mina",
-                systemImage: selection?.symbol ?? "sparkles",
-                description: Text("Mina is being built. Tasks arrive with milestone M2.")
-            )
+            detail
+        }
+        .alert(
+            "Something went wrong",
+            isPresented: Binding(get: { model.errorMessage != nil }, set: { _ in model.dismissError() })
+        ) {
+            Button("OK") { model.dismissError() }
+        } message: {
+            Text(model.errorMessage ?? "")
         }
     }
-}
 
-#Preview {
-    RootView()
+    private var sidebar: some View {
+        List(selection: $model.selection) {
+            Section {
+                Label("Needs you", systemImage: "exclamationmark.bubble").tag(SidebarItem.needsYou)
+                Label("Today", systemImage: "sun.max").tag(SidebarItem.today)
+                Label("Scheduled", systemImage: "calendar").tag(SidebarItem.scheduled)
+                Label("Inbox", systemImage: "tray")
+                    .badge(openCount(.inbox))
+                    .tag(SidebarItem.inbox)
+            }
+            ListSidebarSection(groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts)
+        }
+        .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+        .safeAreaInset(edge: .bottom) {
+            VStack(alignment: .leading, spacing: 6) {
+                Menu {
+                    Button("New List…") { showsNewList = true }
+                    Button("New Group…") { showsNewGroup = true }
+                } label: {
+                    Label("Add List", systemImage: "plus.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Add a list or a group of lists")
+                if !model.snapshot.problems.isEmpty {
+                    Button {
+                        showsProblems = true
+                    } label: {
+                        Label(
+                            model.snapshot.problems.count == 1
+                                ? "1 file can't be read" : "\(model.snapshot.problems.count) files can't be read",
+                            systemImage: "exclamationmark.triangle")
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.orange)
+                    .font(.caption)
+                    .help("Show the files Mina could not read")
+                    .popover(isPresented: $showsProblems) { problemList }
+                }
+                if let root = model.dataRoot {
+                    Label(
+                        root.kind == .iCloud ? "iCloud" : root.url.path,
+                        systemImage: root.kind == .iCloud ? "icloud" : "folder"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(root.url.path)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .alert("New List", isPresented: $showsNewList) {
+            TextField("Name", text: $newListTitle)
+            Button("Create") {
+                model.addList(newListTitle)
+                newListTitle = ""
+            }
+            Button("Cancel", role: .cancel) { newListTitle = "" }
+        }
+        .alert("New Group", isPresented: $showsNewGroup) {
+            TextField("Name", text: $newGroupTitle)
+            Button("Create") {
+                model.addGroup(newGroupTitle)
+                newGroupTitle = ""
+            }
+            Button("Cancel", role: .cancel) { newGroupTitle = "" }
+        }
+    }
+
+    private var problemList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Files Mina can't read").font(.headline)
+            Text("They stay untouched. Fix them in an editor; Mina picks up the change.")
+                .font(.callout).foregroundStyle(.secondary)
+            ForEach(model.snapshot.problems.keys.sorted { $0.path < $1.path }, id: \.self) { url in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(url.lastPathComponent).font(.callout.monospaced())
+                    Text(model.snapshot.problems[url] ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 380, alignment: .leading)
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch model.selection {
+        case .inbox:
+            taskList(.inbox, title: "Inbox", empty: "Tasks you capture land here.")
+        case .list(let id):
+            if let list = model.snapshot.list(id) {
+                taskList(.list(id), title: list.title, empty: "Add the first task of \(list.title).")
+            } else {
+                ContentUnavailableView("List not found", systemImage: "questionmark.folder")
+            }
+        case .needsYou:
+            ContentUnavailableView(
+                "Nothing needs you", systemImage: "exclamationmark.bubble",
+                description: Text("Sessions that wait for your answer show up here."))
+        case .today, .scheduled, nil:
+            ContentUnavailableView(
+                "Coming with milestone M2", systemImage: "calendar",
+                description: Text("Today and Scheduled show tasks by their start and due dates."))
+        }
+    }
+
+    private func taskList(_ list: ListRef, title: String, empty: String) -> some View {
+        TaskListView(
+            title: title, tasks: model.snapshot.tasks(in: list), emptyText: empty,
+            onAdd: { model.addTask($0, to: list) }, onToggle: { model.toggle($0) }, onDelete: { model.delete($0) }
+        )
+        .id(list)
+    }
+
+    private func openCount(_ list: ListRef) -> Int {
+        model.snapshot.tasks(in: list).filter { !$0.isDone }.count
+    }
+
+    private var listCounts: [ItemID: Int] {
+        Dictionary(uniqueKeysWithValues: model.snapshot.lists.map { ($0.id, openCount(.list($0.id))) })
+    }
 }

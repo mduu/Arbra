@@ -1,0 +1,59 @@
+import Foundation
+import Testing
+
+@testable import MinaCore
+
+struct DateValueTests {
+    @Test func parsesDayAndMoment() throws {
+        #expect(DateValue("2026-12-18") == .day(year: 2026, month: 12, day: 18))
+        let moment = try #require(DateValue("2026-12-18T14:00:00+01:00"))
+        #expect(moment.hasTime)
+        #expect(moment.text(in: TimeZone(secondsFromGMT: 3600) ?? .current) == "2026-12-18T14:00:00+01:00")
+        #expect(DateValue("tomorrow") == nil)
+        #expect(DateValue("2026-13-01") == nil)
+    }
+}
+
+struct StepTests {
+    @Test func findsTopLevelCheckboxesOnly() {
+        let steps = Step.parse("Intro\n- [ ] a\n  - [ ] nested\n* [X] b\n- not a step\n")
+        #expect(steps.map(\.text) == ["a", "b"])
+        #expect(steps.map(\.isDone) == [false, true])
+        #expect(steps.map(\.line) == [1, 3])
+    }
+
+    @Test func settingChangesOnlyTheMarker() {
+        #expect(Step.setting(true, line: 0, in: "- [ ] a [ ] b\nrest") == "- [x] a [ ] b\nrest")
+        #expect(Step.setting(true, line: 1, in: "- [ ] a\nnot a step") == "- [ ] a\nnot a step")
+    }
+}
+
+struct SlugTests {
+    @Test func makesFileNames() throws {
+        #expect(Slug.make("Clean up feed tracking") == "clean-up-feed-tracking")
+        #expect(Slug.make("Grüße & Straße!") == "grusse-strasse")
+        #expect(Slug.make("!!!") == "untitled")
+        #expect(Slug.make(String(repeating: "word ", count: 30)).count <= 48)
+        let id = try #require(ItemID("7k3m9pqa"))
+        #expect(Slug.fileName(title: "Clean up", id: id) == "clean-up-7k3m9pqa.md")
+    }
+}
+
+struct FractionalIndexTests {
+    @Test func keysSortBetweenTheirNeighbours() {
+        var keys = FractionalIndex.sequence(after: nil, count: 20)
+        #expect(keys == keys.sorted())
+        var generator = SeededGenerator(seed: 7)
+        for _ in 0..<300 {
+            let index = Int.random(in: 0...keys.count, using: &generator)
+            let lower = index > 0 ? keys[index - 1] : nil
+            let upper = index < keys.count ? keys[index] : nil
+            let key = FractionalIndex.between(lower, upper)
+            if let lower { #expect(lower < key) }
+            if let upper { #expect(key < upper) }
+            keys.insert(key, at: index)
+        }
+        #expect(keys == keys.sorted())
+        #expect(Set(keys).count == keys.count)
+    }
+}

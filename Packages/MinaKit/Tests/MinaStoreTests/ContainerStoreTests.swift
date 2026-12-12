@@ -1,0 +1,162 @@
+import Foundation
+import MinaCore
+import Platform
+import Testing
+
+@testable import MinaStore
+
+/// A container in a temporary folder, removed when the test ends.
+final class TemporaryContainer {
+    let root = FileManager.default.temporaryDirectory.appending(
+        path: "mina-store-\(UUID().uuidString)", directoryHint: .isDirectory)
+    lazy var store = ContainerStore(layout: ContainerLayout(root: root))
+
+    func write(_ text: String, to path: String) throws {
+        let url = root.appending(path: path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+
+    func read(_ path: String) throws -> String {
+        String(decoding: try Data(contentsOf: root.appending(path: path)), as: UTF8.self)
+    }
+
+    deinit { try? FileManager.default.removeItem(at: root) }
+}
+
+struct ContainerStoreTests {
+    @Test func preparesANewContainer() async throws {
+        let container = TemporaryContainer()
+        try await container.store.prepare()
+        let settings = try container.read("mina.md")
+        #expect(settings.contains("format: 1"))
+        #expect(settings.contains("theme: terracotta"))
+        #expect(FileManager.default.fileExists(atPath: container.root.appending(path: "inbox").path))
+    }
+
+    @Test func loadsTheSpecExample() async throws {
+        let container = TemporaryContainer()
+        try container.write(
+            """
+            ---
+            id: q4n2c7xe
+            title: Team
+            group: w3b6n8qd
+            order: a1
+            contexts: [k2v8w1rd]
+            ---
+            Work for the team.
+            """, to: "lists/team/_list.md")
+        try container.write(
+            """
+            ---
+            id: 7k3m9pqa
+            title: Clean up feed tracking
+            created: 2026-12-11T09:12:00+01:00
+            start: 2026-12-15
+            due: 2026-12-18
+            remind: [-1d, 2026-12-16T14:00:00+01:00]
+            estimate: 2h
+            flagged: true
+            tags: [cleanup]
+            order: a3
+            contexts: [k2v8w1rd]
+            run: true
+            ---
+            Remove the old feed tracking events. Check first who still reads them.
+
+            - [x] Review the tickets
+            - [ ] Open the pull request
+            """, to: "lists/team/clean-up-feed-tracking-7k3m9pqa.md")
+        try container.write("---\nid: w3b6n8qd\ntitle: Work\norder: a1\n---\n", to: "groups/work-w3b6n8qd.md")
+        let snapshot = try await container.store.load()
+        let list = try #require(snapshot.lists.first)
+        #expect(list.title == "Team")
+        #expect(list.group == ItemID("w3b6n8qd"))
+        #expect(snapshot.groups.map(\.title) == ["Work"])
+        let task = try #require(snapshot.tasks(in: .list(list.id)).first)
+        #expect(task.title == "Clean up feed tracking")
+        #expect(task.due == .day(year: 2026, month: 12, day: 18))
+        #expect(task.flagged && task.run)
+        #expect(task.tags == ["cleanup"])
+        #expect(task.steps.map(\.isDone) == [true, false])
+        #expect(snapshot.problems.isEmpty)
+    }
+
+    @Test func updatingKeepsUnknownKeysAndBody() async throws {
+        let container = TemporaryContainer()
+        let path = "inbox/thing-7k3m9pqa.md"
+        try container.write(
+            "---\nid: 7k3m9pqa\ntitle: Thing\ncreated: 2026-12-11T09:12:00+01:00\nremind: [-1d]\ncustom-key: keep me\n---\n"
+                + "My notes\n- [ ] one\n",
+            to: path)
+        try await container.store.load()
+        let id = try #require(ItemID("7k3m9pqa"))
+        try await container.store.setDone(id, true)
+        let text = try container.read(path)
+        #expect(text.contains("custom-key: keep me"))
+        #expect(text.contains("remind:"))
+        #expect(text.contains("created: 2026-12-11T09:12:00+01:00"))
+        #expect(text.contains("done: "))
+        #expect(text.hasSuffix("---\nMy notes\n- [ ] one\n"))
+        let reloaded = try await container.store.load()
+        #expect(reloaded.task(id)?.isDone == true)
+    }
+
+    @Test func addsTasksInOrderAndReadsThemBack() async throws {
+        let container = TemporaryContainer()
+        try await container.store.prepare()
+        try await container.store.load()
+        let first = try await container.store.addTask(title: "First thing", to: .inbox)
+        let second = try await container.store.addTask(title: "Zweite Sache: Ölwechsel!", to: .inbox)
+        #expect((first.order ?? "") < (second.order ?? ""))
+        let snapshot = try await container.store.load()
+        #expect(snapshot.tasks(in: .inbox).map(\.title) == ["First thing", "Zweite Sache: Ölwechsel!"])
+        let file = try #require(snapshot.taskFiles[second.id])
+        #expect(file.lastPathComponent == "zweite-sache-olwechsel-\(second.id.rawValue).md")
+    }
+
+    @Test func listsGroupsMoveAndDelete() async throws {
+        let container = TemporaryContainer()
+        try await container.store.prepare()
+        try await container.store.load()
+        let group = try await container.store.addGroup(title: "Work")
+        let list = try await container.store.addList(title: "Team", group: group.id)
+        let task = try await container.store.addTask(title: "Move me", to: .inbox)
+        try await container.store.move(task.id, to: .list(list.id))
+        var snapshot = try await container.store.load()
+        #expect(snapshot.lists(in: group.id).map(\.title) == ["Team"])
+        #expect(snapshot.tasks(in: .inbox).isEmpty)
+        #expect(snapshot.tasks(in: .list(list.id)).map(\.title) == ["Move me"])
+        try await container.store.delete(task.id)
+        snapshot = try await container.store.load()
+        #expect(snapshot.allTasks.isEmpty)
+    }
+
+    @Test func togglesOnlyTheStepLine() async throws {
+        let container = TemporaryContainer()
+        let path = "inbox/steps-7k3m9pqa.md"
+        try container.write("---\nid: 7k3m9pqa\ntitle: Steps\n---\nIntro\n- [ ] a\n  - [ ] nested\n- [x] b\n", to: path)
+        try await container.store.load()
+        let id = try #require(ItemID("7k3m9pqa"))
+        try await container.store.setStep(id, line: 1, done: true)
+        #expect(try container.read(path).hasSuffix("---\nIntro\n- [x] a\n  - [ ] nested\n- [x] b\n"))
+    }
+
+    @Test func reportsBrokenFilesInsteadOfDroppingThemSilently() async throws {
+        let container = TemporaryContainer()
+        try container.write("---\ntitle: no id\n---\n", to: "inbox/broken.md")
+        try container.write("---\nid: 7k3m9pqa\n: : bad yaml [\n---\n", to: "inbox/bad.md")
+        let snapshot = try await container.store.load()
+        #expect(snapshot.problems.count == 2)
+        #expect(snapshot.allTasks.isEmpty)
+    }
+
+    @Test func writesHostFile() async throws {
+        let container = TemporaryContainer()
+        try await container.store.writeHost(id: "h7pc3m2a", name: "Test Mac", agents: ["claude-code 2.1"])
+        let text = try container.read("hosts/h7pc3m2a/host.md")
+        #expect(text.contains("name: Test Mac"))
+        #expect(text.contains("last-seen: "))
+    }
+}

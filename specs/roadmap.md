@@ -8,7 +8,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 |---|---|---|
 | C | Concept: project idea, UX and themes, session host, architecture, file formats | ✅ |
 | M0 | Project skeleton: Xcode project, `MinaKit` with slices, lint, CI, scripts, iCloud container entitlement verified for a Developer ID build | ✅ |
-| M1 | Walking skeleton: Mac and iOS app read and write lists in the iCloud container; a Mac picks up a task marked to run and writes its status | ⏳ |
+| M1 | Walking skeleton: Mac and iOS app read and write lists in the iCloud container; a Mac picks up a task marked to run and writes its status | 🚧 Mac: done; iOS app moved to M8, pickup to M6 |
 | M2 | Tasks: sidebar, lists and groups, smart views (*Today*, *Scheduled*, *Inbox*), task detail with start, due, reminders, estimate and recurrence, quick capture, ⌘K | ⏳ |
 | M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | ⏳ |
 | M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ⏳ |
@@ -23,7 +23,12 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 
 Decisions made while building without the product owner present. Revisit when convenient.
 
-- (none yet)
+- **M1 scope:** the iOS app's reading and writing moves to M8 (it shares `MinaStore`), and picking up tasks marked to run moves to M6 (it needs contexts and hosts). M1 delivers the Mac side: data root, store, index, file watching, host file, lists and tasks in the UI.
+- **`MarkdownDocument` is not `Sendable`:** Yams' `Node` is not; documents stay inside the `ContainerStore` actor, the `Snapshot` it hands out is `Sendable`.
+- **Text values are quoted when needed** (`'true'`, `'09:00'`, `"Idea: …"`), dates are written plain (`2026-12-18`), so other tools read them as dates.
+- **Unreadable files** show in the sidebar ("1 file can't be read") with the reason; Mina never rewrites them.
+- **Moving a task** to another list moves its file to that folder under the same name (the name is still never changed).
+- **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)
 
