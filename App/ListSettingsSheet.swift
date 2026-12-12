@@ -94,8 +94,8 @@ struct ListSettingsSheet: View {
                 EffectiveContextsView(
                     entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
                     hostConflict: hostLine.conflict,
-                    onAdd: { model.setContexts(AppModel.adding($0, to: list.contexts), of: list) },
-                    onRemove: { model.setContexts(AppModel.removing($0, from: list.contexts), of: list) })
+                    onAdd: { model.setContexts(list.contexts.adding($0), of: list) },
+                    onRemove: { model.setContexts(list.contexts.removing($0), of: list) })
                 Text("Tasks of this list inherit these contexts.").font(.caption).foregroundStyle(.secondary)
             }
         case .group(let id):

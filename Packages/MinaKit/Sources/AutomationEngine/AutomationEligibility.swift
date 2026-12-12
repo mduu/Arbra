@@ -35,10 +35,9 @@ public enum AutomationEligibility {
     public static func verdict(forTask task: TaskItem, snapshot: Snapshot, hostID: String) -> Verdict {
         let contexts = Dictionary(snapshot.contexts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let effective = snapshot.effectiveContexts(of: task)
-        let host = ContextResolver.host(of: effective, contexts: contexts).host
-        guard host == hostID else { return .otherHost(host) }
-        let allowed = effective.contains { contexts[$0.id]?.host == hostID && contexts[$0.id]?.run.allowed == true }
-        return allowed ? .allowed : .runNotAllowed
+        let run = ContextResolver.runHost(of: effective, contexts: contexts)
+        guard let run, run.host == hostID else { return .otherHost(run?.host) }
+        return run.allowed ? .allowed : .runNotAllowed
     }
 
     /// The automations this host may run.

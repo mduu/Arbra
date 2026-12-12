@@ -82,28 +82,6 @@ extension AppModel {
         return (result.host.map { hostNames[$0] ?? $0 }, result.conflict.map { hostNames[$0] ?? $0 })
     }
 
-    /// Adds a context at a level: undoes a removal there, else adds it.
-    static func adding(_ id: ItemID, to choice: ContextChoice) -> ContextChoice {
-        var choice = choice
-        if choice.removed.contains(id) {
-            choice.removed.removeAll { $0 == id }
-        } else if !choice.added.contains(id) {
-            choice.added.append(id)
-        }
-        return choice
-    }
-
-    /// Removes a context at a level: drops its own addition, else records the removal of an inherited one.
-    static func removing(_ id: ItemID, from choice: ContextChoice) -> ContextChoice {
-        var choice = choice
-        if choice.added.contains(id) {
-            choice.added.removeAll { $0 == id }
-        } else if !choice.removed.contains(id) {
-            choice.removed.append(id)
-        }
-        return choice
-    }
-
     func setContexts(_ choice: ContextChoice, of task: TaskItem) {
         var updated = task
         updated.contexts = choice

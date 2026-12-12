@@ -98,3 +98,40 @@ struct PickupRulesTests {
         #expect(!PickupRules.shouldPickUp(task: unmarked, hostID: "h1", host: "h1", runAllowed: true, claimed: false))
     }
 }
+
+struct RunHostTests {
+    private func context(host: String?, allowed: Bool) -> ContextItem {
+        var item = ContextItem(id: .random(), name: "C")
+        item.host = host
+        item.run.allowed = allowed
+        return item
+    }
+
+    @Test func noHostWithoutAContextNamingOne() {
+        let item = context(host: nil, allowed: true)
+        let effective = [ContextResolver.Effective(id: item.id, origin: .list)]
+        #expect(ContextResolver.runHost(of: effective, contexts: [item.id: item]) == nil)
+    }
+
+    @Test func allowedOnlyWhenAContextOfThatHostAllowsRunning() throws {
+        let naming = context(host: "mac", allowed: false)
+        let effective = [ContextResolver.Effective(id: naming.id, origin: .list)]
+        let blocked = try #require(ContextResolver.runHost(of: effective, contexts: [naming.id: naming]))
+        #expect(blocked.host == "mac" && !blocked.allowed)
+
+        let allowing = context(host: "mac", allowed: true)
+        let both = effective + [ContextResolver.Effective(id: allowing.id, origin: .task)]
+        let run = try #require(
+            ContextResolver.runHost(of: both, contexts: [naming.id: naming, allowing.id: allowing]))
+        #expect(run.host == "mac" && run.allowed)
+    }
+
+    @Test func addingUndoesARemovalAndRemovingRecordsOne() {
+        let id = ItemID.random()
+        let removed = ContextChoice().removing(id)
+        #expect(removed.removed == [id])
+        #expect(removed.adding(id).isEmpty)
+        #expect(ContextChoice().adding(id).added == [id])
+        #expect(ContextChoice().adding(id).removing(id).isEmpty)
+    }
+}

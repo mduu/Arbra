@@ -14,12 +14,15 @@ public struct TaskDetailView<ContextSection: View>: View {
     let contextSection: ContextSection
     /// What the task inherits for Remote Control (nil hides the setting).
     var remoteControlInherited: InheritedValue<Bool>?
+    /// Which Mac picks the task up when it is marked to run (nil hides the line).
+    var runTarget: RunTarget?
 
     @State private var title = ""
     @State private var notes = ""
     @State private var estimateText = ""
     @State private var tagsText = ""
     @FocusState private var focusedField: DetailField?
+    @Environment(\.minaPalette) private var palette
 
     private enum DetailField: Hashable {
         case estimate, tags
@@ -104,6 +107,14 @@ public struct TaskDetailView<ContextSection: View>: View {
                     .help(
                         "The host named by the task's context starts a session for it by itself, if that context allows running"
                     )
+                if task.run, let runTarget {
+                    Label(
+                        runTarget.message,
+                        systemImage: runTarget.isReady ? "desktopcomputer" : "exclamationmark.triangle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(runTarget.isReady ? palette.text2 : palette.warning)
+                }
                 if let remoteControlInherited {
                     InheritedBoolPicker(
                         "Remote Control", value: task.remoteControl, inherited: remoteControlInherited,
@@ -327,6 +338,13 @@ extension TaskDetailView {
     public func remoteControl(inherited: InheritedValue<Bool>) -> Self {
         var view = self
         view.remoteControlInherited = inherited
+        return view
+    }
+
+    /// Shows which Mac starts the task when it is marked to run.
+    public func runTarget(_ target: RunTarget) -> Self {
+        var view = self
+        view.runTarget = target
         return view
     }
 }

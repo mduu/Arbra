@@ -41,7 +41,7 @@ let package = Package(
             name: "MinaMobileKit",
             targets: [
                 "MinaCore", "Platform", "DesignSystem", "MinaStore", "FeatureTasks", "FeatureLists", "FeatureKnowledge",
-                "FeaturePlanning", "FeatureAutomations",
+                "FeaturePlanning", "FeatureAutomations", "FeatureContext",
             ]),
     ],
     dependencies: [

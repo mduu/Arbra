@@ -63,6 +63,10 @@ public struct Snapshot: Sendable, Equatable {
 
     public func context(_ id: ItemID) -> ContextItem? { contexts.first { $0.id == id } }
 
+    public var contextsByID: [ItemID: ContextItem] {
+        Dictionary(contexts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     public func topic(_ id: ItemID) -> KnowledgeTopic? { topics.first { $0.id == id } }
 
     public func group(_ id: ItemID) -> ListGroup? { groups.first { $0.id == id } }

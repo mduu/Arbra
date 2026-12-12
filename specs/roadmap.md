@@ -85,5 +85,6 @@ Decisions made while building without the product owner present. Revisit when co
 - **iOS target and helper build phases:** added by the agent in `project.pbxproj` (checked with a build), not by hand in Xcode.
 - **Claude's trust dialog:** Mina marks its own worktrees as trusted in Claude Code's configuration (`~/.claude.json`): only those paths, only that key, written atomically with a backup.
 - **Remote Control:** can be set on every level with fallback — Settings (default off) → group → list → task — and overridden when starting a session.
+- **Contexts on the iPhone:** the iOS task detail shows the task's effective contexts, adds and removes its own, and under *Run on its host* says which Mac starts it, or what is missing (no host, running not allowed). Hosts and running stay set on the Mac, in the context.
 
 - **Self-update:** ported from Sylvra (`FeatureUpdates`): GitHub releases of `mduu/mina` (`Mina-<version>.dmg`), checked at launch and then once a day (Settings can turn it off), installed in place only from an Applications folder after `codesign`/`spctl` and team checks. The card floats at the window's top trailing corner; after *Later* a line at the bottom of the sidebar brings it back.

@@ -152,11 +152,15 @@ extension RootView {
                 EffectiveContextsView(
                     entries: model.entries(effective), available: model.contextChoices, host: hostLine.host,
                     hostConflict: hostLine.conflict,
-                    onAdd: { model.setContexts(AppModel.adding($0, to: task.contexts), of: task) },
-                    onRemove: { model.setContexts(AppModel.removing($0, from: task.contexts), of: task) })
+                    onAdd: { model.setContexts(task.contexts.adding($0), of: task) },
+                    onRemove: { model.setContexts(task.contexts.removing($0), of: task) })
             }
         )
         .remoteControl(inherited: model.inheritedRemoteControl(of: task))
+        .runTarget(
+            RunTarget(
+                effective: effective, contexts: model.snapshot.contextsByID, hostNames: model.hostNames)
+        )
         .scrollContentBackground(.hidden)
         .background(palette.elevated)
         .id(task.id)

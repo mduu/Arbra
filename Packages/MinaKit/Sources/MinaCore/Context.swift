@@ -101,6 +101,28 @@ public struct ContextChoice: Hashable, Sendable {
     }
 
     public var isEmpty: Bool { added.isEmpty && removed.isEmpty }
+
+    /// Adds a context at this level: undoes a removal here, else adds it.
+    public func adding(_ id: ItemID) -> ContextChoice {
+        var choice = self
+        if choice.removed.contains(id) {
+            choice.removed.removeAll { $0 == id }
+        } else if !choice.added.contains(id) {
+            choice.added.append(id)
+        }
+        return choice
+    }
+
+    /// Removes a context at this level: drops its own addition, else records the removal of an inherited one.
+    public func removing(_ id: ItemID) -> ContextChoice {
+        var choice = self
+        if choice.added.contains(id) {
+            choice.added.removeAll { $0 == id }
+        } else if !choice.removed.contains(id) {
+            choice.removed.append(id)
+        }
+        return choice
+    }
 }
 
 /// Resolves the effective contexts of a task through settings → group → list → task.
@@ -141,5 +163,15 @@ public enum ContextResolver {
             if hosts.count > 1 { return (nil, hosts.sorted()) }
         }
         return (nil, [])
+    }
+
+    /// The host that picks up a task marked to run (product rule 4): the effective host, `allowed` when one of the
+    /// contexts naming it allows running. Nil when no context names a host or contexts disagree.
+    public static func runHost(of effective: [Effective], contexts: [ItemID: ContextItem]) -> (
+        host: String, allowed: Bool
+    )? {
+        guard let host = host(of: effective, contexts: contexts).host else { return nil }
+        let allowed = effective.contains { contexts[$0.id]?.host == host && contexts[$0.id]?.run.allowed == true }
+        return (host, allowed)
     }
 }

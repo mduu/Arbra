@@ -1,4 +1,5 @@
 import DesignSystem
+import FeatureContext
 import FeatureKnowledge
 import FeatureTasks
 import MinaCore
@@ -30,8 +31,17 @@ struct MobileDestination: View {
                     task: task, lists: model.listChoices, currentList: model.snapshot.listRef(of: id),
                     onChange: { model.update($0) },
                     onMove: { model.move(task, to: $0) },
-                    onDelete: { confirmsDelete = true }
+                    onDelete: { confirmsDelete = true },
+                    contextSection: {
+                        let hostLine = model.hostLine(of: task)
+                        EffectiveContextsView(
+                            entries: model.contextEntries(of: task), available: model.contextChoices,
+                            host: hostLine.host, hostConflict: hostLine.conflict,
+                            onAdd: { model.setContexts(task.contexts.adding($0), of: task) },
+                            onRemove: { model.setContexts(task.contexts.removing($0), of: task) })
+                    }
                 )
+                .runTarget(model.runTarget(of: task))
                 .minaPage()
                 .navigationTitle(task.title)
                 .navigationBarTitleDisplayMode(.inline)
