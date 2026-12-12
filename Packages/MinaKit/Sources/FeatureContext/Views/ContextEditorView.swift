@@ -61,10 +61,8 @@ public struct ContextEditorView: View {
             knowledgeSection
             documentsSection
             Section("Notes") {
-                TextEditor(text: $notes)
-                    .font(.body)
+                MarkdownEditor(text: $notes)
                     .frame(minHeight: 100)
-                    .scrollContentBackground(.hidden)
                     .onChange(of: notes) { _, value in
                         if value != context.body { change { $0.body = value } }
                     }

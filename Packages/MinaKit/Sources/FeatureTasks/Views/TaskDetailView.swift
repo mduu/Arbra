@@ -1,3 +1,4 @@
+import DesignSystem
 import MinaCore
 import SwiftUI
 
@@ -69,15 +70,14 @@ public struct TaskDetailView<ContextSection: View>: View {
             }
 
             Section("Notes") {
-                TextEditor(text: $notes)
-                    .font(.body)
+                MarkdownEditor(text: $notes)
                     .frame(minHeight: 120)
-                    .scrollContentBackground(.hidden)
                     .onChange(of: notes) { _, value in
                         if value != task.body { change { $0.body = value } }
                     }
-                Text(verbatim: "Markdown. Lines like “- [ ] step” are steps.").font(.caption).foregroundStyle(
-                    .secondary)
+                Text(verbatim: "Markdown. Lines like “- [ ] step” are steps; click the box to tick one.").font(.caption)
+                    .foregroundStyle(
+                        .secondary)
             }
 
             Section("When") {

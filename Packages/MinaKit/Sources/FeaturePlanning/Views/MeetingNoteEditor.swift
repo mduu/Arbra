@@ -35,9 +35,7 @@ public struct MeetingNoteEditor: View {
                             ? "Keep this as the minutes of the meeting; open points move to the next one"
                             : "Keep this as the minutes of the meeting")
             }
-            TextEditor(text: $text)
-                .font(.body)
-                .scrollContentBackground(.hidden)
+            MarkdownEditor(text: $text)
                 .padding(6)
                 .background(palette.elevated, in: .rect(cornerRadius: 8))
                 .onChange(of: text) { _, value in

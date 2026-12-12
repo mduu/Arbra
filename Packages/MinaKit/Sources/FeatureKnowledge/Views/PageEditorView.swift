@@ -47,10 +47,8 @@ public struct PageEditorView: View {
                     .help("Pages of the same topic a session should read along with this one")
             }
             Section {
-                TextEditor(text: $bodyText)
-                    .font(.body)
+                MarkdownEditor(text: $bodyText)
                     .frame(minHeight: 220)
-                    .scrollContentBackground(.hidden)
                     .onChange(of: bodyText) { _, value in
                         if value != page.body { change { $0.body = value } }
                     }
