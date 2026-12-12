@@ -29,6 +29,9 @@ enum TaskCodec {
             contexts: ContextChoice(
                 added: document.strings("contexts").compactMap(ItemID.init),
                 removed: document.strings("contexts-removed").compactMap(ItemID.init)),
+            source: document.frontmatter["source"]?.mapping.flatMap { mapping in
+                mapping["key"]?.string.map { TaskSource(key: $0, url: mapping["url"]?.string) }
+            },
             body: document.body)
     }
 
@@ -66,6 +69,11 @@ enum TaskCodec {
         }
         document.set("contexts", strings: task.contexts.added.map(\.rawValue))
         document.set("contexts-removed", strings: task.contexts.removed.map(\.rawValue))
+        if let source = task.source, document.frontmatter["source"]?.mapping?["key"]?.string != source.key {
+            var pairs: [(Node, Node)] = [(Node("key"), Node.scalar(source.key.represented()))]
+            if let url = source.url { pairs.append((Node("url"), Node.scalar(url.represented()))) }
+            document.frontmatter["source"] = .mapping(Node.Mapping(pairs))
+        }
         if decodeMeeting(document.frontmatter["meeting"]) != task.meeting {
             document.frontmatter["meeting"] = task.meeting.map(encodeMeeting)
         }

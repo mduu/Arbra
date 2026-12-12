@@ -13,7 +13,7 @@ Status: ✅ done · 🚧 in progress · ⏳ open
 | M2b | Planning: notifications (reminders, start, due heads-up, actions), my calendars and their groups, meetings in *Today* (columns) and *Scheduled*, planned versus free time, meeting notes and minutes with the floating window and the menu bar | 🚧 notifications, calendars, Today with meetings, meeting notes done; meetings in Scheduled follow |
 | M3 | Contexts and knowledge: named contexts, references (repositories, topics, notes, documents, host), topics and pages, index | ✅ |
 | M4 | Sessions: worktrees, terminal, hooks and `SessionObserver`, *Needs you*, menu bar list, resume, continue in an external terminal, Claude usage rings | ✅ (Remote Control, detachable terminal and trust handling follow) |
-| M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ⏳ |
+| M5 | Agent access: MCP server (shared, scoped), `mina` CLI, knowledge proposals, `ask_user` | ✅ |
 | M6 | Hosts: host files, pickup rules, *Hosts* view | ⏳ |
 | M7 | Automations: background helper, schedule trigger, runs, results for review, continue as session, AI briefing template | ⏳ |
 | M8 | iOS app: capture and edit tasks, lists and knowledge, status of runs, theme | ⏳ |
@@ -45,6 +45,9 @@ Decisions made while building without the product owner present. Revisit when co
 - **Terminal from Sylvra:** SwiftTerm view, Nerd Font preference, keyboard behaviour, and Sylvra's ANSI palette tuned for every theme's terminal background (contrast-tested); external terminal hand-over via `claude --resume`.
 - **Usage rings** from Sylvra sit at the bottom of the sidebar; quitting with running sessions asks first.
 - **Check helpers:** `--start-session=<task id>`, `MINA_CLAUDE_PATH` (a stand-in for claude) and `MINA_CLAUDE_ARGS` (for example `--model haiku`); screenshots bring Mina to the front, since macOS stops redrawing occluded windows.
+- **MCP over loopback HTTP with the official SDK (0.12):** its HTTP transports take requests but do not listen, so Mina runs a small HTTP/1.1 server (NWListener, 127.0.0.1) and gives each session token its own SDK server and stateless transport (request ids of sessions never mix). JSON responses only, no SSE; requests without a valid token get 401.
+- **Sessions get Mina's server through `--mcp-config`** (a 0600 temp file with the token). They still see the user's other MCP servers: limiting them to the context's `run.mcp` needs those servers' configurations and comes with the hosts work.
+- **Agent content shows above the terminal** ("From Claude", AI accent): accept proposed steps (they move into the task's body) or the estimate, read and dismiss notes, open the linked pull request. Knowledge proposals are stored in `hosts/<id>/proposals/`; their review screen follows.
 - **Launch arguments** for screenshots and checks: `--data-root=<folder>`, `--select=<entry or list id>`; `scripts/demo-container.sh` writes a demo container.
 
 ## Decisions by the product owner (2026-12-12)

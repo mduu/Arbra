@@ -41,17 +41,24 @@ let package = Package(
         // Yams (MIT): YAML frontmatter of the Markdown files (specs/file_formats.md §1).
         .package(url: "https://github.com/jpsim/Yams", from: "6.0.0"),
         .package(url: "https://github.com/migueldeicaza/SwiftTerm", exact: "1.99.4"),
+        // MCP Swift SDK (Apache-2.0): the MCP server of the app, the helper and `mina mcp` (specs/architecture.md §6).
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk", from: "0.12.1"),
     ],
     targets: [
         .target(name: "MinaCore"),
         .target(name: "Platform", dependencies: ["MinaCore"]),
         .target(name: "DesignSystem", dependencies: ["MinaCore"]),
         .target(name: "MinaStore", dependencies: ["MinaCore", "Platform", .product(name: "Yams", package: "Yams")]),
-        .target(name: "AgentAccess", dependencies: ["MinaCore", "MinaStore"]),
+        .target(
+            name: "AgentAccess", dependencies: ["MinaCore", "MinaStore", .product(name: "MCP", package: "swift-sdk")]),
     ]
         + featureSlices.map { .target(name: $0, dependencies: sharedKernel + (sliceDependencies[$0] ?? [])) }
         + [
-            .executableTarget(name: "MinaCLI", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),
+            .executableTarget(
+                name: "MinaCLI",
+                dependencies: [
+                    "MinaCore", "Platform", "MinaStore", "AgentAccess", .product(name: "MCP", package: "swift-sdk"),
+                ]),
             .executableTarget(name: "MinaHelper", dependencies: ["MinaCore", "MinaStore", "AgentAccess"]),
         ]
         + allModules.map { .testTarget(name: "\($0)Tests", dependencies: [.target(name: $0)]) }

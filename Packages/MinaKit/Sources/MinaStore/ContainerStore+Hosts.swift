@@ -9,6 +9,10 @@ public struct HostStatus: Hashable, Sendable {
     public var updated: Date
     public var session: String?
     public var question: String?
+    /// What agents added (the body): proposed steps and notes, shown with the AI accent.
+    public var body: String = ""
+    public var pullRequest: String?
+    public var proposedEstimate: String?
 
     public init(
         taskID: ItemID, hostID: String, state: SessionState, updated: Date, session: String? = nil,
@@ -51,10 +55,13 @@ extension ContainerStore {
                 guard let document = read(file, into: &next), let taskID = document.string("task").flatMap(ItemID.init),
                     let state = document.string("state").flatMap(SessionState.init(rawValue:))
                 else { continue }
-                let status = HostStatus(
+                var status = HostStatus(
                     taskID: taskID, hostID: hostID, state: state,
                     updated: document.string("updated").flatMap(DateValue.init)?.date() ?? .distantPast,
                     session: document.string("session"), question: document.string("question"))
+                status.body = document.body
+                status.pullRequest = document.string("pull-request")
+                status.proposedEstimate = document.string("proposed-estimate")
                 if let existing = next.statuses[taskID], existing.updated > status.updated { continue }
                 next.statuses[taskID] = status
             }

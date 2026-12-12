@@ -1,3 +1,4 @@
+import AgentAccess
 import AppKit
 import FeatureActivity
 import FeatureSessions
@@ -29,9 +30,10 @@ extension AppModel {
                     directory = folder
                     worktree = folder
                 }
+                let mcp = await mcpArguments(for: task.id)
                 let request = SessionHub.Request(
                     taskID: task.id, directory: directory, worktree: worktree, prompt: prompt, claude: claude,
-                    extraArguments: Self.extraClaudeArguments)
+                    extraArguments: mcp + Self.extraClaudeArguments)
                 launch(try sessions.begin(request))
             } catch {
                 errorMessage = "The session could not start: \(error)"
@@ -128,7 +130,7 @@ extension AppModel {
         if record.state == .limited { Task { await usage.refresh() } }
     }
 
-    private func notify(title: String, body: String, taskID: ItemID?) {
+    func notify(title: String, body: String, taskID: ItemID?) {
         guard !NSApp.isActive else { return }
         let content = UNMutableNotificationContent()
         content.title = title
@@ -137,5 +139,62 @@ extension AppModel {
         if let taskID { content.userInfo = ["taskID": taskID.rawValue] }
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: "session-\(UUID())", content: content, trigger: nil))
+    }
+
+    // MARK: Agent proposals
+
+    func acceptProposedSteps(_ status: HostStatus) {
+        perform { try await $0.acceptProposedSteps(hostID: status.hostID, taskID: status.taskID) }
+        Task { await reload() }
+    }
+
+    func acceptProposedEstimate(_ status: HostStatus) {
+        perform { try await $0.acceptProposedEstimate(hostID: status.hostID, taskID: status.taskID) }
+        Task { await reload() }
+    }
+
+    func dismissAgentNotes(_ status: HostStatus) {
+        perform { try await $0.dismissStatusSection("Notes", hostID: status.hostID, taskID: status.taskID) }
+        Task { await reload() }
+    }
+
+    // MARK: Agent access
+
+    /// Starts the one MCP server of the app (specs/architecture.md §6): loopback HTTP, a token per session.
+    func startAgentAccess(store: ContainerStore) async {
+        let table = CommandTable(
+            store: store,
+            onAsk: { [weak self] taskID, question in
+                await MainActor.run { self?.agentAsked(taskID: taskID, question: question) }
+            },
+            meetings: { [weak self] start, end in
+                await MainActor.run { self?.events.filter { $0.start >= start && $0.start < end } ?? [] }
+            })
+        let host = MCPServerHost(table: table)
+        do {
+            mcpURL = try await host.start()
+            mcpHost = host
+        } catch {
+            errorMessage = "Mina's MCP server did not start: \(error)"
+        }
+    }
+
+    /// `--mcp-config` for a session: Mina's server with a token scoped to the task.
+    private func mcpArguments(for taskID: ItemID) async -> [String] {
+        guard let mcpHost, let mcpURL, let host else { return [] }
+        let token = await mcpHost.register(scope: CommandScope(taskID: taskID, hostID: host.id))
+        let file = FileManager.default.temporaryDirectory.appending(path: "mina-mcp-\(UUID().uuidString).json")
+        do {
+            try Data(MCPServerHost.claudeMCPConfig(url: mcpURL, token: token).utf8).write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        } catch {
+            return []
+        }
+        return ["--mcp-config", file.path]
+    }
+
+    private func agentAsked(taskID: ItemID, question: String) {
+        notify(title: snapshot.task(taskID)?.title ?? "Question", body: question, taskID: taskID)
+        Task { await reload() }
     }
 }

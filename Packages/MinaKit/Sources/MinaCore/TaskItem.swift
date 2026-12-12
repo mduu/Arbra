@@ -24,6 +24,8 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
     public var meeting: MeetingLink?
     /// Contexts added to and removed from the list's.
     public var contexts: ContextChoice
+    /// Where the task came from, if from outside (`source.key` is unique, `source.url` opens it).
+    public var source: TaskSource?
     /// The Markdown body: notes and steps.
     public var body: String
 
@@ -31,7 +33,8 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
         id: ItemID = .random(), title: String, created: Date = Date(), start: DateValue? = nil, due: DateValue? = nil,
         flagged: Bool = false, tags: [String] = [], order: String? = nil, run: Bool = false, done: Date? = nil,
         reminders: [Reminder] = [], estimate: Effort? = nil, repeatRule: RepeatRule? = nil, lastDone: Date? = nil,
-        meeting: MeetingLink? = nil, contexts: ContextChoice = ContextChoice(), body: String = ""
+        meeting: MeetingLink? = nil, contexts: ContextChoice = ContextChoice(), source: TaskSource? = nil,
+        body: String = ""
     ) {
         self.id = id
         self.title = title
@@ -49,6 +52,7 @@ public struct TaskItem: Identifiable, Hashable, Sendable {
         self.lastDone = lastDone
         self.meeting = meeting
         self.contexts = contexts
+        self.source = source
         self.body = body
     }
 
@@ -150,5 +154,16 @@ public struct Step: Hashable, Sendable {
             }
         }
         return nil
+    }
+}
+
+/// The outside item a task came from (`specs/file_formats.md` §4): a Teams message, an alert…
+public struct TaskSource: Hashable, Sendable {
+    public var key: String
+    public var url: String?
+
+    public init(key: String, url: String? = nil) {
+        self.key = key
+        self.url = url
     }
 }

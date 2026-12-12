@@ -12,6 +12,9 @@ struct SessionPane: View {
     var body: some View {
         let record = model.sessions.latest(of: task.id)
         VStack(spacing: 0) {
+            if let status = model.snapshot.statuses[task.id] {
+                AgentProposalsBar(model: model, status: status)
+            }
             HStack(spacing: 10) {
                 Image(systemName: "terminal")
                     .symbolEffect(.variableColor.iterative, options: .repeating, isActive: record?.state == .running)

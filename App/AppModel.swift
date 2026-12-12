@@ -1,3 +1,4 @@
+import AgentAccess
 import DesignSystem
 import FeatureActivity
 import FeatureKnowledge
@@ -44,6 +45,8 @@ final class AppModel {
     @ObservationIgnored let sessions = SessionHub()
     @ObservationIgnored let terminals = TerminalViewStore()
     @ObservationIgnored let usage = ClaudeUsageModel()
+    @ObservationIgnored var mcpHost: MCPServerHost?
+    @ObservationIgnored var mcpURL: URL?
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "app")
 
@@ -73,6 +76,7 @@ final class AppModel {
             report(error)
         }
         sessions.onChange = { [weak self] record, previous in self?.sessionChanged(record, previous: previous) }
+        await startAgentAccess(store: store)
         sessions.readLogs()
         usage.probe = { try await ClaudeUsageProbe().probe() }
         applySelectArgument()

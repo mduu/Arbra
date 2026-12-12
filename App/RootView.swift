@@ -64,6 +64,7 @@ struct RootView: View {
         .background(palette.sidebar)
         .foregroundStyle(palette.sbText)
         .tint(palette.sbDot1)
+        .listItemTint(.fixed(palette.sbDot1))
         .navigationSplitViewColumnWidth(min: 200, ideal: 240)
         .safeAreaInset(edge: .bottom) { sidebarFooter }
         .alert("New List", isPresented: $showsNewList) {
