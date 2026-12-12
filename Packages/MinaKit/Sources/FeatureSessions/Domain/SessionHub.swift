@@ -38,6 +38,12 @@ public final class SessionHub {
             if record.state.isActive { record.state = .idle }
             return record
         }
+        // Their logs are history: the registry holds the state they led to. Reading them again would move a session
+        // without a process back to running or needs-you.
+        for record in sessions {
+            let size = (try? FileManager.default.attributesOfItem(atPath: log(for: record.id).path)[.size]) as? NSNumber
+            readOffsets[record.id] = size?.uint64Value ?? 0
+        }
         watcher = DirectoryWatcher(url: logs) { [weak self] _ in
             Task { @MainActor in self?.readLogs() }
         }
@@ -95,7 +101,8 @@ public final class SessionHub {
         } else if !request.prompt.isEmpty {
             arguments.append(request.prompt)
         }
-        var environment = ProcessInfo.processInfo.environment
+        // Only the additions: the terminal starts from a cleaned environment (no inherited CLAUDECODE, TMUX, TERM).
+        var environment: [String: String] = [:]
         environment["MINA_SESSION_ID"] = record.id.uuidString
         environment["MINA_TASK_ID"] = request.taskID.rawValue
         sessions.append(record)

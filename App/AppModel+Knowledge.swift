@@ -52,7 +52,7 @@ extension AppModel {
         return (url.path as NSString).abbreviatingWithTildeInPath
     }
 
-    /// The hosts a context can name: this Mac for now (others follow with M6).
+    /// The hosts a context can name: every Mac with a host file, this one first if it has none yet.
     var hostChoices: [HostChoice] {
         var choices = snapshot.hosts.map { HostChoice(id: $0.id, name: $0.name) }
         if let host, !choices.contains(where: { $0.id == host.id }) {
@@ -62,7 +62,7 @@ extension AppModel {
     }
 
     var hostNames: [String: String] {
-        Dictionary(uniqueKeysWithValues: hostChoices.map { ($0.id, $0.name) })
+        Dictionary(hostChoices.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
     }
 
     var contextChoices: [(id: ItemID, name: String)] {
@@ -76,7 +76,7 @@ extension AppModel {
     }
 
     func hostLine(_ effective: [ContextResolver.Effective]) -> (host: String?, conflict: [String]) {
-        let contexts = Dictionary(uniqueKeysWithValues: snapshot.contexts.map { ($0.id, $0) })
+        let contexts = Dictionary(snapshot.contexts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let result = ContextResolver.host(of: effective, contexts: contexts)
         return (result.host.map { hostNames[$0] ?? $0 }, result.conflict.map { hostNames[$0] ?? $0 })
     }
@@ -111,6 +111,24 @@ extension AppModel {
 
     func update(_ list: TaskList) {
         perform { try await $0.update(list) }
+    }
+
+    /// Deletes a list; its tasks move to `target` first, or go with it (`nil`).
+    func deleteList(_ list: TaskList, movingTasksTo target: ListRef?) {
+        if selection == .list(list.id) { selection = .inbox }
+        perform { try await $0.deleteList(list.id, movingTasksTo: target) }
+    }
+
+    /// Deletes a group; its lists stay, without a group.
+    func deleteGroup(_ group: ListGroup) {
+        perform { try await $0.deleteGroup(group.id) }
+    }
+
+    /// Moves a list into a group, or out of every group with `nil`.
+    func move(_ list: TaskList, to group: ItemID?) {
+        var moved = list
+        moved.group = group
+        update(moved)
     }
 
     func setContexts(_ choice: ContextChoice, of list: TaskList) {

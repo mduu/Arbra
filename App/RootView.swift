@@ -20,6 +20,8 @@ struct RootView: View {
     @State private var showsNewGroup = false
     @State private var showsProblems = false
     @State private var settingsTarget: SettingsTarget?
+    @State private var listToDelete: TaskList?
+    @State private var groupToDelete: ListGroup?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -34,6 +36,7 @@ struct RootView: View {
         .tint(palette.primary)
         .sheet(isPresented: $model.showsCommandPalette) { CommandPalette(model: model) }
         .sheet(item: $settingsTarget) { target in ListSettingsSheet(model: model, target: target) }
+        .modifier(DeleteListDialogs(model: model, list: $listToDelete, group: $groupToDelete))
         .onChange(of: model.terminalWindowRequest) { _, id in
             guard let id else { return }
             openWindow(id: "terminal", value: id)
@@ -62,7 +65,9 @@ struct RootView: View {
             }
             ListSidebarSection(
                 groups: model.snapshot.groups, lists: model.snapshot.lists, counts: listCounts,
-                onListSettings: { settingsTarget = .list($0.id) }, onGroupSettings: { settingsTarget = .group($0.id) })
+                onListSettings: { settingsTarget = .list($0.id) }, onGroupSettings: { settingsTarget = .group($0.id) },
+                onMove: { model.move($0, to: $1) }, onDeleteList: { listToDelete = $0 },
+                onDeleteGroup: { groupToDelete = $0 })
             Section("More") {
                 SidebarLabel("Knowledge", systemImage: "books.vertical").badge(model.snapshot.proposals.count)
                     .tag(SidebarItem.knowledge)
@@ -317,10 +322,12 @@ extension RootView {
     }
 
     var calendarColors: [String: Color] {
-        Dictionary(uniqueKeysWithValues: model.calendars.map { ($0.id, Color(hexString: $0.colorHex)) })
+        Dictionary(
+            model.calendars.map { ($0.id, Color(hexString: $0.colorHex)) }, uniquingKeysWith: { first, _ in first })
     }
 
     var listCounts: [ItemID: Int] {
-        Dictionary(uniqueKeysWithValues: model.snapshot.lists.map { ($0.id, openCount(.list($0.id))) })
+        Dictionary(
+            model.snapshot.lists.map { ($0.id, openCount(.list($0.id))) }, uniquingKeysWith: { first, _ in first })
     }
 }

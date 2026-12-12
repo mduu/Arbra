@@ -28,6 +28,13 @@ struct ListSettingsSheet: View {
             Form {
                 Section {
                     TextField("Name", text: $title).onSubmit(save)
+                    if case .list(let id) = target, let list = model.snapshot.list(id), !model.snapshot.groups.isEmpty {
+                        Picker("Group", selection: Binding(get: { list.group }, set: { model.move(list, to: $0) })) {
+                            Text("No Group").tag(ItemID?.none)
+                            ForEach(model.snapshot.groups) { Text($0.title).tag(ItemID?.some($0.id)) }
+                        }
+                        .help("Lists of a group inherit its contexts and Remote Control setting")
+                    }
                 }
                 Section("Contexts") { contexts }
                 Section("Sessions") { remoteControl }

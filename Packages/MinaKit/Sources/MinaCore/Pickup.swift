@@ -14,4 +14,10 @@ public enum PickupRules {
     {
         task.run && !task.isDone && host == hostID && runAllowed && !claimed
     }
+
+    /// A pickup that failed (no worktree, no Claude) is tried again only after the task changed, not on every
+    /// reload (each reload would repeat the git calls and the error).
+    public static func mayRetry(_ task: TaskItem, failedAs failed: TaskItem?) -> Bool {
+        failed != task
+    }
 }

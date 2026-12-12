@@ -29,10 +29,12 @@ public struct ContextListView: View {
             Section {
                 ForEach(contexts) { context in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(context.name).foregroundStyle(palette.text)
+                        // Hierarchical styles, not palette text colours: a selected row turns them light on the
+                        // accent selection (fixed dark text was unreadable there).
+                        Text(context.name).foregroundStyle(.primary)
                         Text(ContextEditing.summary(of: context, hostNames: hostNames))
                             .font(.caption)
-                            .foregroundStyle(palette.text2)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     .padding(.vertical, 2)

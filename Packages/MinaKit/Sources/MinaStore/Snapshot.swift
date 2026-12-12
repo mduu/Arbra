@@ -119,3 +119,12 @@ extension Array where Element == TaskItem {
         }
     }
 }
+
+extension Snapshot {
+    /// The note linked to this meeting occurrence: its own note, or the open note of its series.
+    public func meetingNote(for event: CalendarEvent) -> TaskItem? {
+        let notes = allTasks.filter { $0.meeting != nil }
+        return notes.first { $0.meeting?.matches(event) == true }
+            ?? notes.first { !$0.isDone && $0.meeting?.series == true && $0.meeting?.event == event.externalID }
+    }
+}

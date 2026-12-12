@@ -69,10 +69,6 @@ public struct ContextEditorView: View {
                 caption("Markdown. Every session of this context gets these notes.")
             }
             Section {
-                Toggle("Keep on this Mac", isOn: binding(\.local))
-                caption("The context and every list that uses it stay on its host and are not synced to other devices.")
-            }
-            Section {
                 Button("Delete Context", role: .destructive, action: onDelete)
             }
         }
@@ -181,30 +177,7 @@ public struct ContextEditorView: View {
     }
 
     private var knowledgeSection: some View {
-        Section("Knowledge") {
-            if topics.isEmpty {
-                caption("No knowledge topics yet. Add one under Knowledge, then turn it on here.")
-            }
-            ForEach(topics) { topic in
-                Toggle(
-                    isOn: Binding(
-                        get: { context.knowledge.contains(topic.id) },
-                        set: { isOn in
-                            change { item in
-                                item.knowledge.removeAll { $0 == topic.id }
-                                if isOn { item.knowledge.append(topic.id) }
-                            }
-                        })
-                ) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(topic.title)
-                        if !topic.summary.isEmpty {
-                            Text(topic.summary).font(.caption).foregroundStyle(palette.text2).lineLimit(1)
-                        }
-                    }
-                }
-            }
-        }
+        ContextKnowledgeSection(knowledge: context.knowledge, topics: topics) { ids in change { $0.knowledge = ids } }
     }
 
     private var documentsSection: some View {

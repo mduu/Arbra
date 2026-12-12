@@ -45,3 +45,14 @@ extension Color {
         self = Color(hex: hex) ?? .clear
     }
 }
+
+extension Color {
+    /// A colour from `#RRGGBB`, grey if it cannot be read (calendar colours from the system).
+    public init(hexString: String) {
+        guard let rgb = RGB(hex: hexString) else {
+            self = .gray
+            return
+        }
+        self.init(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+}

@@ -56,12 +56,7 @@ public struct UsageRingsView: View {
     }
 
     /// The AI accent's gradient stops (`AIAccent.gradientHex`) as colours.
-    static let aiColors: [Color] = AIAccent.gradientHex.compactMap { hex in
-        guard let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
-        return Color(
-            .sRGB, red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255)
-    }
+    static let aiColors: [Color] = AIAccent.gradientHex.map(Color.init(hexString:))
 }
 
 #Preview {

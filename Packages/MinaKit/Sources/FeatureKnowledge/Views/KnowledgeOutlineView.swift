@@ -96,6 +96,16 @@ public struct KnowledgeOutlineView: View {
                 addingPageTo = nil
             }
             .padding(.leading, 12)
+        } else {
+            // Always visible (explorable): the "+" in the topic row alone was easy to miss.
+            Button {
+                startAddingPage(to: topic.id)
+            } label: {
+                Label("New Page", systemImage: "plus").foregroundStyle(palette.text2)
+            }
+            .buttonStyle(.borderless)
+            .padding(.leading, 12)
+            .help("Add a page to \(topic.title)")
         }
         if !topic.memory.isEmpty {
             DisclosureGroup(isExpanded: memoryExpansion(topic.id)) {
@@ -106,7 +116,7 @@ public struct KnowledgeOutlineView: View {
                 }
             } label: {
                 Label("Memory (\(topic.memory.count))", systemImage: "clock.arrow.circlepath")
-                    .foregroundStyle(palette.text2)
+                    .foregroundStyle(.secondary)
             }
             .padding(.leading, 12)
         }

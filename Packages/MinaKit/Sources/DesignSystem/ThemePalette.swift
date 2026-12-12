@@ -68,57 +68,32 @@ public struct ThemePalette: Sendable {
     public let warning: Color
     /// Critical status colour, shared by all themes.
     public let critical: Color
-    /// Key actions, active states, primary text accents.
+    // One colour per token; the roles are documented on `ThemeHexValues`.
     public let primary: Color
-    /// Secondary marks (list dots, charts).
     public let secondary: Color
-    /// Light chips and hover backgrounds.
     public let tint: Color
-    /// The one precious accent: "needs you" in the content area.
     public let accent: Color
-    /// Text on primary.
     public let onPrimary: Color
-    /// Text on accent.
     public let onAccent: Color
-    /// Content background (list).
     public let surface: Color
-    /// Detail pane and cards.
     public let elevated: Color
-    /// Selected row in the content area.
     public let selected: Color
-    /// Separators and borders.
     public let line: Color
-    /// Body text.
     public let text: Color
-    /// Secondary text.
     public let text2: Color
-    /// Terminal and deepest background.
     public let deep: Color
-    /// Terminal text.
     public let term: Color
-    /// Sidebar background.
     public let sidebar: Color
-    /// Sidebar text.
     public let sbText: Color
-    /// Sidebar secondary text.
     public let sbText2: Color
-    /// Selected sidebar row.
     public let sbSel: Color
-    /// Text on selected sidebar row.
     public let sbSelText: Color
-    /// Sidebar border.
     public let sbLine: Color
-    /// Sidebar list dot 1.
     public let sbDot1: Color
-    /// Sidebar list dot 2.
     public let sbDot2: Color
-    /// Sidebar badge background.
     public let sbBadge: Color
-    /// Sidebar badge text.
     public let sbBadgeText: Color
-    /// User accent gradient start.
     public let uaA: Color
-    /// User accent gradient end.
     public let uaB: Color
 
     /// Makes the colours from hex strings; an unparsable value becomes `.clear` (tests guard against that).

@@ -84,12 +84,13 @@ struct AutomationRowView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.title).foregroundStyle(row.enabled ? palette.text : palette.text2)
-                Text(row.schedule).font(.caption).foregroundStyle(palette.text2).lineLimit(1)
+                // Hierarchical styles so a selected row reads light on the accent selection.
+                Text(row.title).foregroundStyle(row.enabled ? .primary : .secondary)
+                Text(row.schedule).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 TimelineView(.everyMinute) { context in
                     Text(AutomationFormat.nextRun(row.next, now: context.date, enabled: row.enabled))
                         .font(.caption)
-                        .foregroundStyle(palette.text2)
+                        .foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 4)

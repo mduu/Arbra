@@ -1,0 +1,101 @@
+import DesignSystem
+import FeaturePlanning
+import FeatureSessions
+import MinaCore
+import ServiceManagement
+import SwiftUI
+
+/// Mina's settings, one tab per topic, each a grouped form.
+struct SettingsView: View {
+    let model: AppModel
+
+    var body: some View {
+        TabView {
+            form { general }.tabItem { Label("General", systemImage: "gearshape") }
+            form { sessions }.tabItem { Label("Sessions", systemImage: "terminal") }
+            form { automations }.tabItem { Label("Automations", systemImage: "clock.arrow.2.circlepath") }
+            ScrollView {
+                CalendarSettingsView(
+                    calendars: model.calendars, groups: model.snapshot.groups, mine: model.myCalendarIDs,
+                    groupOf: model.calendarGroups, accessGranted: model.calendarAccess == .granted,
+                    onRequestAccess: { Task { await model.requestCalendarAccess() } },
+                    onToggle: { model.setCalendar($0, mine: $1) }, onGroup: { model.setCalendar($0, group: $1) }
+                )
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .tabItem { Label("Calendars", systemImage: "calendar") }
+        }
+        .frame(width: 540, height: 480)
+    }
+
+    private func form<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Form { content() }.formStyle(.grouped)
+    }
+
+    @ViewBuilder private var general: some View {
+        Section("Appearance") {
+            Picker("Theme", selection: Binding(get: { model.theme }, set: { model.setTheme($0) })) {
+                ForEach(MinaTheme.allCases) { theme in Text(theme.displayName).tag(theme) }
+            }
+            .pickerStyle(.radioGroup)
+        }
+        Section("Quick capture") {
+            Text("⌃⌥Space from anywhere, or the menu bar item.").foregroundStyle(.secondary)
+        }
+        Section("Personal context") {
+            if model.snapshot.contexts.isEmpty {
+                Text(
+                    "Create a context (for example “Me”: your role, tools and tone) under Contexts; "
+                        + "it can then apply to everything."
+                )
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(model.snapshot.contexts) { context in
+                Toggle(
+                    context.name,
+                    isOn: Binding(
+                        get: { model.snapshot.personalContexts.contains(context.id) },
+                        set: { isOn in
+                            var ids = model.snapshot.personalContexts
+                            if isOn { ids.append(context.id) } else { ids.removeAll { $0 == context.id } }
+                            model.setPersonalContexts(ids)
+                        }))
+            }
+            Text("Every list and task inherits these; a list or task can remove them.").font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        UpdateSettingsSection()
+    }
+
+    @ViewBuilder private var sessions: some View {
+        TerminalSettingsView()
+        Section("Remote Control") {
+            Toggle(
+                "Start sessions with Remote Control",
+                isOn: Binding(get: { model.snapshot.remoteControl ?? false }, set: { model.setRemoteControl($0) }))
+            Text("Follow and answer sessions in the Claude app. Groups, lists and tasks can say otherwise.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var automations: some View {
+        Section("Background") {
+            Toggle(
+                "Run automations while Mina is closed",
+                isOn: Binding(
+                    get: { model.helperStatus == .enabled || model.helperStatus == .requiresApproval },
+                    set: { model.setHelper(on: $0) }))
+            Text(model.helperStatusText).font(.caption).foregroundStyle(.secondary)
+            if model.helperStatus == .requiresApproval {
+                Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
+            }
+        }
+        Section("Briefing") {
+            Button("Create Daily Briefing") { model.createBriefing() }
+                .help(
+                    "A task with the briefing prompt and an automation every weekday at 7:45; its result shows on Today"
+                )
+        }
+    }
+}

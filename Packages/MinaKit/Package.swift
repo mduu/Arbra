@@ -15,7 +15,6 @@ let featureSlices = [
     "FeatureAutomations",
     "FeatureHosts",
     "FeatureActivity",
-    "FeatureSettings",
     "FeatureUpdates",
 ]
 

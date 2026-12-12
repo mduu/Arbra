@@ -38,6 +38,10 @@ struct SessionHubTests {
 
         let reopened = SessionHub(storage: storage)
         #expect(reopened.latest(of: task)?.state == .idle)
+        // Regression: the old log is not played again after a restart (it moved the session back to needs-you).
+        reopened.readLogs()
+        #expect(reopened.latest(of: task)?.state == .idle)
+        #expect(launch.environment["PATH"] == nil)
     }
 }
 

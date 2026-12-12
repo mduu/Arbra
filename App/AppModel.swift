@@ -44,6 +44,9 @@ final class AppModel {
     @ObservationIgnored let meetingNoteWindow = MeetingNoteWindow()
     @ObservationIgnored var calendarTask: Task<Void, Never>?
     @ObservationIgnored private var pendingUpdates: [ItemID: Task<Void, Never>] = [:]
+    @ObservationIgnored var waitingUpdates: [ItemID: TaskItem] = [:]
+    /// Stale automation runs already ended (or tried) in this launch.
+    @ObservationIgnored var staleRunsTried: Set<String> = []
     @ObservationIgnored var store: ContainerStore?
     /// Sessions of this data root (`start()` replaces it with the hub of the resolved root).
     private(set) var sessions = SessionHub(
@@ -60,6 +63,21 @@ final class AppModel {
     var helperServesThisRoot = false
     /// Sessions started with Remote Control (shown in the session's header).
     var remoteSessions: Set<UUID> = []
+    /// The calendars that count as mine and the group each belongs to: settings of this device, observed so the
+    /// Settings window updates when they change (stored in `UserDefaults`).
+    var myCalendarIDs: Set<String> = AppModel.loadMyCalendarIDs() {
+        didSet { UserDefaults.standard.set(Array(myCalendarIDs), forKey: Self.myCalendarsKey) }
+    }
+    var calendarGroups: [String: ItemID] = AppModel.loadCalendarGroups() {
+        didSet { UserDefaults.standard.set(calendarGroups.mapValues(\.rawValue), forKey: Self.calendarGroupsKey) }
+    }
+    @ObservationIgnored var started = false
+    /// Tasks whose pickup is starting (worktree, MCP) and not yet in the session hub.
+    @ObservationIgnored var pendingPickups: Set<ItemID> = []
+    /// Pickups that failed, with the task as it was; tried again once the task changes.
+    @ObservationIgnored var failedPickups: [ItemID: TaskItem] = [:]
+    /// Status writes in flight, awaited before quitting.
+    @ObservationIgnored var pendingStatusWrites: [UUID: Task<Void, Never>] = [:]
     /// Sessions whose terminal is shown in its own window.
     var detachedTerminals: Set<UUID> = []
     /// A session whose terminal should open in its own window (`--detach-terminal`, for screenshots).
@@ -81,6 +99,9 @@ final class AppModel {
 
     /// Resolves the data root, prepares and loads the container, writes this host's file and starts watching.
     func start() async {
+        // The window's `.task` runs again for a new or reopened window; the app starts once.
+        guard !started else { return }
+        started = true
         let root = await Task.detached { DataRoot.resolve() }.value
         dataRoot = root
         let store = ContainerStore(layout: ContainerLayout(root: root.url))
@@ -186,20 +207,26 @@ final class AppModel {
 
     /// Writes a task. Text edits (notes typed key by key) are written after a short pause, not on every key.
     func update(_ task: TaskItem) {
+        // A change made while typed notes still wait keeps them (the editor builds it on the written task).
+        let written = snapshot.task(task.id)
+        let merged = EditMerge.task(task, written: written, waiting: waitingUpdates[task.id])
         let onlyBodyChanged: Bool = {
-            guard var previous = snapshot.task(task.id) else { return false }
-            previous.body = task.body
-            return previous == task
+            guard var previous = written else { return false }
+            previous.body = merged.body
+            return previous == merged
         }()
         pendingUpdates[task.id]?.cancel()
         guard onlyBodyChanged else {
-            perform { try await $0.update(task) }
+            waitingUpdates[task.id] = nil
+            perform { try await $0.update(merged) }
             return
         }
+        waitingUpdates[task.id] = merged
         pendingUpdates[task.id] = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            self?.perform { try await $0.update(task) }
+            guard !Task.isCancelled, let self else { return }
+            waitingUpdates[task.id] = nil
+            perform { try await $0.update(merged) }
         }
     }
 

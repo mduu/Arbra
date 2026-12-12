@@ -74,17 +74,3 @@ public struct CalendarSettingsView: View {
         }
     }
 }
-
-extension Color {
-    /// A colour from `#RRGGBB`, grey if it cannot be read (calendar colours from the system).
-    public init(hexString: String) {
-        let digits = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-        guard digits.count == 6, let value = Int(digits, radix: 16) else {
-            self = .gray
-            return
-        }
-        self.init(
-            .sRGB, red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255)
-    }
-}

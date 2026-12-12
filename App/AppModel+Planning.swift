@@ -43,26 +43,18 @@ extension AppModel {
         rescheduleNotifications()
     }
 
-    var myCalendarIDs: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: Self.myCalendarsKey) ?? []) }
-        set {
-            UserDefaults.standard.set(Array(newValue), forKey: Self.myCalendarsKey)
-            UserDefaults.standard.set(true, forKey: "myCalendarsChosen")
-        }
+    static func loadMyCalendarIDs() -> Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: myCalendarsKey) ?? [])
     }
 
-    var calendarGroups: [String: ItemID] {
-        get {
-            let raw = UserDefaults.standard.dictionary(forKey: Self.calendarGroupsKey) as? [String: String] ?? [:]
-            return raw.compactMapValues(ItemID.init)
-        }
-        set { UserDefaults.standard.set(newValue.mapValues(\.rawValue), forKey: Self.calendarGroupsKey) }
+    static func loadCalendarGroups() -> [String: ItemID] {
+        (UserDefaults.standard.dictionary(forKey: calendarGroupsKey) as? [String: String] ?? [:]).compactMapValues(
+            ItemID.init)
     }
 
     func setCalendar(_ id: String, mine: Bool) {
-        var ids = myCalendarIDs
-        if mine { ids.insert(id) } else { ids.remove(id) }
-        myCalendarIDs = ids
+        if mine { myCalendarIDs.insert(id) } else { myCalendarIDs.remove(id) }
+        UserDefaults.standard.set(true, forKey: "myCalendarsChosen")
         Task { await refreshCalendar() }
     }
 
@@ -92,9 +84,7 @@ extension AppModel {
 
     /// The note linked to this occurrence: its own note, or the open note of its series.
     func meetingNote(for event: CalendarEvent) -> TaskItem? {
-        let notes = snapshot.allTasks.filter { $0.meeting != nil }
-        return notes.first { $0.meeting?.matches(event) == true }
-            ?? notes.first { !$0.isDone && $0.meeting?.series == true && $0.meeting?.event == event.externalID }
+        snapshot.meetingNote(for: event)
     }
 
     var notedEventIDs: Set<String> {

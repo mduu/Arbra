@@ -108,38 +108,62 @@ struct SessionPane: View {
 /// The menu bar's list of running sessions (specs/session_host.md §2.1): each with Stop, and Stop All.
 struct RunningSessionsMenu: View {
     let model: AppModel
+    @Environment(\.minaPalette) private var palette
 
     var body: some View {
         let active = model.sessions.active
-        if !active.isEmpty {
+        let runs = model.activeAutomationRuns
+        if !active.isEmpty || !runs.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Running").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Stop All") { model.stopAllSessions() }.font(.caption)
+                    Button("Stop All") { model.stopAllWork() }.font(.caption)
+                        .help("Stop every session and automation run on this Mac")
                 }
                 ForEach(active) { record in
-                    HStack {
-                        Circle().fill(record.state == .needsYou ? Color.orange : Color.green).frame(width: 7, height: 7)
-                        Button(model.snapshot.task(record.taskID)?.title ?? "Session") {
+                    RunningRow(
+                        title: model.snapshot.task(record.taskID)?.title ?? "Session", started: record.started,
+                        color: record.state == .needsYou ? palette.warning : palette.primary, help: "Stop this session",
+                        open: {
                             model.reveal(record.taskID)
                             NSApp.activate()
-                        }
-                        .buttonStyle(.plain)
-                        .lineLimit(1)
-                        Spacer()
-                        Text(record.started, style: .relative).font(.caption).foregroundStyle(.secondary)
-                        Button {
-                            model.stopSession(record)
-                        } label: {
-                            Image(systemName: "stop.circle")
-                        }
-                        .buttonStyle(.plain).help("Stop this session")
-                    }
+                        }, stop: { model.stopSession(record) })
+                }
+                ForEach(runs, id: \.run.id) { automation, run in
+                    RunningRow(
+                        title: automation.title, started: run.started, color: palette.secondary,
+                        help: "Stop this automation run",
+                        open: {
+                            model.selection = .automations
+                            model.selectedAutomationID = automation.id
+                            NSApp.activate()
+                        }, stop: { model.stopAutomation(automation) })
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider()
+        }
+    }
+}
+
+/// One running session or automation run in the menu bar: open it, or stop it.
+private struct RunningRow: View {
+    let title: String
+    let started: Date
+    let color: Color
+    let help: String
+    let open: () -> Void
+    let stop: () -> Void
+
+    var body: some View {
+        HStack {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Button(title, action: open).buttonStyle(.plain).lineLimit(1)
+            Spacer()
+            Text(started, style: .relative).font(.caption).foregroundStyle(.secondary)
+            Button(action: stop) { Image(systemName: "stop.circle") }
+                .buttonStyle(.plain).help(help)
         }
     }
 }

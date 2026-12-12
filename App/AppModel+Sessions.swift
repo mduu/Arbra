@@ -1,5 +1,6 @@
 import AgentAccess
 import AppKit
+import AutomationEngine
 import FeatureActivity
 import FeatureHosts
 import FeatureSessions
@@ -14,9 +15,13 @@ import UserNotifications
 extension AppModel {
     /// Starts a session for a task: in a worktree of its working repository, with its context as the opening prompt.
     /// `remoteControl` overrides what the task inherits (the start button's menu).
-    func startSession(for task: TaskItem, remoteControl override: Bool? = nil) {
+    /// `finished` reports whether the session started (pickup uses it to try a failed task again only after it changed).
+    func startSession(
+        for task: TaskItem, remoteControl override: Bool? = nil, finished: @escaping (Bool) -> Void = { _ in }
+    ) {
         guard let claude = ClaudeLocator.find() else {
             errorMessage = "Claude Code was not found. Install it (claude.com/code) and try again."
+            finished(false)
             return
         }
         let effective = snapshot.effectiveContexts(of: task)
@@ -42,8 +47,10 @@ extension AppModel {
                 let begun = try sessions.begin(request)
                 if !remote.isEmpty { remoteSessions.insert(begun.0.id) }
                 launch(begun)
+                finished(true)
             } catch {
                 errorMessage = "The session could not start: \(error)"
+                finished(false)
             }
         }
     }
@@ -54,14 +61,17 @@ extension AppModel {
             errorMessage = "This session cannot be resumed."
             return
         }
-        do {
-            let request = SessionHub.Request(
-                taskID: record.taskID, directory: record.directory, worktree: record.worktree, prompt: "",
-                claude: claude,
-                resume: agentID)
-            launch(try sessions.begin(request))
-        } catch {
-            errorMessage = "The session could not resume: \(error)"
+        Task {
+            // A new MCP token: the one the session had belonged to the server of the Mina that ended.
+            let mcp = await mcpArguments(for: record.taskID)
+            do {
+                let request = SessionHub.Request(
+                    taskID: record.taskID, directory: record.directory, worktree: record.worktree, prompt: "",
+                    claude: claude, extraArguments: mcp + Self.extraClaudeArguments, resume: agentID)
+                launch(try sessions.begin(request))
+            } catch {
+                errorMessage = "The session could not resume: \(error)"
+            }
         }
     }
 
@@ -81,7 +91,7 @@ extension AppModel {
         startSession(for: task)
     }
 
-    private func launch(_ started: (SessionRecord, SessionLaunch)) {
+    func launch(_ started: (SessionRecord, SessionLaunch)) {
         let (record, spec) = started
         terminals.start(
             id: record.id, executable: spec.executable, arguments: spec.arguments, environment: spec.environment,
@@ -98,6 +108,37 @@ extension AppModel {
 
     func stopAllSessions() {
         for record in sessions.active { stopSession(record) }
+    }
+
+    /// Automation runs in progress on this Mac (by the app or the helper), with their automation, for the menu bar.
+    var activeAutomationRuns: [(automation: Automation, run: AutomationRun)] {
+        snapshot.runs.filter { $0.state == .running && $0.host == host?.id }.compactMap { run in
+            snapshot.automations.first { $0.id == run.automation }.map { ($0, run) }
+        }
+    }
+
+    /// Stops every session and every automation run on this Mac.
+    func stopAllWork() {
+        stopAllSessions()
+        for (automation, _) in activeAutomationRuns { stopAutomation(automation) }
+        for automation in runningAppAutomations { stopAutomation(automation) }
+    }
+
+    /// Automation runs this app started and has not finished yet.
+    var runningAppAutomations: [Automation] {
+        snapshot.automations.filter { runningAutomations.contains($0.id) }
+    }
+
+    /// Stops every session and app-started automation run and waits (a few seconds at most) until their status and
+    /// run files are written, so the container does not show them as running after Mina quit.
+    func shutDown() async {
+        stopAllSessions()
+        for automation in runningAppAutomations { stopAutomation(automation) }
+        let deadline = Date().addingTimeInterval(5)
+        while !runningAutomations.isEmpty, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        for write in pendingStatusWrites.values { await write.value }
     }
 
     /// Hands the session to the external terminal (`claude --resume` there); it ends in Mina.
@@ -123,7 +164,11 @@ extension AppModel {
     func sessionChanged(_ record: SessionRecord, previous: SessionState?) {
         guard let store, let host else { return }
         let title = snapshot.task(record.taskID)?.title
-        Task { try? await store.writeStatus(hostID: host.id, record: record, title: title) }
+        let id = UUID()
+        pendingStatusWrites[id] = Task { [weak self] in
+            try? await store.writeStatus(hostID: host.id, record: record, title: title)
+            self?.pendingStatusWrites[id] = nil
+        }
         guard previous != record.state, previous != nil else { return }
         switch record.state {
         case .needsYou:
@@ -153,17 +198,14 @@ extension AppModel {
 
     func acceptProposedSteps(_ status: HostStatus) {
         perform { try await $0.acceptProposedSteps(hostID: status.hostID, taskID: status.taskID) }
-        Task { await reload() }
     }
 
     func acceptProposedEstimate(_ status: HostStatus) {
         perform { try await $0.acceptProposedEstimate(hostID: status.hostID, taskID: status.taskID) }
-        Task { await reload() }
     }
 
     func dismissAgentNotes(_ status: HostStatus) {
         perform { try await $0.dismissStatusSection("Notes", hostID: status.hostID, taskID: status.taskID) }
-        Task { await reload() }
     }
 
     // MARK: Agent access
@@ -189,21 +231,14 @@ extension AppModel {
 
     /// `--mcp-config` for a session: Mina's server with a token scoped to the task.
     private func mcpArguments(for taskID: ItemID) async -> [String] {
-        guard let mcpHost, let mcpURL, let host else { return [] }
-        let token = await mcpHost.register(scope: CommandScope(taskID: taskID, hostID: host.id))
-        let file = FileManager.default.temporaryDirectory.appending(path: "mina-mcp-\(UUID().uuidString).json")
-        do {
-            try Data(MCPServerHost.claudeMCPConfig(url: mcpURL, token: token).utf8).write(to: file, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-        } catch {
-            return []
-        }
-        return ["--mcp-config", file.path]
+        guard let host else { return [] }
+        let mcp = mcpHost.flatMap { server in mcpURL.map { (host: server, url: $0) } }
+        return await AutomationJob.mcpArguments(mcp: mcp, scope: CommandScope(taskID: taskID, hostID: host.id))
     }
 
     private func agentAsked(taskID: ItemID, question: String) {
         notify(title: snapshot.task(taskID)?.title ?? "Question", body: question, taskID: taskID)
-        Task { await reload() }
+        Task { await reload() }  // the question was written by the MCP command, not through `perform`
     }
 
     // MARK: Hosts
@@ -222,8 +257,9 @@ extension AppModel {
     /// Starts sessions for tasks this Mac should pick up (product rule 4). Called after every change of the index.
     func pickUpTasks() {
         guard let host, store != nil else { return }
-        let contexts = Dictionary(uniqueKeysWithValues: snapshot.contexts.map { ($0.id, $0) })
-        for task in snapshot.allTasks where task.run && !task.isDone {
+        let contexts = Dictionary(snapshot.contexts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for task in snapshot.allTasks where task.run && !task.isDone && !pendingPickups.contains(task.id) {
+            guard PickupRules.mayRetry(task, failedAs: failedPickups[task.id]) else { continue }
             let effective = snapshot.effectiveContexts(of: task)
             let resolved = ContextResolver.host(of: effective, contexts: contexts).host
             let allowed = effective.contains {
@@ -233,7 +269,11 @@ extension AppModel {
             if PickupRules.shouldPickUp(
                 task: task, hostID: host.id, host: resolved, runAllowed: allowed, claimed: claimed)
             {
-                startSession(for: task)
+                pendingPickups.insert(task.id)
+                startSession(for: task) { [weak self] started in
+                    self?.pendingPickups.remove(task.id)
+                    self?.failedPickups[task.id] = started ? nil : task
+                }
             }
         }
     }

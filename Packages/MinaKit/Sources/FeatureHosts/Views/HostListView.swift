@@ -24,6 +24,15 @@ public struct HostRowData: Identifiable, Hashable, Sendable {
         self.agents = agents
         self.work = work
     }
+
+    /// The order of the Hosts view: this Mac, then the online ones, then by name.
+    public static func sortedForDisplay(_ hosts: [HostRowData]) -> [HostRowData] {
+        hosts.sorted {
+            ($0.isThisMac ? 0 : 1, $0.isOnline ? 0 : 1, $0.name.lowercased()) < (
+                $1.isThisMac ? 0 : 1, $1.isOnline ? 0 : 1, $1.name.lowercased()
+            )
+        }
+    }
 }
 
 /// Which Macs run Mina, whether they are online and what runs where (`specs/projectidea.md` §5.6). Pure view.
@@ -37,7 +46,7 @@ public struct HostListView: View {
 
     public var body: some View {
         List {
-            ForEach(hosts) { host in
+            ForEach(HostRowData.sortedForDisplay(hosts)) { host in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         Circle().fill(host.isOnline ? Color.green : palette.text2.opacity(0.5)).frame(

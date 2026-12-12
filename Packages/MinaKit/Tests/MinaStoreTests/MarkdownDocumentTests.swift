@@ -22,9 +22,7 @@ struct MarkdownDocumentTests {
         document.set("title", "New")
         document.set("added", "x")
         let text = try document.serialized()
-        #expect(
-            text == "---\ncustom: 1\ntitle: New\nzeta:\n- a\n- b\nadded: x\n---\nBody\n"
-                || text.hasPrefix("---\ncustom: 1\ntitle: New\n"))
+        #expect(text == "---\ncustom: 1\ntitle: New\nzeta: [a, b]\nadded: x\n---\nBody\n")
         let again = try MarkdownDocument(parsing: text)
         #expect(Array(again.frontmatter.keys.compactMap(\.string)) == ["custom", "title", "zeta", "added"])
         #expect(again.body == "Body\n")
@@ -48,7 +46,6 @@ struct MarkdownDocumentTests {
         document.set("time", "09:00")
         let again = try MarkdownDocument(parsing: document.serialized())
         #expect(again.string("title") == "true")
-        #expect(again.bool("title") == nil || again.string("title") == "true")
         #expect(again.string("time") == "09:00")
     }
 }

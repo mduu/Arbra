@@ -103,14 +103,14 @@ private struct MenuBarLabel: View {
     let model: AppModel
 
     var body: some View {
-        let active = model.sessions.active.count
+        let active = model.sessions.active.count + model.activeAutomationRuns.count
         let needing = model.sessions.needingYou.count
         HStack(spacing: 2) {
             Image(systemName: active > 0 ? "checklist.checked" : "checklist")
                 .symbolEffect(.pulse, options: .repeating, isActive: active > 0)
             if needing > 0 { Text("\(needing)") }
         }
-        .help(active > 0 ? "\(active) session(s) running" : "Mina")
+        .help(active > 0 ? "\(active) session(s) or automation run(s) in progress" : "Mina")
     }
 }
 
@@ -152,107 +152,32 @@ private struct MenuBarContent: View {
     }
 }
 
-/// Settings: theme (written to mina.md, so the iOS app follows it) and calendars (this device).
-private struct SettingsView: View {
-    let model: AppModel
-
-    var body: some View {
-        TabView {
-            Form {
-                Picker("Theme", selection: Binding(get: { model.theme }, set: { model.setTheme($0) })) {
-                    ForEach(MinaTheme.allCases) { theme in Text(theme.displayName).tag(theme) }
-                }
-                .pickerStyle(.radioGroup)
-                Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
-                    .font(.caption).foregroundStyle(.secondary)
-                TerminalSettingsView()
-                UpdateSettingsSection()
-                Section("Sessions") {
-                    Toggle(
-                        "Start sessions with Remote Control",
-                        isOn: Binding(
-                            get: { model.snapshot.remoteControl ?? false }, set: { model.setRemoteControl($0) }))
-                    Text("Follow and answer sessions in the Claude app. Groups, lists and tasks can say otherwise.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Section("Automations") {
-                    Toggle(
-                        "Run automations while Mina is closed",
-                        isOn: Binding(
-                            get: { model.helperStatus == .enabled || model.helperStatus == .requiresApproval },
-                            set: { model.setHelper(on: $0) }))
-                    Text(model.helperStatusText).font(.caption).foregroundStyle(.secondary)
-                    if model.helperStatus == .requiresApproval {
-                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
-                    }
-                }
-                Section("Briefing") {
-                    Button("Create Daily Briefing") { model.createBriefing() }
-                        .help(
-                            "A task with the briefing prompt and an automation every weekday at 7:45; its result shows on Today"
-                        )
-                }
-                Section("Personal context") {
-                    if model.snapshot.contexts.isEmpty {
-                        Text(
-                            "Create a context (for example “Me”: your role, tools and tone) under Contexts; "
-                                + "it can then apply to everything."
-                        )
-                        .font(.caption).foregroundStyle(.secondary)
-                    }
-                    ForEach(model.snapshot.contexts) { context in
-                        Toggle(
-                            context.name,
-                            isOn: Binding(
-                                get: { model.snapshot.personalContexts.contains(context.id) },
-                                set: { isOn in
-                                    var ids = model.snapshot.personalContexts
-                                    if isOn { ids.append(context.id) } else { ids.removeAll { $0 == context.id } }
-                                    model.setPersonalContexts(ids)
-                                }))
-                    }
-                    Text("Every list and task inherits these; a list or task can remove them.").font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(24)
-            .tabItem { Label("General", systemImage: "gearshape") }
-
-            ScrollView {
-                CalendarSettingsView(
-                    calendars: model.calendars, groups: model.snapshot.groups, mine: model.myCalendarIDs,
-                    groupOf: model.calendarGroups, accessGranted: model.calendarAccess == .granted,
-                    onRequestAccess: { Task { await model.requestCalendarAccess() } },
-                    onToggle: { model.setCalendar($0, mine: $1) }, onGroup: { model.setCalendar($0, group: $1) }
-                )
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .tabItem { Label("Calendars", systemImage: "calendar") }
-        }
-        .frame(width: 520, height: 380)
-    }
-}
-
-/// Asks before quitting while sessions run (specs/session_host.md §2: nothing runs unseen).
+/// Asks before quitting while sessions or automation runs are in progress (specs/session_host.md §2: nothing runs
+/// unseen), then stops them and lets their status files be written before the app ends.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var model: AppModel?
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
-            guard let model, !model.sessions.active.isEmpty else { return .terminateNow }
-            let titles = model.sessions.active.compactMap { model.snapshot.task($0.taskID)?.title }
+            guard let model else { return .terminateNow }
+            let sessions = model.sessions.active.compactMap { model.snapshot.task($0.taskID)?.title }
+            let runs = model.runningAppAutomations.map(\.title)
+            let titles = sessions + runs
+            guard !titles.isEmpty else { return .terminateNow }
             let alert = NSAlert()
             alert.messageText =
-                titles.count == 1 ? "A session is still running" : "\(titles.count) sessions are still running"
+                titles.count == 1 ? "Work is still running" : "\(titles.count) runs are still in progress"
             alert.informativeText =
                 titles.prefix(5).map { "• " + $0 }.joined(separator: "\n")
-                + "\n\nStopping ends them; you can resume them later from their task."
+                + "\n\nStopping ends them; you can resume sessions later from their task."
             alert.addButton(withTitle: "Stop All and Quit")
             alert.addButton(withTitle: "Cancel")
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
-            model.stopAllSessions()
-            return .terminateNow
+            Task {
+                await model.shutDown()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
         }
     }
 }

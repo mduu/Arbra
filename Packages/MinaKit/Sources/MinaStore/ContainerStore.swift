@@ -58,6 +58,11 @@ public actor ContainerStore {
         try loadProposals(into: &next)
         for file in try markdownFiles(in: layout.groups) {
             if let document = read(file, into: &next), let group = GroupCodec.decode(document) {
+                // A copy in the Finder or an iCloud conflict copy repeats the id; the first file wins.
+                guard !next.groups.contains(where: { $0.id == group.id }) else {
+                    next.problems[file] = "Another group has the same id \(group.id)."
+                    continue
+                }
                 next.groups.append(group)
                 groupFiles[group.id] = file
             }
@@ -72,10 +77,15 @@ public actor ContainerStore {
                 next.problems[settings] = "The list has no valid id."
                 continue
             }
+            guard !next.lists.contains(where: { $0.id == list.id }) else {
+                next.problems[settings] = "Another list has the same id \(list.id)."
+                continue
+            }
             next.lists.append(list)
             next.tasks[.list(list.id)] = loadTasks(in: folder, into: &next)
         }
         next.lists.sort { ($0.order ?? "~", $0.title) < ($1.order ?? "~", $1.title) }
+        dropDuplicateContexts(from: &next)
         snapshot = next
         return next
     }
@@ -258,20 +268,6 @@ public actor ContainerStore {
         try write(ListCodec.encode(list, into: documents[file] ?? MarkdownDocument()), to: file)
         snapshot.lists = snapshot.lists.map { $0.id == list.id ? list : $0 }
     }
-
-    /// Adds a group of lists.
-    @discardableResult
-    public func addGroup(title: String) throws -> ListGroup {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { throw StoreError.invalidTitle }
-        let lastOrder = snapshot.groups.compactMap(\.order).max()
-        let group = ListGroup(title: title, order: FractionalIndex.between(lastOrder, nil))
-        let file = layout.groups.appending(path: Slug.fileName(title: title, id: group.id))
-        try write(GroupCodec.encode(group), to: file)
-        snapshot.groups.append(group)
-        return group
-    }
-
     // MARK: Settings
 
     /// Sets the theme in `mina.md`; the iOS app follows it (`specs/ux_design.md` §3.1).
