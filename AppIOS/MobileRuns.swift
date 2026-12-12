@@ -34,7 +34,7 @@ struct MobileRunsList: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
-        .background(palette.surface)
+        .minaPage()
         .overlay {
             if statuses.isEmpty, model.snapshot.runs.isEmpty {
                 ContentUnavailableView(
@@ -48,7 +48,10 @@ struct MobileRunsList: View {
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.footnote.weight(.semibold)).foregroundStyle(palette.text2).padding(.leading, 4)
+            Text(title).font(.footnote.weight(.bold)).foregroundStyle(
+                title == "Waiting for you" ? palette.warning : palette.text2
+            )
+            .padding(.leading, 4)
             content()
         }
     }

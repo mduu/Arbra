@@ -17,6 +17,8 @@ struct MobileToday: View {
         ) {
             VStack(alignment: .leading, spacing: 14) {
                 CapacityHeader(planned: model.plannedToday, freeMinutes: model.freeMinutesToday)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(palette.elevated, in: .capsule)
                 if let run = model.briefingRun {
                     BriefingCard(run: run).transition(.opacity)
                 }
@@ -78,6 +80,7 @@ struct BriefingCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
+        .background(palette.elevated, in: .rect(cornerRadius: 12, style: .continuous))
         .aiAccent()
         .contentShape(.rect)
         .onTapGesture { withAnimation(.snappy) { expanded.toggle() } }

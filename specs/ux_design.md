@@ -69,7 +69,7 @@ The structure is Sylvra's: tinted surfaces, one bright primary colour, a single 
 
 ### 3.1 Themes
 
-Theme and appearance (Auto, Light, Dark) are two independent settings. The iOS app takes the theme over through the iCloud container.
+Theme and appearance (Auto, Light, Dark) are two independent settings on the Mac. The iOS app takes the theme over through the iCloud container and is always dark (§7).
 
 | Theme | Character | Primary (light / dark) | Sidebar (light / dark) | Accent (light / dark) | User accent (light / dark) |
 |---|---|---|---|---|---|
@@ -164,3 +164,5 @@ Work that runs is recognisable as work, quietly: a small spinner in the chip of 
 | Dark, saturated sidebar in light appearance | The sidebar stands clearly apart from the list; a pastel sidebar looked washed out (§3.3). |
 | Multi-hue AI gradient | AI-generated content must be recognisable at a glance and never confused with what the user wrote (§3.5). |
 | Sessions keep running when the window is closed; the app stays in the menu bar | Running agent work must not stop because a window was closed. Quitting stops it after a confirmation that lists it. |
+
+- **The iOS app is dark only** (`UIUserInterfaceStyle = Dark`), in every theme. On the Mac the light appearance works because the dark sidebar frames the light content; on the iPhone there is no sidebar around a page, and the light pages looked bare. Drafts with a tinted ground, an ink band under the navigation bar and light cards on a deep ground were tried and rejected (2026-12-12). The Mac keeps Auto, Light and Dark.

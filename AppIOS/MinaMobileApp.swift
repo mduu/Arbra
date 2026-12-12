@@ -10,6 +10,9 @@ struct MinaMobileApp: App {
         WindowGroup {
             MobileRootView(model: model)
                 .minaTheme(model.theme)
+                // Dark only on iOS: the light appearance looked bare without the Mac's dark sidebar around it
+                // (specs/ux_design.md §7).
+                .preferredColorScheme(.dark)
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await model.reload() } }

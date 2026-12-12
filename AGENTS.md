@@ -71,7 +71,7 @@ Rules:
 - **Explorable** (`specs/ux_design.md` §1): no new concept where an existing one fits; every action visible as a control or menu item (shortcuts and gestures only repeat it); tooltips on icons; empty states that explain in one sentence and offer the first action; inherited values show their origin.
 - Follow Apple's Human Interface Guidelines. Any deviation must be listed with its reason in `specs/ux_design.md` §7.
 - Animations must help understanding, be short and interruptible, and respect Reduce Motion.
-- Support Auto / Light / Dark appearance in every theme. Every text colour reaches at least 4.5:1 on its background.
+- Support Auto / Light / Dark appearance in every theme on the Mac; the iOS app is dark only (`specs/ux_design.md` §7). Every text colour reaches at least 4.5:1 on its background.
 - Accessibility: take the cheap wins (labels, keyboard navigation), but functionality and ease of use take priority.
 
 ## Build, lint and test

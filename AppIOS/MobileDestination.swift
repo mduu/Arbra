@@ -35,8 +35,7 @@ struct MobileDestination: View {
                         path.removeLast()
                     }
                 )
-                .scrollContentBackground(.hidden)
-                .background(palette.surface)
+                .minaPage()
                 .navigationTitle(task.title)
                 .navigationBarTitleDisplayMode(.inline)
             }
@@ -45,8 +44,7 @@ struct MobileDestination: View {
         case .page(let topicID, let fileName):
             if let page = model.snapshot.topic(topicID)?.pages.first(where: { $0.fileName == fileName }) {
                 PageEditorView(page: page, onChange: { model.update($0, in: topicID) }, onDelete: {})
-                    .scrollContentBackground(.hidden)
-                    .background(palette.surface)
+                    .minaPage()
                     .navigationTitle(page.title)
                     .navigationBarTitleDisplayMode(.inline)
             }
@@ -93,14 +91,11 @@ struct MobileTaskList<Header: View>: View {
                         }
                     }
                 } header: {
-                    if let title = section.title {
-                        Text(title).font(.footnote.weight(.semibold)).foregroundStyle(palette.text2)
-                    }
+                    if let title = section.title { SectionTitle(id: section.id, title: title) }
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(palette.surface)
+        .minaPage()
         .sensoryFeedback(.success, trigger: ticks)
         .contentMargins(.bottom, 80, for: .scrollContent)
         .overlay {
