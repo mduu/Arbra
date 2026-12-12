@@ -5,17 +5,15 @@ import Platform
 
 /// Today on iOS: the meetings of this device's calendars, their notes and the AI briefing.
 extension MobileModel {
-    /// The calendars that count as mine; until the user picks, every one that is not a subscription.
-    private static let myCalendarsKey = "myCalendars"
-
+    /// Reads the meetings of the calendars that count as mine (until the user picks, every one that is not a
+    /// subscription) for three weeks, as the Mac does: a meeting that recurs in them gets a series note.
     func refreshCalendar() async {
         calendarAccess = await calendarSource.authorizationStatus()
         guard calendarAccess == .granted else { return }
         calendars = await calendarSource.calendars()
-        var mine = Set(UserDefaults.standard.stringArray(forKey: Self.myCalendarsKey) ?? [])
-        if mine.isEmpty { mine = Set(calendars.filter { !$0.isSubscribed }.map(\.id)) }
+        let mine = CalendarChoice.mine(in: .standard, calendars: calendars)
         let start = Calendar.current.startOfDay(for: Date())
-        let end = Calendar.current.date(byAdding: .day, value: 14, to: start) ?? start
+        let end = Calendar.current.date(byAdding: .day, value: 21, to: start) ?? start
         events = await calendarSource.events(from: start, to: end, calendarIDs: mine).sorted { $0.start < $1.start }
     }
 
@@ -57,7 +55,6 @@ extension MobileModel {
 
     /// The newest result of the briefing automation.
     var briefingRun: AutomationRun? {
-        guard let briefing = snapshot.automations.first(where: \.briefing) else { return nil }
-        return snapshot.runs.first { $0.automation == briefing.id && $0.state == .done }
+        snapshot.briefingRun
     }
 }

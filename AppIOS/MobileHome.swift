@@ -135,7 +135,7 @@ struct MobileHome: View {
                 if let onAdd {
                     Button(action: onAdd) {
                         Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(palette.sbDot1)
-                            .frame(width: 32, height: 24).contentShape(.rect)
+                            .frame(width: 44, height: 44).contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("New List in \(title)")
@@ -203,7 +203,8 @@ struct MobileHome: View {
     /// Without iCloud the data stays on this iPhone; say so instead of looking like it syncs.
     private var localNotice: some View {
         Label(
-            "Not syncing: sign in to iCloud and turn on iCloud Drive in Settings. Until then, what you add stays on this iPhone.",
+            "Not syncing: sign in to iCloud and turn on iCloud Drive in Settings. "
+                + "What you add until then stays on this iPhone and is not moved to iCloud later.",
             systemImage: "icloud.slash"
         )
         .font(.footnote)
@@ -258,7 +259,7 @@ struct RunsIndicator: View {
             if needsYou > 0 {
                 Label("\(needsYou)", systemImage: "exclamationmark.bubble.fill").font(.footnote.weight(.semibold))
                     .padding(.horizontal, 8).padding(.vertical, 2)
-                    .background(palette.warning, in: .capsule).foregroundStyle(.black.opacity(0.85))
+                    .background(palette.warning, in: .capsule).foregroundStyle(palette.onPrimary)
                     .accessibilityLabel("\(needsYou) need you")
             }
         }

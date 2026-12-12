@@ -18,7 +18,11 @@ struct MobileRunsList: View {
             VStack(alignment: .leading, spacing: 22) {
                 if !waiting.isEmpty {
                     group("Waiting for you") {
-                        ForEach(waiting, id: \.taskID) { WaitingCard(status: $0, title: title($0), host: host($0)) }
+                        ForEach(waiting, id: \.taskID) {
+                            WaitingCard(
+                                status: $0, title: title($0), host: host($0),
+                                opens: model.snapshot.task($0.taskID) != nil)
+                        }
                     }
                 }
                 if !running.isEmpty {
@@ -61,30 +65,36 @@ struct MobileRunsList: View {
             .background(palette.elevated, in: .rect(cornerRadius: 16, style: .continuous))
     }
 
-    private func sessionRow(_ status: HostStatus) -> some View {
-        NavigationLink(value: MobileRoute.task(status.taskID)) {
-            HStack(spacing: 12) {
-                if status.state == .running || status.state == .claimed {
-                    ProgressView().controlSize(.small).tint(palette.primary)
-                } else {
-                    Image(systemName: status.state == .done ? "checkmark.circle.fill" : "circle.dashed")
-                        .foregroundStyle(status.state == .failed ? palette.critical : palette.text2)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title(status)).foregroundStyle(palette.text).lineLimit(1)
-                    Text(
-                        "\(status.state.label) · \(host(status)) · \(status.updated.formatted(.relative(presentation: .named)))"
-                    )
-                    .font(.caption).foregroundStyle(palette.text2)
-                }
-                Spacer()
+    /// A session's row; it opens the task when the task is still in the container (status files can outlive it).
+    @ViewBuilder private func sessionRow(_ status: HostStatus) -> some View {
+        let exists = model.snapshot.task(status.taskID) != nil
+        let row = HStack(spacing: 12) {
+            if status.state == .running || status.state == .claimed {
+                ProgressView().controlSize(.small).tint(palette.primary)
+            } else {
+                Image(systemName: status.state == .done ? "checkmark.circle.fill" : "circle.dashed")
+                    .foregroundStyle(status.state == .failed ? palette.critical : palette.text2)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title(status)).foregroundStyle(palette.text).lineLimit(1)
+                Text(
+                    "\(status.state.label) · \(host(status)) · \(status.updated.formatted(.relative(presentation: .named)))"
+                )
+                .font(.caption).foregroundStyle(palette.text2)
+            }
+            Spacer()
+            if exists {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(
                     palette.text2.opacity(0.6))
             }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .contentShape(.rect)
+        if exists {
+            NavigationLink(value: MobileRoute.task(status.taskID)) { row }.buttonStyle(.plain)
+        } else {
+            row
+        }
     }
 
     private func runCard(_ run: AutomationRun) -> some View {
@@ -101,7 +111,7 @@ struct MobileRunsList: View {
                     .foregroundStyle(run.state == .failed ? palette.critical : palette.warning)
             }
             if !run.result.isEmpty {
-                Text(LocalizedStringKey(run.result)).font(.callout).foregroundStyle(palette.text)
+                AgentText.text(run.result).font(.callout).foregroundStyle(palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12).aiAccent()
             }
@@ -122,30 +132,37 @@ struct WaitingCard: View {
     let status: HostStatus
     let title: String
     let host: String
+    /// Whether the task is still in the container (then the card opens it).
+    var opens = true
     @Environment(\.minaPalette) private var palette
 
     var body: some View {
-        NavigationLink(value: MobileRoute.task(status.taskID)) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(palette.warning)
-                        .symbolEffect(.pulse, options: .repeating)
-                    Text(title).font(.headline).foregroundStyle(palette.text).lineLimit(2)
-                }
-                if let question = status.question {
-                    Text(question).font(.callout).foregroundStyle(palette.text)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12).aiAccent()
-                }
-                Text("On \(host) · \(status.updated.formatted(.relative(presentation: .named)))")
-                    .font(.caption).foregroundStyle(palette.text2)
-            }
-            .padding(14)
-            .background(palette.elevated, in: .rect(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(
-                    palette.warning.opacity(0.5), lineWidth: 1))
+        if opens {
+            NavigationLink(value: MobileRoute.task(status.taskID)) { card }.buttonStyle(.plain)
+        } else {
+            card
         }
-        .buttonStyle(.plain)
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(palette.warning)
+                    .symbolEffect(.pulse, options: .repeating)
+                Text(title).font(.headline).foregroundStyle(palette.text).lineLimit(2)
+            }
+            if let question = status.question {
+                Text(question).font(.callout).foregroundStyle(palette.text)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12).aiAccent()
+            }
+            Text("On \(host) · \(status.updated.formatted(.relative(presentation: .named)))")
+                .font(.caption).foregroundStyle(palette.text2)
+        }
+        .padding(14)
+        .background(palette.elevated, in: .rect(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(
+                palette.warning.opacity(0.5), lineWidth: 1))
     }
 }

@@ -26,7 +26,11 @@ struct MobileRootView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let target = captureTarget {
-                CaptureBar(target: target, targetName: model.title(of: target)) { model.quickAdd($0, to: $1) }
+                let today = path.last == .today
+                CaptureBar(
+                    targetName: today ? "Today" : model.title(of: target),
+                    confirmation: captureConfirmation(target)
+                ) { model.quickAdd($0, to: target, startsToday: today) }
             }
         }
         .tint(palette.primary)
@@ -47,6 +51,15 @@ struct MobileRootView: View {
         case nil, .today, .scheduled, .knowledge: .inbox
         case .list(let ref): ref
         case .task, .page, .runs: nil
+        }
+    }
+
+    /// Where a new task lands when that is not the list in view: Scheduled shows only dated tasks, the home and
+    /// Knowledge no tasks at all. On Today the task starts today, so it shows there.
+    private func captureConfirmation(_ target: ListRef) -> String? {
+        switch path.last {
+        case .list, .today: nil
+        default: "Added to \(model.title(of: target))"
         }
     }
 

@@ -26,7 +26,6 @@ struct MobileToday: View {
             }
             .padding(.horizontal, 4)
         }
-        .task { await model.refreshCalendar() }
     }
 
     @ViewBuilder private var meetings: some View {
@@ -50,7 +49,20 @@ struct MobileToday: View {
             .buttonStyle(.plain)
             .foregroundStyle(palette.primary)
         case .denied:
-            EmptyView()
+            // Explorable: say why the meetings are missing and where to change it.
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            } label: {
+                Label(
+                    "Meetings need calendar access: allow it in Settings", systemImage: "calendar.badge.exclamationmark"
+                )
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(palette.elevated, in: .rect(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(palette.text2)
         }
     }
 
@@ -74,7 +86,7 @@ struct BriefingCard: View {
                 Text(run.started, format: .dateTime.hour().minute()).font(.footnote).monospacedDigit()
             }
             .foregroundStyle(palette.text2)
-            Text(LocalizedStringKey(run.result))
+            AgentText.text(run.result)
                 .font(.callout)
                 .foregroundStyle(palette.text)
                 .lineLimit(expanded ? nil : 4)
@@ -86,5 +98,15 @@ struct BriefingCard: View {
         .contentShape(.rect)
         .onTapGesture { withAnimation(.snappy) { expanded.toggle() } }
         .accessibilityHint(expanded ? "Shows less" : "Shows the whole briefing")
+    }
+}
+
+/// Text an agent wrote, shown as Markdown: never as a localization key (which would put it into the string catalog
+/// and interpret `%` sequences), plain if it is not valid Markdown.
+enum AgentText {
+    static func text(_ markdown: String) -> Text {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        if let attributed = try? AttributedString(markdown: markdown, options: options) { return Text(attributed) }
+        return Text(verbatim: markdown)
     }
 }

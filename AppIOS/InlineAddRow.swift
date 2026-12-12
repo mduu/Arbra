@@ -25,7 +25,11 @@ struct InlineAddRow: View {
                     .onSubmit(add)
             }
             .padding(.vertical, 10).padding(.horizontal, 4)
-            .onAppear { focused = true }
+            // Set after the field is in the hierarchy: on appear it is often too early and no keyboard comes up.
+            .task {
+                await Task.yield()
+                focused = true
+            }
             .onChange(of: focused) { _, isFocused in
                 if !isFocused, text.trimmingCharacters(in: .whitespaces).isEmpty { close() }
             }

@@ -44,6 +44,8 @@ struct MobileDestination: View {
                 } message: {
                     Text("The task's file is removed on all your devices.")
                 }
+            } else {
+                missing("This task is gone", detail: "It was deleted or moved on another device.")
             }
         case .knowledge:
             MobileKnowledgeList(model: model)
@@ -64,10 +66,24 @@ struct MobileDestination: View {
                 } message: {
                     Text("Sessions can no longer read this page.")
                 }
+            } else {
+                missing("This page is gone", detail: "It was deleted or renamed on another device.")
             }
         case .runs:
             MobileRunsList(model: model)
         }
+    }
+
+    /// A task or page that is not (or no longer) in the container, with the way back.
+    private func missing(_ title: String, detail: String) -> some View {
+        ContentUnavailableView {
+            Label(title, systemImage: "questionmark.folder")
+        } description: {
+            Text(detail)
+        } actions: {
+            Button("Back") { path.removeLast() }
+        }
+        .minaPage()
     }
 }
 

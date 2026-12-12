@@ -5,6 +5,7 @@ import MinaStore
 import OSLog
 import Observation
 import Platform
+import UIKit
 
 /// The iOS app's state: the container's index, read and written through `MinaStore` (the one core). The iOS app
 /// captures and edits tasks, lists and knowledge and shows the state of runs; it never runs an agent
@@ -21,13 +22,26 @@ final class MobileModel {
     @ObservationIgnored let calendarSource: any CalendarSource =
         CommandLine.arguments.contains("--demo-calendar") ? FakeCalendarSource.demo() : EventKitCalendarSource()
     @ObservationIgnored private var store: ContainerStore?
-    /// Edits waiting to be written (typing pauses), so a change made meanwhile builds on them (`EditMerge`).
+    /// What a waiting write belongs to.
+    enum WriteKey: Hashable {
+        case task(ItemID)
+        case page(topic: ItemID, fileName: String)
+    }
+    /// Edits waiting to be written (typing pauses). They show in `snapshot` at once, so the next change builds on
+    /// them, and stay until their write is done.
     @ObservationIgnored private var waitingTasks: [ItemID: TaskItem] = [:]
-    @ObservationIgnored private var waitingPages: [String: KnowledgePage] = [:]
+    @ObservationIgnored private var waitingPages: [WriteKey: (topic: ItemID, page: KnowledgePage)] = [:]
+    @ObservationIgnored private var waitingVersion: [WriteKey: Int] = [:]
     /// Body-only edits wait 0.6 s for the next keystroke (as on the Mac), so typing a note is one write, not one per
     /// key; `flushPendingWrites()` writes them at once when the app goes to the background.
     @ObservationIgnored private var pendingWrites:
-        [String: (task: Task<Void, Never>, write: @Sendable (ContainerStore) async throws -> Void)] = [:]
+        [WriteKey: (task: Task<Void, Never>, write: @Sendable (ContainerStore) async throws -> Void)] = [:]
+    /// Tasks and pages deleted here: a last change their editor sends while closing is dropped, not written back.
+    @ObservationIgnored private var deleted: Set<WriteKey> = []
+    /// Writes run one after the other, so a snapshot from an older write never replaces a newer one.
+    @ObservationIgnored private var writeChain: Task<Void, Never>?
+    /// Changes made before the store is ready, run once it is.
+    @ObservationIgnored private var beforeStart: [@Sendable (ContainerStore) async throws -> Void] = []
     @ObservationIgnored private let logger = Logger(subsystem: "com.marcduerst.mina", category: "mobile")
 
     var theme: MinaTheme { snapshot.theme.flatMap(MinaTheme.init(rawValue:)) ?? .default }
@@ -36,13 +50,16 @@ final class MobileModel {
         let root = await Task.detached { DataRoot.resolve() }.value
         dataRoot = root
         let store = ContainerStore(layout: ContainerLayout(root: root.url))
-        self.store = store
         do {
             try await store.prepare()
-            snapshot = try await store.load()
+            show(try await store.load())
         } catch {
             report(error)
         }
+        self.store = store
+        let queued = beforeStart
+        beforeStart = []
+        queued.forEach { perform($0) }
         await refreshCalendar()
     }
 
@@ -50,8 +67,9 @@ final class MobileModel {
     /// wake the app when a file changes, `specs/architecture.md`).
     func reload() async {
         guard let store else { return }
+        await writeChain?.value
         do {
-            snapshot = try await store.load()
+            show(try await store.load())
         } catch {
             report(error)
         }
@@ -60,30 +78,42 @@ final class MobileModel {
 
     // MARK: Tasks
 
-    /// Adds a task typed in the capture field: plain-word dates, `!` and `#tags` are understood.
-    func quickAdd(_ text: String, to list: ListRef = .inbox) {
+    /// Adds a task typed in the capture field: plain-word dates, `!` and `#tags` are understood. `startsToday`
+    /// gives it today as its start (captured on *Today*, so it shows there). Returns false when nothing is left to add
+    /// (only tags, for example), so the field keeps the text.
+    @discardableResult
+    func quickAdd(_ text: String, to list: ListRef = .inbox, startsToday: Bool = false) -> Bool {
         let entry = QuickEntry.parse(text)
-        guard !entry.title.isEmpty else { return }
+        guard !entry.title.isEmpty else { return false }
         perform { store in
             try await store.addTask(title: entry.title, to: list) { task in
                 task.due = entry.due
                 task.flagged = entry.flagged
                 task.tags = entry.tags
+                if startsToday, task.due == nil { task.start = .day(of: Date()) }
             }
         }
+        return true
     }
 
-    func toggle(_ task: TaskItem) { perform { try await $0.setDone(task.id, !task.isDone) } }
+    /// Ticks a task off or on; waiting notes are written first, so they cannot undo it.
+    func toggle(_ task: TaskItem) {
+        flush(.task(task.id))
+        perform { try await $0.setDone(task.id, !task.isDone) }
+    }
 
     func update(_ task: TaskItem) {
-        let key = "task-\(task.id.rawValue)"
+        let key = WriteKey.task(task.id)
+        guard !deleted.contains(key) else { return }
         let written = snapshot.task(task.id)
         let merged = EditMerge.task(task, written: written, waiting: waitingTasks[task.id])
         var previous = written
         previous?.body = merged.body
+        guard merged != written else { return }
         let write: @Sendable (ContainerStore) async throws -> Void = { try await $0.update(merged) }
         if previous == merged {
             waitingTasks[task.id] = merged
+            showWaiting()
             debounce(key, write)
         } else {
             cancelPending(key)
@@ -92,11 +122,15 @@ final class MobileModel {
     }
 
     func delete(_ task: TaskItem) {
-        cancelPending("task-\(task.id.rawValue)")
+        deleted.insert(.task(task.id))
+        cancelPending(.task(task.id))
         perform { try await $0.delete(task.id) }
     }
 
-    func move(_ task: TaskItem, to list: ListRef) { perform { try await $0.move(task.id, to: list) } }
+    func move(_ task: TaskItem, to list: ListRef) {
+        flush(.task(task.id))
+        perform { try await $0.move(task.id, to: list) }
+    }
 
     // MARK: Lists and groups
 
@@ -156,60 +190,115 @@ final class MobileModel {
         perform { _ = try await $0.addPage(title: title, to: topicID) }
     }
     func update(_ page: KnowledgePage, in topicID: ItemID) {
-        let key = "page-\(topicID.rawValue)-\(page.fileName)"
+        let key = WriteKey.page(topic: topicID, fileName: page.fileName)
+        guard !deleted.contains(key) else { return }
         let written = snapshot.topic(topicID)?.pages.first { $0.fileName == page.fileName }
-        let merged = EditMerge.page(page, written: written, waiting: waitingPages[key])
-        waitingPages[key] = merged
+        let merged = EditMerge.page(page, written: written, waiting: waitingPages[key]?.page)
+        waitingPages[key] = (topicID, merged)
+        showWaiting()
         debounce(key) { try await $0.update(merged, in: topicID) }
     }
 
     func deletePage(_ fileName: String, in topicID: ItemID) {
-        cancelPending("page-\(topicID.rawValue)-\(fileName)")
+        let key = WriteKey.page(topic: topicID, fileName: fileName)
+        deleted.insert(key)
+        cancelPending(key)
         perform { try await $0.deletePage(fileName, in: topicID) }
     }
 
-    // MARK: Helpers
+    // MARK: Writing
 
+    /// Writes every waiting edit now (the app goes to the background) and asks iOS for the time to finish.
     func flushPendingWrites() {
-        let writes = pendingWrites.values.map(\.write)
-        pendingWrites.values.forEach { $0.task.cancel() }
-        pendingWrites = [:]
-        waitingTasks = [:]
-        waitingPages = [:]
-        writes.forEach(perform)
+        for key in Array(pendingWrites.keys) { flush(key) }
+        guard let chain = writeChain else { return }
+        let background = UIApplication.shared.beginBackgroundTask(withName: "Write Mina changes")
+        Task {
+            await chain.value
+            UIApplication.shared.endBackgroundTask(background)
+        }
     }
 
-    private func debounce(_ key: String, _ write: @escaping @Sendable (ContainerStore) async throws -> Void) {
+    /// Writes one waiting edit now instead of after the pause.
+    private func flush(_ key: WriteKey) {
+        guard let pending = pendingWrites.removeValue(forKey: key) else { return }
+        pending.task.cancel()
+        write(key, pending.write)
+    }
+
+    private func debounce(_ key: WriteKey, _ write: @escaping @Sendable (ContainerStore) async throws -> Void) {
         pendingWrites[key]?.task.cancel()
+        waitingVersion[key, default: 0] += 1
         let task = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self else { return }
             pendingWrites[key] = nil
-            forgetWaiting(key)
-            perform(write)
+            self.write(key, write)
         }
         pendingWrites[key] = (task, write)
     }
 
-    private func cancelPending(_ key: String) {
+    /// Writes a waiting edit and forgets it once written, unless a newer edit replaced it meanwhile.
+    private func write(_ key: WriteKey, _ action: @escaping @Sendable (ContainerStore) async throws -> Void) {
+        let version = waitingVersion[key]
+        perform(action) { [weak self] in
+            guard let self, waitingVersion[key] == version else { return }
+            forgetWaiting(key)
+        }
+    }
+
+    private func cancelPending(_ key: WriteKey) {
         pendingWrites.removeValue(forKey: key)?.task.cancel()
         forgetWaiting(key)
     }
 
-    private func forgetWaiting(_ key: String) {
-        waitingPages[key] = nil
-        if key.hasPrefix("task-"), let id = ItemID(String(key.dropFirst(5))) { waitingTasks[id] = nil }
+    private func forgetWaiting(_ key: WriteKey) {
+        switch key {
+        case .task(let id): waitingTasks[id] = nil
+        case .page: waitingPages[key] = nil
+        }
+        waitingVersion[key] = nil
     }
 
-    func perform(_ action: @escaping @Sendable (ContainerStore) async throws -> Void) {
-        guard let store else { return }
-        Task {
+    /// Runs a change through the store, after the changes before it; before the store is ready it is kept for later.
+    func perform(
+        _ action: @escaping @Sendable (ContainerStore) async throws -> Void, then done: (@MainActor () -> Void)? = nil
+    ) {
+        guard let store else {
+            beforeStart.append(action)
+            return
+        }
+        let previous = writeChain
+        writeChain = Task {
+            await previous?.value
             do {
                 try await action(store)
-                snapshot = await store.current
+                show(await store.current)
             } catch {
                 report(error)
             }
+            done?()
+        }
+    }
+
+    /// Shows a snapshot with the edits that still wait on top.
+    private func show(_ next: Snapshot) {
+        snapshot = next
+        showWaiting()
+    }
+
+    private func showWaiting() {
+        for task in waitingTasks.values {
+            guard let list = snapshot.listRef(of: task.id),
+                let index = snapshot.tasks[list]?.firstIndex(where: { $0.id == task.id })
+            else { continue }
+            snapshot.tasks[list]?[index] = task
+        }
+        for (topicID, page) in waitingPages.values {
+            guard let topic = snapshot.topics.firstIndex(where: { $0.id == topicID }),
+                let index = snapshot.topics[topic].pages.firstIndex(where: { $0.fileName == page.fileName })
+            else { continue }
+            snapshot.topics[topic].pages[index] = page
         }
     }
 
