@@ -41,7 +41,7 @@ public enum TerminalPreferences {
     public static let leftOptionIsMetaKey = "terminal.leftOptionIsMeta"
     /// Font size of the terminal panel in points.
     public static let fontSizeKey = "terminal.fontSize"
-    public static let defaultFontSize: Double = 13
+    public static let defaultFontSize: Double = 16
     public static let fontSizes: ClosedRange<Double> = 9...24
 
     /// The external terminal the user chose (Terminal when none).

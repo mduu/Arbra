@@ -1,5 +1,6 @@
 import DesignSystem
 import FeaturePlanning
+import FeatureSessions
 import Platform
 import SwiftUI
 
@@ -146,6 +147,7 @@ private struct SettingsView: View {
                 .pickerStyle(.radioGroup)
                 Text("Quick capture: ⌃⌥Space from anywhere, or the menu bar item.")
                     .font(.caption).foregroundStyle(.secondary)
+                TerminalSettingsView()
                 Section("Briefing") {
                     Button("Create Daily Briefing") { model.createBriefing() }
                         .help(
