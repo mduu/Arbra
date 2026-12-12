@@ -5,13 +5,13 @@ description: Build a new Mina version for testing and put the DMG on iCloud Driv
 
 # New version (iCloud Drive)
 
-Taken over from Sylvra. If `scripts/release.sh` does not exist yet (before milestone M9 in `specs/roadmap.md`), say so and stop.
+Taken over from Sylvra.
 
 1. **Check**: `scripts/lint.sh` and `scripts/test.sh` must pass. Uncommitted work: commit it in small, focused commits (imperative messages, no `Co-Authored-By` trailer).
-2. **Bump** in `Mina.xcodeproj/project.pbxproj` — both values, every occurrence (one per app target and configuration):
+2. **Bump** in `Mina.xcodeproj/project.pbxproj` — both values, set once at project level (Debug and Release); the Mac app, the iOS app and the helper inherit them:
    - `MARKETING_VERSION` (patch +1, e.g. 0.1.4 → 0.1.5)
    - `CURRENT_PROJECT_VERSION` (+1)
-   Verify with `grep -c` that all occurrences changed, commit `Bump version to <version>`.
+   Verify with `grep -c` that both occurrences of each changed, commit `Bump version to <version>`.
 3. **Build**: `scripts/release.sh` (archive, Developer ID, DMG, notarize, staple; several minutes — run in the background). Output: `.build/release/Mina-<version>.dmg`. If notarization credentials are missing on this Mac, tell the user to run `xcrun notarytool store-credentials mina-notary --apple-id <apple-id> --team-id <team-id>` (`!` prefix) — or build with `SKIP_NOTARIZE=1` only if they agree.
 4. **iCloud Drive**: copy the DMG to `~/Library/Mobile Documents/com~apple~CloudDocs/` and delete older `Mina-*.dmg` there.
 5. **Push** `main`.

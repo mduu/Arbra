@@ -8,7 +8,8 @@ PATHS=(App AppIOS Helper Packages/MinaKit/Sources Packages/MinaKit/Tests)
 if command -v swiftlint >/dev/null 2>&1; then
   swiftlint lint --strict --quiet
 else
-  echo "⚠️  swiftlint not installed — skipping (brew install swiftlint)" >&2
+  echo "❌ swiftlint not installed (brew install swiftlint)" >&2
+  exit 1
 fi
 
 swift format lint --strict --recursive "${PATHS[@]}" Packages/MinaKit/Package.swift

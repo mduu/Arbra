@@ -23,9 +23,6 @@ opt_in_rules:
   - sorted_first_last
   - redundant_nil_coalescing
 
-analyzer_rules:
-  - unused_declaration
-
 line_length:
   warning: 140
   error: 200

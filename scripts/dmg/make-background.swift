@@ -1,6 +1,6 @@
-// Renders the DMG window background (the theme's ink, large faint app icon, ochre arrow to Applications).
+// Renders the DMG window background (the theme's ink, large faint app icon, golden vein arrow to Applications).
 //   swift scripts/dmg/make-background.swift <AppIcon.png> <out-dir>   → background.png, background@2x.png
-// Layout (points, top-left origin) must match scripts/release.sh: window 660×430, icons at (165,180) and (495,180).
+// Layout (points, top-left origin) must match scripts/dmg/settings.py: window 660×430, icons at (165,180) and (495,180).
 import AppKit
 
 let size = CGSize(width: 660, height: 430)
@@ -27,7 +27,6 @@ let veinTip = CGPoint(x: 420, y: 160)
 
 func veinPoint(_ t: CGFloat) -> CGPoint { cubic(veinStart, veinControl1, veinControl2, veinTip, t) }
 
-/// The vein as a path.
 func veinPath() -> CGPath {
     let path = CGMutablePath()
     path.move(to: veinStart)
@@ -59,7 +58,7 @@ func drawVeinArrow(_ context: CGContext) {
     // The soft golden shimmer the icon's veins have.
     context.setShadow(offset: .zero, blur: 10, color: color(0xF2B84B, 0.6))
     context.beginTransparencyLayer(auxiliaryInfo: nil)
-        strokeGold(context, veinPath(), width: 2.6)
+    strokeGold(context, veinPath(), width: 2.6)
     // Slim open arrowhead along the arriving direction.
     let arriving = atan2(veinTip.y - veinPoint(0.94).y, veinTip.x - veinPoint(0.94).x)
     let head = CGMutablePath()

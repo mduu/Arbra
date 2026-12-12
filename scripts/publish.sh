@@ -49,7 +49,7 @@ trap 'rm -f "$NOTES"' EXIT
   fi
 } > "$NOTES"
 
-git tag -a "$TAG" -m "Mina $VERSION"
-git push --quiet origin "$TAG"
-gh release create "$TAG" "$DMG" --title "Mina $VERSION" --notes-file "$NOTES" ${DRAFT[@]+"${DRAFT[@]}"}
+# gh creates the tag on the pushed commit only when the release is created, so a failed upload leaves no tag behind.
+gh release create "$TAG" "$DMG" --target "$(git rev-parse HEAD)" --title "Mina $VERSION" --notes-file "$NOTES" \
+  ${DRAFT[@]+"${DRAFT[@]}"}
 echo "✅ https://github.com/mduu/mina/releases/tag/$TAG"

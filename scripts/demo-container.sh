@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="${1:-$PWD/.build/demo-container}"
+[[ ! -e "$ROOT" || -f "$ROOT/mina.md" ]] || { echo "$ROOT is not a demo container — refusing to delete it." >&2; exit 1; }
 rm -rf "$ROOT"
 mkdir -p "$ROOT"/{inbox,groups,contexts,knowledge/feed/memory,lists/team,lists/meetings,lists/mina,lists/household}
 

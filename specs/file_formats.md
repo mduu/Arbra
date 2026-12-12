@@ -201,7 +201,7 @@ We own the feed and its ranking. Pull requests need one review from the team.
 | `local` | `true`: the context and every list that uses it stay on that host (§2). |
 | `run.allowed` | Tasks of this context may run on its host at all. |
 | `run.tools` | Allowed tools, in Claude Code's permission rule syntax. |
-| `run.mcp` | MCP servers the session gets, by the names the host lists (§10). The Mina MCP server is always included. |
+| `run.mcp` | MCP servers the session gets, by the names the host lists (§9). The Mina MCP server is always included. |
 | `run.limit-minutes` | Time limit for automation runs. |
 | `repositories` | `github: owner/repo` (each host maps it to its own clone) or `path:` (only on this context's host). `working: true` marks the repository the session's worktree is made from; at most one. |
 | `knowledge` | Topic IDs. |
@@ -266,7 +266,7 @@ enabled: true
 ---
 ```
 
-The referenced task holds the prompt and the context (with host, tools and limits). Other triggers later add keys under `trigger`.
+The referenced task holds the prompt and the context (with host, tools and limits). `trigger.schedule` runs on `days` (`mon` … `sun`; absent: every day) either `at` a time of day, or `every` interval (`30m`, `2h`) `from` … `until` a time of day. `enabled` (default `true`) pauses it; `briefing: true` marks the one automation whose latest result shows on *Today*. Other triggers later add keys under `trigger`.
 
 The **AI briefing** is an automation like any other, created from a template in the settings: its task asks for the briefing and gets the Mina MCP tools to read *Today*, *Scheduled* and the calendar. Its latest run's result is shown on top of *Today*.
 
@@ -328,13 +328,13 @@ The body holds what agents added (AI content): proposed steps, notes. `proposed-
 
 `hosts/h7pc3m2a/automations/r5j8d2nw.md`: the automation's state on this host — frontmatter with free keys the automation sets through the MCP server (for example `cursor: 2026-12-12T09:41:00Z`), and `updated`. Only the host that runs the automation writes it.
 
-`hosts/h7pc3m2a/proposals/<id>.md`: a knowledge page or memory entry an agent proposes, with `topic`, `kind` (`page`, `change`, `memory`), `source` and the proposed text. Accepting it writes the knowledge file and deletes the proposal.
+`hosts/h7pc3m2a/proposals/<id>.md`: a knowledge page or memory entry an agent proposes, with `topic`, `kind` (`page`, `change`, `memory`), `source` and the proposed text. Accepting it writes the knowledge file; accepting or dismissing deletes the proposal, also in another host's folder — the one exception under `hosts/`: a proposal is written once by its host and only decided by the user.
 
 ## 10. Deleting
 
 - **Delete** works for every task, open or done: after a confirmation the file is removed for good. ⌘Z undoes it while the app runs.
 - **Clear completed** per list, as in Reminders: deletes all done tasks of the list after a confirmation that names their number.
-- **Retention**: done tasks are deleted automatically once they have been done for longer than the retention period (`done-retention-months` in `mina.md`, set in Mina's settings, **default 4 months**; `0` turns it off). Done tasks are rarely of interest after a few months; this keeps the container small.
+- **Retention** *(planned; the setting is read but nothing is deleted yet)*: done tasks are deleted automatically once they have been done for longer than the retention period (`done-retention-months` in `mina.md`, set in Mina's settings, **default 4 months**; `0` turns it off). Done tasks are rarely of interest after a few months; this keeps the container small.
   - A Mac running Mina deletes them at launch and once a day. Deleting is idempotent, so two Macs doing it at once do no harm; the iOS app does not delete.
   - Never deleted automatically: a task an automation runs, a task with a running session, and meeting minutes (they have their own `minutes-retention-months`, default `0` = keep; §4.2).
   - Automation runs (`hosts/<id>/runs/`) follow the same period; each host deletes its own.

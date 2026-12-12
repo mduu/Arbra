@@ -13,11 +13,12 @@ APP="$DERIVED/Build/Products/Debug/Mina.app"
 
 if [ "${MINA_SKIP_BUILD:-0}" != "1" ]; then
   xcodebuild -project Mina.xcodeproj -scheme Mina -destination 'platform=macOS' \
-    -derivedDataPath "$DERIVED" -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | grep -v appintents || true
+    -derivedDataPath "$DERIVED" -skipPackagePluginValidation build CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | { grep -v appintents || true; }
 fi
 
 # Compile the window lookup once (running `swift script.swift` in a loop is slow and CPU heavy).
 WINDOW_ID_TOOL=".build/window-id"
+mkdir -p .build
 [ "$WINDOW_ID_TOOL" -nt scripts/window-id.swift ] || swiftc -O -o "$WINDOW_ID_TOOL" scripts/window-id.swift
 
 # Windows are only created on an awake display: wake it and keep it on for the capture only.

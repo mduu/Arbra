@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the styled installer DMG: ink background with an ochre arrow, the app on the left, Applications on
-# the right, Mina's icon as the volume icon. Uses dmgbuild (pinned, in a venv under .build), which writes the
+# Builds the styled installer DMG: the theme's ink background with a golden vein arrow, the app on the left,
+# Applications on the right, Mina's icon as the volume icon. Uses dmgbuild (pinned with hashes in
+# requirements.txt, in a venv under .build), which writes the
 # Finder layout directly — no Finder automation, nothing pops up.
 #
 #   scripts/dmg/make-dmg.sh <Mina.app> <out.dmg> <volume name>
@@ -16,22 +17,23 @@ DMGBUILD_VERSION="1.6.5"
 if [[ ! -x "$VENV/bin/dmgbuild" ]] || ! "$VENV/bin/pip" show dmgbuild 2>/dev/null | grep -q "^Version: ${DMGBUILD_VERSION}$"; then
   echo "▸ Installing dmgbuild ${DMGBUILD_VERSION}…"
   python3 -m venv "$VENV"
-  "$VENV/bin/pip" install --quiet --disable-pip-version-check "dmgbuild==${DMGBUILD_VERSION}"
+  "$VENV/bin/pip" install --quiet --disable-pip-version-check --require-hashes -r "$HERE/requirements.txt"
 fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
+ICNS="$APP/Contents/Resources/AppIcon.icns"
+[[ -f "$ICNS" ]] || { echo "No AppIcon.icns in $APP" >&2; exit 1; }
+
 echo "▸ Rendering the DMG background…"
 # The icon comes from the built app, so the DMG always shows the current one.
-sips -s format png -Z 1024 "$APP/Contents/Resources/AppIcon.icns" --out "$WORK/AppIcon.png" >/dev/null
+sips -s format png -Z 1024 "$ICNS" --out "$WORK/AppIcon.png" >/dev/null
 swift "$HERE/make-background.swift" "$WORK/AppIcon.png" "$WORK"
 tiffutil -cathidpicheck "$WORK/background.png" "$WORK/background@2x.png" -out "$WORK/background.tiff" \
-  >/dev/null 2>&1
+  >/dev/null
 
-DEFINES=(-D "app=$APP" -D "background=$WORK/background.tiff")
-ICNS="$APP/Contents/Resources/AppIcon.icns"
-if [[ -f "$ICNS" ]]; then DEFINES+=(-D "volume_icon=$ICNS"); fi
+DEFINES=(-D "app=$APP" -D "background=$WORK/background.tiff" -D "volume_icon=$ICNS")
 
 echo "▸ Building the DMG…"
 rm -f "$DMG"

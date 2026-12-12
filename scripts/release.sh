@@ -51,8 +51,8 @@ DMG="$OUT/Mina-$VERSION.dmg"
 # (Developer ID, hardened runtime); the app is re-signed to seal it, keeping its entitlements, flags and designated
 # requirement. The background helper (Contents/MacOS/MinaHelper) is built and signed by Xcode with the app.
 echo "▸ Adding the command line tool…"
-swift build --package-path Packages/MinaKit -c release --product mina --arch arm64 -q
-TOOL="$(swift build --package-path Packages/MinaKit -c release --product mina --arch arm64 --show-bin-path)/mina"
+swift build --package-path Packages/MinaKit -c release --product mina --arch arm64 --arch x86_64 -q
+TOOL="$(swift build --package-path Packages/MinaKit -c release --product mina --arch arm64 --arch x86_64 --show-bin-path)/mina"
 mkdir -p "$APP/Contents/Helpers"
 cp "$TOOL" "$APP/Contents/Helpers/mina"
 codesign --force --sign "Developer ID Application" --options runtime --timestamp "$APP/Contents/Helpers/mina"

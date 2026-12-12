@@ -47,7 +47,7 @@ How Mina runs interactive Claude Code sessions and automation runs, what the use
 - The app shows runs from these files; while it runs, it also lists them in the menu bar and can stop them. With the app closed, the helper posts a notification when a run finishes or fails.
 - A run can be continued as an interactive session in the app (`claude --resume <id>`).
 
-## 3.1 When the Claude usage limit is reached
+### 3.1 When the Claude usage limit is reached
 
 Mina itself uses no tokens; only sessions, automation runs and the AI briefing do. When the plan's usage limit (or the API credit) runs out:
 
@@ -62,7 +62,7 @@ Mina itself uses no tokens; only sessions, automation runs and the AI briefing d
 
 - Processes are started with argument arrays, never shell strings built from task titles, paths or branch names.
 - A host runs only tasks marked to run whose context names it and allows running (product rule 4); automation runs get only the tools their context allows.
-- Hook and MCP endpoints accept only sessions Mina started (a per-session token passed in the environment).
+- The MCP endpoint accepts only sessions Mina started (a per-session token in the session's `--mcp-config` file, mode 0600); hooks only append to the session's own log file.
 
 ## 5. Out of scope (V1)
 

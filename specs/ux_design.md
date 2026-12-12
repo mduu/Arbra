@@ -50,7 +50,7 @@ One `NavigationSplitView` with sidebar, list and detail, like Reminders or Mail.
 - **Scheduled** has sections *This week*, *Next week*, *Later*; within a week, one row per day with its meetings (compact, secondary text) above its tasks. Each week shows planned versus free time.
 - Meetings are read-only, in the secondary text colour with their calendar's colour as a small dot; they never look like tasks.
 - A task's start and due show as chips: start in the secondary colour, due in the warning colour when it is today, in the error colour when it is overdue.
-- **Meeting note window**: a small floating window with the note of one meeting (title, time, Markdown with checklists), above other windows and over full-screen apps such as a video call; it remembers its position and size. Opened from the menu bar (current and next meeting), a global shortcut (*note of the current or next meeting*), *Today*, or by itself when a meeting starts (setting). Typing into it saves right away. A checklist item becomes a task with ⌘⏎ … or a context-menu entry.
+- **Meeting note window**: a small floating window with the note of one meeting (title, time, Markdown with checklists), above other windows and over full-screen apps such as a video call; it remembers its position and size. Opened from the menu bar (current and next meeting), a global shortcut (*note of the current or next meeting*), *Today*, or by itself when a meeting starts (setting). Typing into it is saved after a short pause (0.6 s). A checklist item becomes a task with ⌘⏎ … or a context-menu entry.
 - **Notes for a meeting** are captured as fast as a task: quick capture accepts *note for…* and offers the next meetings; the text is appended to that meeting's note.
 - Setting dates by keyboard and natural language in quick capture and the detail (*tomorrow*, *fri 14:00*, *in 2 weeks*); a date picker as fallback.
 
@@ -122,7 +122,7 @@ Warning and critical are shared by all themes and muted, never neon: warning `#E
 
 - **One icon**, independent of the active theme. No theme variants, no recoloured Dock icon, no alternate icons on iOS. The system's light, dark, tinted and clear variants come from Icon Composer.
 - **Material:** frosted glass and gold, as Sylvra; the background in Terracotta's ink (`#222C4A` → `#0A0E1A`) with a warm glow, gold `#E2B44F` → `#F7DC86` → `#FFF1BF`.
-- **Motif: the AI assistant.** The profile of a woman with long hair, facing right, in frosted glass; a thick thread of polished gold runs through her hair like a line of thought and ends in a four-pointed golden spark in front of her forehead. Mina means *remembering, thinking of something* (Middle High German *Minne*): an assistant who thinks along.
+- **Motif: the AI assistant.** The profile of a woman with long hair, facing right, in frosted glass; a thick thread of polished gold runs through her hair like a line of thought and ends in a four-pointed golden spark in front of her forehead.: an assistant who thinks along.
   - Face and neck are a lighter, warmer glass than the hair, so the hair frames the face; a hint of the shoulder makes it a portrait, not a mannequin bust.
   - Small sizes: at 32 px head, hair, gold thread and spark read clearly; at 16 px a profile with long hair and a warm gold line remains, the spark becomes a point of light (`design/app-icon-small-sizes.png`).
   - Ruled out on the way: reminder knot, bookmark, dew on a leaf, brain, sunrise, bud, amber drop (too generic or not recognisable when small); a bun with a cut-off neck (looked like a mannequin); a bob.

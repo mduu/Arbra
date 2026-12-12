@@ -119,7 +119,7 @@ Every presentational view has a SwiftUI preview with fixture data.
 
 - **Plain Markdown is the source of truth** (formats: [`file_formats.md`](file_formats.md)). Everything else — the in-memory index, a launch snapshot — is derived and can be rebuilt from the files at any time.
 - **Index in memory**: built at launch from the files (from a snapshot in Application Support if present, verified against modification dates), then kept current from file events. The UI reads only the index; nothing blocks the main thread.
-- **Watching**: FSEvents for the data folder, also the iCloud container on the Mac. *(planned:* `NSMetadataQuery` for the iCloud container, which also notices files not downloaded yet and downloads them on demand.*)* Changes are parsed incrementally, per file.
+- **Watching**: FSEvents for the data folder, also the iCloud container on the Mac. *(planned:* `NSMetadataQuery` for the iCloud container, which also notices files not downloaded yet and downloads them on demand.*)* *(planned:* changes parsed incrementally, per file; as built, a change reloads the container.*)*
 - **Writing**: coordinated (`NSFileCoordinator`), atomic, and only by the file's single writer (product rule 2). iCloud conflict versions (`NSFileVersion`) are detected and shown, never resolved silently.
 - **One file per task**; a list is a folder with a small file of its own settings. Files stay small without limits on lists; knowledge pages have a size limit, and the store warns before a page grows past it.
 - **Local areas** *(planned)*: a context can be *local to a host*. Its lists, tasks and notes then live in that host's Application Support instead of the container, and the host mirrors only each task's title and status into the container for the iOS app.
@@ -229,6 +229,7 @@ Taken over from Sylvra:
 - **Identifiers**: bundle ID `com.marcduerst.mina` (macOS and iOS), iCloud container `iCloud.com.marcduerst.mina`, the same scheme as Sylvra.
 
 - **macOS**: Developer ID signed and notarized DMG, built locally (`scripts/release.sh`), published as a GitHub Release (`scripts/publish.sh`); the app updates itself from GitHub Releases (`FeatureUpdates`, as in Sylvra, no Sparkle). Not sandboxed: Mina starts git, agent CLIs and shells. No Mac App Store.
+- **The `mina` CLI** is built for arm64 and x86_64 and copied into `Contents/Helpers` by `scripts/release.sh` only; debug builds from Xcode do not contain it (sessions do not need it: their hooks are plain shell commands).
 - **iOS**: TestFlight and App Store; the iOS app is sandboxed and only reads and writes the container.
 - **Verified in M0 (2026-12-12):** a Developer ID build outside the Mac App Store uses the iCloud container shared with the iOS app. Xcode's automatic signing creates the development profile and, on export with the `developer-id` method and `-allowProvisioningUpdates`, a *Mac Team Direct Provisioning Profile* with the container in the production environment; no manual steps in the developer portal beyond registering the Mac once. The release script must export with these options (Sylvra's needs neither).
 

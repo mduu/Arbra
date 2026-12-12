@@ -26,13 +26,13 @@ The project is being built, milestone by milestone (`specs/roadmap.md`). If a ch
 - SwiftUI first; AppKit via `NSViewRepresentable` only where needed (terminal, performance-critical text).
 - Observation (`@Observable`), `async/await`, actors. No Combine in new code.
 - Swift Testing (`import Testing`) for unit tests.
-- Minimal third-party dependencies. Do not add a dependency without stating why in the PR description. Accepted so far: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal (as in Sylvra) the official [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) for the MCP server and [Yams](https://github.com/jpsim/Yams) for YAML frontmatter.
+- Minimal third-party dependencies. Do not add a dependency without stating why in the PR description. Accepted so far: [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) for the terminal (as in Sylvra), the official [MCP Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) for the MCP server and [Yams](https://github.com/jpsim/Yams) for YAML frontmatter.
 - Light on resources: Mina's own memory, CPU and energy use are a feature. No polling where an event exists; no process per session that a shared one can replace.
 - Platforms: macOS first; iOS/iPadOS later as a remote client over the iCloud container (it never runs agents).
 
 ## Code organization: feature slices
 
-Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a strict 1:1 implementation). See `specs/architecture.md` §3. The structure below is the plan; create it as the code lands.
+Code is organized **by topic**, as in Sylvra (vertical slice architecture, not a strict 1:1 implementation). See `specs/architecture.md` §3.
 
 ```
 App/                          macOS app target: @main, scenes, menu bar extra, composition root, routing
