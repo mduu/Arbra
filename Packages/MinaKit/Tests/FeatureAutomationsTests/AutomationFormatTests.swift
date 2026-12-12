@@ -51,22 +51,34 @@ import Testing
 
     @Test func switchingTriggerKind() {
         let daily = Schedule(days: [1, 2, 3, 4, 5], at: (9, 30))
-        #expect(AutomationFormat.kind(of: daily) == .daily)
-        let repeating = AutomationFormat.switching(daily, to: .repeating)
-        #expect(AutomationFormat.kind(of: repeating) == .repeating)
-        #expect(repeating.everyMinutes == 30)
+        #expect(AutomationFormat.kind(of: daily) == .times)
+        let spec = try? #require(daily.spec)
+        let repeating = AutomationFormat.switching(spec ?? ScheduleSpec(times: [570]), to: .repeating)
+        #expect(repeating.repetition?.start == 570)
+        #expect(repeating.repetition?.step == 60)
         #expect(repeating.days == [1, 2, 3, 4, 5])
-        let back = AutomationFormat.switching(repeating, to: .daily)
-        #expect(back.everyMinutes == nil)
-        #expect(back.at?.hour == 8 && back.at?.minute == 0)
+        let back = AutomationFormat.switching(repeating, to: .times)
+        #expect(back.times == [570])
+        let custom = Schedule(crons: [(try? CronExpression("0 9 1 * *"))].compactMap { $0 })
+        #expect(AutomationFormat.kind(of: custom) == .custom)
     }
 
-    @Test func intervals() {
-        #expect(AutomationFormat.intervalChoices(current: 30) == [15, 30, 60, 120])
-        #expect(AutomationFormat.intervalChoices(current: 45) == [15, 30, 45, 60, 120])
-        #expect(AutomationFormat.intervalChoices(current: nil) == [15, 30, 60, 120])
+    @Test func intervalsAndCronText() {
         #expect(AutomationFormat.intervalText(15) == "15 min")
         #expect(AutomationFormat.intervalText(120) == "2 h")
+        #expect(AutomationFormat.intervalText(90) == "1 h 30 min")
+        #expect(AutomationFormat.repeating(start: 480, step: 120, end: 900) == [480, 600, 720, 840])
+        #expect(AutomationFormat.nextTime(after: [480]) == 540)
+        guard case .success(let crons) = AutomationFormat.crons(from: "0 8 * * 1-5\n0 20 * * 6,0") else {
+            Issue.record("valid crons rejected")
+            return
+        }
+        #expect(crons.count == 2)
+        guard case .failure(let error) = AutomationFormat.crons(from: "0 25 * * *") else {
+            Issue.record("invalid cron accepted")
+            return
+        }
+        #expect(error == .invalid(field: "hour", value: "25"))
     }
 
     @Test func runsNewestFirst() {

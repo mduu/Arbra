@@ -1,24 +1,23 @@
 import Foundation
 import MinaCore
 
-/// How an automation's trigger is edited: once a day at a time, or repeating within working hours.
+/// How the builder edits a schedule: at set times, repeating within hours, or a cron expression it cannot show.
 public enum TriggerKind: String, CaseIterable, Hashable, Sendable {
-    case daily
+    case times
     case repeating
+    case custom
 
     public var label: String {
         switch self {
-        case .daily: "Daily at a time"
+        case .times: "At set times"
         case .repeating: "Repeating within hours"
+        case .custom: "Custom (cron)"
         }
     }
 }
 
 /// Pure text and edit helpers for the automation views.
 public enum AutomationFormat {
-    /// Interval choices for repeating triggers, in minutes.
-    public static let intervals = [15, 30, 60, 120]
-
     /// Short weekday names, Monday first (weekday 1 … 7 in `Schedule.days`).
     public static let weekdayShortNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -50,47 +49,68 @@ public enum AutomationFormat {
         return "Next run " + next.formatted(.dateTime.weekday(.abbreviated).day().month().hour().minute())
     }
 
-    /// Whether the trigger runs on `day` (1 = Monday); empty days mean every day.
-    public static func runs(on day: Int, days: [Int]) -> Bool {
+    /// Whether the schedule runs on `day` (1 = Monday); empty days mean every day.
+    public static func runs(on day: Int, days: Set<Int>) -> Bool {
         days.isEmpty || days.contains(day)
     }
 
     /// The days after switching `day` on or off. All seven become `[]` (every day); the last day cannot be switched off.
-    public static func toggling(_ day: Int, in days: [Int]) -> [Int] {
-        var set = Set(days.isEmpty ? Array(1...7) : days)
+    public static func toggling(_ day: Int, in days: Set<Int>) -> Set<Int> {
+        var set = days.isEmpty ? Set(1...7) : days
         if set.contains(day) { set.remove(day) } else { set.insert(day) }
         if set.isEmpty { return days }
-        return set.count == 7 ? [] : set.sorted()
+        return set.count == 7 ? [] : set
     }
 
-    /// The kind of trigger a schedule is.
+    /// The kind the builder shows for a schedule.
     public static func kind(of schedule: Schedule) -> TriggerKind {
-        schedule.everyMinutes == nil ? .daily : .repeating
+        guard let spec = schedule.spec else { return .custom }
+        return spec.repetition == nil ? .times : .repeating
     }
 
-    /// The schedule switched to another kind, keeping days and hours.
-    public static func switching(_ schedule: Schedule, to kind: TriggerKind) -> Schedule {
-        var schedule = schedule
+    /// The spec switched to another kind, keeping the days and, as far as they fit, the times.
+    public static func switching(_ spec: ScheduleSpec, to kind: TriggerKind) -> ScheduleSpec {
+        let first = spec.times.first ?? 8 * 60
         switch kind {
-        case .daily:
-            schedule.everyMinutes = nil
-            if schedule.at == nil { schedule.at = (8, 0) }
+        case .times, .custom:
+            return ScheduleSpec(days: spec.days, times: spec.repetition == nil ? spec.times : [first])
         case .repeating:
-            if schedule.everyMinutes == nil { schedule.everyMinutes = 30 }
-            schedule.at = nil
+            if spec.repetition != nil { return spec }
+            let end = spec.times.count > 1 ? (spec.times.last ?? first) : first + 8 * 60
+            return ScheduleSpec(days: spec.days, times: repeating(start: first, step: 60, end: end))
         }
-        return schedule
     }
 
-    /// The interval choices, with the current one included if it is not a standard choice.
-    public static func intervalChoices(current: Int?) -> [Int] {
-        guard let current, !intervals.contains(current) else { return intervals }
-        return (intervals + [current]).sorted()
+    /// The times of a repeating schedule: from `start` every `step` minutes until `end` (inclusive), within the day.
+    public static func repeating(start: Int, step: Int, end: Int) -> [Int] {
+        guard step > 0, start <= end else { return [start] }
+        return Array(stride(from: start, through: min(end, 1439), by: step))
     }
 
-    /// "15 min", "1 h", "2 h".
+    /// A time added after the last one: an hour later, or 08:00 for the first.
+    public static func nextTime(after times: [Int]) -> Int {
+        guard let last = times.last else { return 8 * 60 }
+        return min(last + 60, 23 * 60 + 59)
+    }
+
+    /// Crons from text, one expression per line (or separated by `;`), or the first error.
+    public static func crons(from text: String) -> Result<[CronExpression], CronExpression.ParseError> {
+        let lines = text.split(whereSeparator: { $0 == "\n" || $0 == ";" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !lines.isEmpty else { return .failure(.fieldCount(0)) }
+        do {
+            return .success(try lines.map(CronExpression.init))
+        } catch let error as CronExpression.ParseError {
+            return .failure(error)
+        } catch {
+            return .failure(.fieldCount(0))
+        }
+    }
+
+    /// "15 min", "1 h", "1 h 30 min".
     public static func intervalText(_ minutes: Int) -> String {
-        minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes) min"
+        if minutes % 60 == 0 { return "\(minutes / 60) h" }
+        return minutes > 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
     }
 
     /// Runs newest first.

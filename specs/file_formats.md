@@ -259,14 +259,12 @@ id: r5j8d2nw
 title: Morning alerts
 task: m3x7p0ka
 trigger:
-  schedule:
-    days: [mon, tue, wed, thu, fri]
-    at: "08:00"
+  cron: "0 8 * * 1-5"
 enabled: true
 ---
 ```
 
-The referenced task holds the prompt and the context (with host, tools and limits). `trigger.schedule` runs on `days` (`mon` … `sun`; absent: every day) either `at` a time of day, or `every` interval (`30m`, `2h`) `from` … `until` a time of day. `enabled` (default `true`) pauses it; `briefing: true` marks the one automation whose latest result shows on *Today*. Other triggers later add keys under `trigger`.
+The referenced task holds the prompt and the context (with host, tools and limits). `trigger.cron` is a cron expression in local time (`minute hour day-of-month month day-of-week`, with lists, ranges, steps and weekday names; `0` and `7` are Sunday), or a list of them: it runs at every time any of them names (`[0 8-18 * * *, 30 8-17 * * *]` is every 30 minutes from 8:00 to 18:00). Mina's schedule builder writes it; anything the builder cannot show (days of the month, months) stays valid and is shown as a custom schedule. Files written before cron use `trigger.schedule` (`days`, `at`, or `every` `from` … `until`); Mina reads them and writes `cron` on the next change. `enabled` (default `true`) pauses it; `briefing: true` marks the one automation whose latest result shows on *Today*. Other triggers later add keys under `trigger`.
 
 The **AI briefing** is an automation like any other, created from a template in the settings: its task asks for the briefing and gets the Mina MCP tools to read *Today*, *Scheduled* and the calendar. Its latest run's result is shown on top of *Today*.
 

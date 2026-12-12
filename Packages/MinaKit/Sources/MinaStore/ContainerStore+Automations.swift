@@ -7,20 +7,31 @@ enum AutomationCodec {
     static func decode(_ document: MarkdownDocument) -> Automation? {
         guard let id = document.string("id").flatMap(ItemID.init),
             let task = document.string("task").flatMap(ItemID.init),
-            let trigger = document.frontmatter["trigger"]?.mapping?["schedule"]?.mapping
+            let trigger = document.frontmatter["trigger"]?.mapping,
+            let schedule = schedule(in: trigger)
         else { return nil }
-        let days =
-            trigger["days"]?.sequence?.compactMap { node in
-                node.string.flatMap { RepeatRule.weekdayNames.firstIndex(of: $0.lowercased()) }.map { $0 + 1 }
-            } ?? []
-        let schedule = Schedule(
-            days: days, at: trigger["at"]?.string.flatMap(clock),
-            everyMinutes: trigger["every"]?.string.flatMap(Effort.init)?.minutes,
-            from: trigger["from"]?.string.flatMap(clock) ?? (8, 0),
-            until: trigger["until"]?.string.flatMap(clock) ?? (18, 0))
         return Automation(
             id: id, title: document.string("title") ?? "Automation", task: task, schedule: schedule,
             enabled: document.bool("enabled") ?? true, briefing: document.bool("briefing") ?? false)
+    }
+
+    /// `trigger.cron` (one expression or a list), else the earlier `trigger.schedule` (days, at or every/from/until).
+    static func schedule(in trigger: Node.Mapping) -> Schedule? {
+        if let node = trigger["cron"] {
+            let texts = node.sequence?.compactMap(\.string) ?? node.string.map { [$0] } ?? []
+            let crons = texts.compactMap { try? CronExpression($0) }
+            return crons.isEmpty || crons.count != texts.count ? nil : Schedule(crons: crons)
+        }
+        guard let legacy = trigger["schedule"]?.mapping else { return nil }
+        let days =
+            legacy["days"]?.sequence?.compactMap { node in
+                node.string.flatMap { RepeatRule.weekdayNames.firstIndex(of: $0.lowercased()) }.map { $0 + 1 }
+            } ?? []
+        return Schedule(
+            days: days, at: legacy["at"]?.string.flatMap(clock),
+            everyMinutes: legacy["every"]?.string.flatMap(Effort.init)?.minutes,
+            from: legacy["from"]?.string.flatMap(clock) ?? (8, 0),
+            until: legacy["until"]?.string.flatMap(clock) ?? (18, 0))
     }
 
     static func encode(_ automation: Automation, into document: MarkdownDocument = MarkdownDocument())
@@ -31,21 +42,13 @@ enum AutomationCodec {
         document.set("title", automation.title)
         document.set("task", automation.task.rawValue)
         if decode(document)?.schedule != automation.schedule {
-            let schedule = automation.schedule
-            var pairs: [(Node, Node)] = []
-            if !schedule.days.isEmpty {
-                let names = schedule.days.map { Node(RepeatRule.weekdayNames[max(0, min(6, $0 - 1))]) }
-                pairs.append((Node("days"), .sequence(Node.Sequence(names, .implicit, .flow))))
-            }
-            if let every = schedule.everyMinutes {
-                pairs.append((Node("every"), Node("\(every)m")))
-                pairs.append((Node("from"), Node.scalar(Schedule.clock(schedule.from).represented())))
-                pairs.append((Node("until"), Node.scalar(Schedule.clock(schedule.until).represented())))
-            } else {
-                pairs.append((Node("at"), Node.scalar(Schedule.clock(schedule.at ?? (8, 0)).represented())))
-            }
-            document.frontmatter["trigger"] = .mapping(
-                Node.Mapping([(Node("schedule"), .mapping(Node.Mapping(pairs)))]))
+            let texts = automation.schedule.crons.map { Node.scalar($0.description.represented()) }
+            let cron: Node = texts.count == 1 ? texts[0] : .sequence(Node.Sequence(texts, .implicit, .block))
+            // Other trigger keys (later trigger kinds) stay; the earlier schedule form is replaced.
+            var trigger = document.frontmatter["trigger"]?.mapping ?? Node.Mapping([])
+            trigger["schedule"] = nil
+            trigger["cron"] = cron
+            document.frontmatter["trigger"] = .mapping(trigger)
         }
         document.set("enabled", bool: automation.enabled)
         document.set("briefing", bool: automation.briefing ? true : nil)
